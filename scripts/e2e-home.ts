@@ -3,6 +3,7 @@
  * quick actions, the empty states (no workspaces with New workspace, Add your
  * first project), the Board's columns with the cards' actions (Open, Review
  * and a gate's answer, Commit…, Push, View PR, Delete and Delete n merged),
+ * the merged bar dismissed with × in one workspace only,
  * Create PR and Create PRs… for repositories without a PR, View PRs with
  * several, the cards' tooltips, ↵ on a card, and the Terminal tab (⌃1 ⌃2, ⌘L,
  * ⌘0). The Board's own behaviour is covered by e2e-board, Unfinished cards by
@@ -30,6 +31,7 @@ import {
   pressShortcut,
   type RunningApp,
   readCardDetails,
+  reloadPage,
   screenshot,
   sleep,
   submitDialog,
@@ -509,6 +511,39 @@ exec sleep 600
       await page.eval<string>(`document.querySelector('[data-board-column=merged]').innerText`),
       /Merged\s*2[\s\S]*Delete 2 merged[\s\S]*PR #198 merged[\s\S]*PR #187 merged|Merged\s*2[\s\S]*Delete 2 merged[\s\S]*PR #187 merged[\s\S]*PR #198 merged/,
     );
+
+    // Spec §14.2: × dismisses a merged workspace's Delete workspace? bar, for
+    // that workspace only, across a reload; the Board keeps it under Merged.
+    const openCard = async (id: string) => {
+      await page.waitFor(`!!${homeRow(id)}`, 'the card');
+      await page.eval(`${homeRow(id)}.focus()`);
+      await pressKey(page, 'Enter');
+      await page.waitFor(`!document.querySelector('[data-home-board]')`, 'the workspace');
+    };
+    const toHome = async () => {
+      await pressKey(page, 'Digit0', CMD);
+      await page.waitFor(`!!document.querySelector('[data-home-board]')`, 'Home');
+    };
+    const mergedBar = `!!document.querySelector('[data-merged]')`;
+    await openCard(ws.merged1?.id as string);
+    await page.waitFor(mergedBar, 'Delete workspace? in merged1');
+    await page.eval(`document.querySelector('[data-merged-dismiss]').click()`);
+    await page.waitFor(`!${mergedBar}`, 'the bar dismissed');
+    await toHome();
+    assert.equal(await page.eval(columnOf(ws.merged1?.id as string)), 'merged');
+    assert.match(
+      await page.eval<string>(`document.querySelector('[data-board-column=merged]').innerText`),
+      /Merged\s*2[\s\S]*Delete 2 merged/,
+    );
+    await openCard(ws.merged2?.id as string);
+    await page.waitFor(mergedBar, 'Delete workspace? still in merged2');
+    await toHome();
+    await reloadPage(page);
+    await openCard(ws.merged1?.id as string);
+    await page.waitFor(`!!document.querySelector('[data-changes-toggle]')`, 'merged1 after reload');
+    await sleep(500);
+    assert.equal(await page.eval(mergedBar), false, 'still dismissed after a reload');
+    await toHome();
 
     // 6. ↵ on a card opens its workspace: the second of Needs you. (The Board's
     // keyboard is covered by e2e-board.)

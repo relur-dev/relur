@@ -63,7 +63,7 @@ Merge doesn't start while Claude is working, or while it waits for you to answer
 | Merged | From the PR status command, or: the branch's own commits are in the base branch (see [Merged branches](delete-workspace#merged-branches)) |
 | Likely merged | The pushed branch was deleted on the remote, which most hosts do after a merge |
 
-When it's merged, the workspace offers **Delete…**. Across several repositories, that's once every repository with commits is merged.
+When it's merged, the workspace offers **Delete…**, in a bar you can dismiss with **×** if you want to keep working there. Across several repositories, that's once every repository with commits is merged.
 
 ## PR commands
 

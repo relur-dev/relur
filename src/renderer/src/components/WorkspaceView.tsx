@@ -33,6 +33,7 @@ import {
   ResponsesIcon,
   TrashIcon,
 } from '../ui/icons';
+import { useMergedDismissal } from '../ui/merged-dismissal';
 import { takeRequest, takeResponseEntry } from '../ui/open-requests';
 import { ChangesPanel, PrBadge } from './ChangesPanel';
 import { UnlinkDialog } from './DeleteWorkspaceDialog';
@@ -419,6 +420,7 @@ export function WorkspaceView({
   }, []);
   const mergedRepo = workspaceMerged(workspace);
   const merged = mergedRepo !== null;
+  const mergedBar = useMergedDismissal(workspace.id, merged);
   const runSetup = useMutation(trpc.workspaces.runSetup.mutationOptions({ onSuccess: onSelect }));
   const active = sessions.find((s) => s.id === activeId) ?? sessions[0] ?? null;
   const mainProject = projects.find((p) => p.id === workspace.projectId);
@@ -930,7 +932,7 @@ export function WorkspaceView({
           </div>
         }
       />
-      {merged ? (
+      {merged && !mergedBar.dismissed ? (
         <div
           data-merged
           className="flex items-center gap-2 border-b border-st-error/40 bg-st-error/9 px-4 py-2 text-md"
@@ -947,6 +949,16 @@ export function WorkspaceView({
           </span>
           <button type="button" className={button('secondary', 'sm')} onClick={onDelete}>
             Delete…
+          </button>
+          <button
+            type="button"
+            data-merged-dismiss
+            className={iconButton}
+            title="Dismiss"
+            aria-label="Dismiss"
+            onClick={mergedBar.dismiss}
+          >
+            ×
           </button>
         </div>
       ) : null}

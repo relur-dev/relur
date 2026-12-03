@@ -4,6 +4,10 @@ All notable changes to Relur. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+
+- **Dismiss the Delete workspace? bar** of a merged workspace with ×, to keep working in it. It stays away for that workspace, also after a restart, until the branch is merged again after new commits; the workspace stays under Merged on Home's Board.
+
 ## [0.8.0] - 2026-11-26
 
 ### Highlights
