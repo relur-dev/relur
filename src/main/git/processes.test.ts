@@ -7,6 +7,15 @@ import { resetGitProcessesForTests, runningGitCount, stopGitProcesses } from './
 
 let fx: Fixture;
 
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 beforeAll(() => {
   fx = createFixture();
 });
@@ -35,7 +44,9 @@ describe('git processes at quit (spec §5)', () => {
     expect(runningGitCount()).toBe(0);
     await running;
     const child = Number(fs.readFileSync(childFile, 'utf8'));
-    expect(() => process.kill(child, 0)).toThrow();
+    // SIGKILL is delivered at once, but the process can take a moment to go.
+    for (let i = 0; i < 100 && alive(child); i++) await new Promise((r) => setTimeout(r, 20));
+    expect(alive(child)).toBe(false);
     expect(gitReason(await git.run(fx.root, ['status']).catch((e: unknown) => e))).toBe(
       'not started: the app is quitting',
     );

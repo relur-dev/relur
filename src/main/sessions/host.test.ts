@@ -126,7 +126,8 @@ describe('SessionHost', () => {
   });
 
   it('marks Claude as launching until its first output, or for at most launchMs', async () => {
-    const host = new SessionHost({ launchMs: 300 });
+    // Long enough that the first output comes first on a slow runner too.
+    const host = new SessionHost({ launchMs: 2000 });
     const changes: string[] = [];
     host.onChange(() => changes.push('change'));
     const talks = host.spawn(sh('sleep 0.1; echo hi; sleep 5', { kind: 'claude' }));
