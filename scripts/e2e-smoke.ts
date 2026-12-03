@@ -2836,6 +2836,11 @@ exec sleep 600
       context.hookSpecificOutput.additionalContext,
       new RegExp(`${BRAND.cliCommand} link <name>`),
     );
+    // The restarted Claude's tab can show a moment after it starts.
+    await page.waitFor(
+      `[...document.querySelectorAll('[aria-label=Terminals] [role=tab]')].some((t) => t.textContent.includes('Claude'))`,
+      'the restarted Claude tab',
+    );
     await page.eval(
       `[...document.querySelectorAll('[aria-label=Terminals] [role=tab]')].find((t) => t.textContent.includes('Claude')).click()`,
     );

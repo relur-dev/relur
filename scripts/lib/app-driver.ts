@@ -159,7 +159,8 @@ export class Cdp {
   /**
    * Waits until `expression` is truthy. An exception in it (an element that
    * isn't there yet) counts as not yet, so a page that's still rendering
-   * doesn't fail the test; the last one is reported if time runs out.
+   * doesn't fail the test; the last one is reported if time runs out. So does
+   * an evaluate that a navigation cut short (a reload, slower in dev mode).
    */
   async waitFor(expression: string, what = expression, timeoutMs = 10_000): Promise<void> {
     let last: PageException | null = null;
@@ -168,8 +169,8 @@ export class Cdp {
         if (await this.eval<boolean>(expression)) return;
         last = null;
       } catch (error) {
-        if (!(error instanceof PageException)) throw error;
-        last = error;
+        if (error instanceof PageException) last = error;
+        else if (!(error instanceof Error && NAVIGATING.test(error.message))) throw error;
       }
       await sleep(100);
     }
@@ -180,6 +181,9 @@ export class Cdp {
     this.ws.close();
   }
 }
+
+/** CDP's errors for an evaluate on a page that is navigating away. */
+const NAVIGATING = /Inspected target navigated or closed|Execution context was destroyed/;
 
 export interface RunningApp {
   process: ChildProcess;
