@@ -178,6 +178,16 @@ No. Relur is an independent open-source project, not affiliated with or endorsed
 
 </details>
 
+## How it's built
+
+Relur is an Electron app written in TypeScript. The full design is in [docs/SPEC.md](docs/SPEC.md).
+
+- **Main process.** Runs each Claude Code session in a pseudo-terminal with [node-pty](https://github.com/microsoft/node-pty), runs git as a child process for worktrees, branches and merges, and keeps workspaces, notes and their state in SQLite ([better-sqlite3](https://github.com/WiseLibs/better-sqlite3)) with versioned migrations.
+- **Interface.** React, Tailwind CSS and [xterm.js](https://xtermjs.org). It talks to the main process through [tRPC](https://trpc.io) and TanStack Query, over a small tRPC link on Electron IPC.
+- **Status detection.** Claude Code's hooks and status line run a small helper executable, compiled with Bun, which sends each event to a server the app runs on 127.0.0.1, on a random port, with a token made at launch. The same helper is behind the `relur` command line tool.
+- **Tests.** Vitest unit tests, and end-to-end suites that drive the built app with a fake `claude`, never the real one. CI runs Biome, the type checks and the unit tests on Linux and macOS, and the end-to-end suites on Linux under xvfb.
+- **Releases.** Built by GitHub Actions with electron-builder, with one `SHA256SUMS` per release that the install script and the in-app update both check.
+
 ## Contributing
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for building from source and the tests, [SECURITY.md](.github/SECURITY.md) for reporting vulnerabilities, and [docs/SPEC.md](docs/SPEC.md) for the full specification.
