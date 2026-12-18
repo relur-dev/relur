@@ -7,7 +7,7 @@ const GROUPS: { id: Group; label: string }[] = [
 ];
 
 const ITEM =
-  'flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-left text-md outline-none hover:bg-selected focus-visible:bg-selected disabled:text-fg-subtle disabled:hover:bg-transparent';
+  'flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-md outline-none hover:bg-selected focus-visible:bg-selected disabled:text-fg-subtle disabled:hover:bg-transparent';
 
 /**
  * The Board's Group control (spec §6.7): "Group None ▾" or "Group Project ▾",

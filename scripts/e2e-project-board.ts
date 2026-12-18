@@ -47,7 +47,7 @@ const electronArgs = args.filter((a) => !a.startsWith('--screenshots=') && a !==
 const card = (id: string) => `document.querySelector('main [data-board-card="${id}"]')`;
 const cards = `[...document.querySelectorAll('main [data-board-card]')].map((c) => c.dataset.boardCard).sort()`;
 const shown = `[...document.querySelectorAll('main [data-board-column]')].map((c) => c.dataset.boardColumn)`;
-const DEFAULT_ORDER = ['working', 'idle', 'needs', 'ship', 'merged'];
+const DEFAULT_ORDER = ['needs', 'working', 'idle', 'ship', 'merged'];
 
 /** The middle of an element, in the window's coordinates. */
 const centre = (page: Cdp, expression: string) =>
@@ -364,7 +364,7 @@ exec sleep 600
     await page.eval(`document.querySelector('main [data-board-columns]').click()`);
     await page.waitFor(`!!document.querySelector('[data-board-columns-panel]')`, 'the panel');
     await page.eval(`document.querySelector('[data-board-columns-option=idle] input').click()`);
-    await page.waitFor(`${shown}.join() === 'working,needs,ship,merged'`, 'Idle hidden');
+    await page.waitFor(`${shown}.join() === 'needs,working,ship,merged'`, 'Idle hidden');
     await pressKey(page, 'Escape');
     await pressKey(page, 'Digit0', CMD);
     await page.waitFor(

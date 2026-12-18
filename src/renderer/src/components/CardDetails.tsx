@@ -123,7 +123,7 @@ export function CardDetails({
         aria-haspopup="dialog"
         aria-expanded={open !== null}
         aria-controls={open ? id : undefined}
-        className={`-my-0.5 flex size-[18px] flex-none items-center justify-center rounded-[4px] outline-none hover:text-fg focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)] ${
+        className={`-my-0.5 flex size-[18px] flex-none items-center justify-center rounded-sm outline-none hover:text-fg focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)] ${
           open ? 'text-fg' : 'text-fg-subtle'
         }`}
         onPointerEnter={enter}

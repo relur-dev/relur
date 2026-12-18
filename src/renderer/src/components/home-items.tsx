@@ -64,7 +64,7 @@ const ACTION: Record<ActionKind, string> = {
 
 /** A card's 24px action on `raised`; focus a gap in `raised`, then the focus ring. */
 export const actionClass = (kind: ActionKind) =>
-  `inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[5px] px-[9px] text-sm whitespace-nowrap outline-none focus-visible:shadow-[0_0_0_2px_var(--color-raised),0_0_0_3.5px_var(--color-focus)] focus-visible:outline-none disabled:opacity-40 ${ACTION[kind]}`;
+  `inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md px-[9px] text-sm whitespace-nowrap outline-none focus-visible:shadow-[0_0_0_2px_var(--color-raised),0_0_0_3.5px_var(--color-focus)] focus-visible:outline-none disabled:opacity-40 ${ACTION[kind]}`;
 
 export function Action({
   kind,

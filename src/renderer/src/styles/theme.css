@@ -94,14 +94,12 @@
   /* A flagged workspace (spec §6.7): cyan, apart from the status colors and focus */
   --color-flag: oklch(0.48 0.1 195);
 
-  /* Board's Needs you column while it has cards (spec §6.7): fill and top edge,
-     in the most urgent card's color. Light only; dark tints the column instead. */
+  /* Board's Needs you column while it has cards (spec §6.7): a tint and a border
+     in the most urgent card's color (permission, else input). */
   --color-needs-bg: oklch(0.965 0.028 75);
-  --color-needs-line: var(--color-line);
-  --color-needs-accent: var(--color-st-permission);
+  --color-needs-line: color-mix(in oklab, var(--color-st-permission) 35%, var(--color-line));
   --color-needs-input-bg: oklch(0.962 0.022 355);
-  --color-needs-input-line: var(--color-line);
-  --color-needs-input-accent: var(--color-st-input);
+  --color-needs-input-line: color-mix(in oklab, var(--color-st-input) 35%, var(--color-line));
 
   /* Diff */
   --color-diff-add: oklch(0.47 0.12 150);
@@ -219,13 +217,9 @@
   --color-diff-del: oklch(0.75 0.15 25);
   --color-diff-del-bg: oklch(0.72 0.17 25 / 0.13);
 
-  /* Needs you: a tint of the urgent color and a tinted border, no top edge. */
+  /* Needs you: the tints for dark; the borders follow the status colors. */
   --color-needs-bg: oklch(0.215 0.025 75);
-  --color-needs-line: color-mix(in oklab, var(--color-st-permission) 35%, var(--color-line));
-  --color-needs-accent: transparent;
   --color-needs-input-bg: oklch(0.21 0.025 355);
-  --color-needs-input-line: color-mix(in oklab, var(--color-st-input) 35%, var(--color-line));
-  --color-needs-input-accent: transparent;
 
   /* The cursor in the text color, the selection in the accent's hue. */
   --color-term-cursor: var(--color-fg);
