@@ -242,8 +242,11 @@ exec sleep 600
       await page.eval<string>(`${headerMerge}.title`),
       `Fast-forwards your local main to ${branchOf('header')}; never pushes`,
     );
+    // The branch's ref, not the worktree's HEAD: while Claude rebases, HEAD
+    // stands on main's tip for a moment, before main has moved.
+    const headerBranch = `refs/heads/${branchOf('header')}`;
     await page.eval(`${headerMerge}.click()`);
-    await until(() => tip(web, 'main') === tip(tree('header'), 'HEAD'), 'main fast-forwarded');
+    await until(() => tip(web, 'main') === tip(web, headerBranch), 'main fast-forwarded');
     assert.equal(fx.git(web, 'branch', '--show-current').trim(), 'main', 'its branch stays');
     assert.ok(fs.existsSync(path.join(web, 'header.txt')), 'the main checkout has the change');
     await pressShortcut(page, 'home');
