@@ -70,6 +70,20 @@ export const CaretIcon = ({ open }: { open: boolean }) => (
   </Icon>
 );
 
+/** Done or chosen: a check (a finished workflow step, a ticked menu item, setup done). */
+export const CheckIcon = ({ size = 12 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M3.5 8.5 6.5 11.5 12.5 4.5" strokeWidth="1.75" />
+  </Icon>
+);
+
+/** The Error status shape: a bold cross, drawn like the other status shapes. */
+export const ErrorMarkIcon = () => (
+  <Icon size={10}>
+    <path d="M4 4l8 8M12 4l-8 8" strokeWidth="2.5" />
+  </Icon>
+);
+
 /** A menu's chevron: a small down caret after a button's label (Group, Columns, ▾ menus). */
 export const ChevronDownIcon = () => (
   <Icon size={10}>

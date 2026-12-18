@@ -3,7 +3,7 @@ import type { StatusGlyph as Glyph } from '@shared/status';
 import { SUSPENDED_TOOLTIP } from '@shared/suspend';
 import type { SessionInfo } from '@shared/terminal-protocol';
 import { isMac, Kbd, keyHint } from '../ui/controls';
-import { CloseIcon, DocumentIcon, PlusIcon } from '../ui/icons';
+import { CheckIcon, CloseIcon, DocumentIcon, PlusIcon } from '../ui/icons';
 import { StatusGlyph } from '../ui/StatusGlyph';
 
 /**
@@ -73,7 +73,9 @@ export function SessionTab({
       !exited ? (
         <StatusGlyph glyph="working" />
       ) : session.exitCode === 0 ? (
-        <span className="w-3 text-center font-mono text-diff-add">✓</span>
+        <span className="flex w-3 justify-center text-diff-add">
+          <CheckIcon />
+        </span>
       ) : (
         <StatusGlyph glyph="error" />
       )

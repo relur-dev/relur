@@ -15,7 +15,7 @@ import {
 import { useFileDrop } from '../terminal/file-drop';
 import { trpcClient, useTRPC } from '../trpc';
 import { button, isMac, Kbd, keyHint } from '../ui/controls';
-import { AttachIcon, CaretIcon, CloseIcon, TrashIcon } from '../ui/icons';
+import { AttachIcon, CaretIcon, CheckIcon, CloseIcon, TrashIcon } from '../ui/icons';
 import { PANEL_MIN_WIDTH, usePanelWidth } from '../ui/panel-width';
 import { remember } from '../ui/remember';
 
@@ -304,9 +304,9 @@ const OpenNote = memo(function OpenNote({
         />
         <span
           aria-hidden
-          className="pointer-events-none flex size-4 items-center justify-center rounded-xs border border-line-strong text-[10px] font-bold text-on-fg peer-checked:border-fg peer-checked:bg-fg peer-focus-visible:shadow-[0_0_0_2px_var(--color-canvas),0_0_0_3.5px_var(--color-focus)]"
+          className="pointer-events-none flex size-4 items-center justify-center rounded-xs border border-line-strong text-on-accent peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:shadow-[0_0_0_2px_var(--color-canvas),0_0_0_3.5px_var(--color-focus)]"
         >
-          {selected ? '✓' : ''}
+          {selected ? <CheckIcon size={11} /> : null}
         </span>
       </label>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

@@ -309,7 +309,7 @@ exec sleep 600
       await page.eval(
         `[...document.querySelectorAll('[data-board-group-menu] [role^=menuitem]')].map((b) => b.textContent.trim() + ':' + b.getAttribute('aria-checked'))`,
       ),
-      ['✓None:true', 'Project:false'],
+      ['None:true', 'Project:false'],
     );
     // Esc closes it and gives the button the focus back.
     await pressKey(page, 'Escape');

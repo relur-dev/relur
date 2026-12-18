@@ -1,5 +1,6 @@
 import { GLYPH_LABEL, type StatusGlyph as Glyph } from '@shared/status';
 import { UNFINISHED_TOOLTIP } from '@shared/unfinished';
+import { ErrorMarkIcon } from './icons';
 
 /** 12×12 status glyph: every state has its own shape, so color is never the only signal. */
 export function StatusGlyph({ glyph, title }: { glyph: Glyph; title?: string }) {
@@ -27,7 +28,11 @@ const SHAPES: Record<Glyph, React.ReactNode> = {
   approval: <span className="size-[7.5px] rotate-45 bg-st-approval" />,
   done: <span className="size-2 rounded-full bg-fg" />,
   exited: <span className="box-border size-2 border-[1.5px] border-fg-subtle" />,
-  error: <span className="font-mono text-[11px] leading-none font-bold text-st-error">✕</span>,
+  error: (
+    <span className="flex text-st-error">
+      <ErrorMarkIcon />
+    </span>
+  ),
   // Two bars, as a pause: Claude stopped mid-task when the app did (spec §9.7).
   unfinished: (
     <span className="flex gap-[2px]">

@@ -1,6 +1,6 @@
 import type { BoardGroup as Group } from '@shared/board-group';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ChevronDownIcon } from '../ui/icons';
+import { CheckIcon, ChevronDownIcon } from '../ui/icons';
 
 const GROUPS: { id: Group; label: string }[] = [
   { id: 'none', label: 'None' },
@@ -129,8 +129,8 @@ export function BoardGroup({
                 className={ITEM}
                 onClick={() => choose(() => onGroup(g.id))}
               >
-                <span aria-hidden className="w-3 text-center text-xs">
-                  {on ? '✓' : ''}
+                <span aria-hidden className="flex w-3 justify-center">
+                  {on ? <CheckIcon /> : null}
                 </span>
                 <span className="flex-1">{g.label}</span>
               </button>
