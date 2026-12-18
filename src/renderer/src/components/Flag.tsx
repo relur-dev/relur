@@ -93,7 +93,7 @@ export function FlagMark({
       tabIndex={focusable ? undefined : -1}
       title={title}
       aria-label={`Unflag ${labelOf(w)}`}
-      className={`-m-0.5 inline-flex flex-none items-center justify-center self-center rounded-[4px] p-0.5 text-flag outline-none hover:bg-band-strong focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)] ${className}`}
+      className={`-m-0.5 inline-flex flex-none items-center justify-center self-center rounded-sm p-0.5 text-flag outline-none hover:bg-band-strong focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)] ${className}`}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
@@ -149,7 +149,7 @@ export function FlagLayer({ workspaces }: { workspaces: Workspace[] }) {
           <button
             type="button"
             data-flag-undo-button
-            className="h-6 rounded-[5px] px-2 text-sm font-medium text-fg outline-none hover:bg-band-strong focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
+            className="h-6 rounded-md px-2 text-sm font-medium text-fg outline-none hover:bg-band-strong focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
             onClick={() => {
               set({ undo: null });
               void trpcClient.workspaces.setFlag.mutate({
