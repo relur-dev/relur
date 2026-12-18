@@ -32,7 +32,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { trpcClient, useTRPC } from '../trpc';
 import { button, iconButton, isMac, Kbd, keyHint } from '../ui/controls';
-import { InfoIcon } from '../ui/icons';
+import { CaretIcon, InfoIcon, MoreIcon } from '../ui/icons';
 import { useLaunching } from '../ui/launching';
 import { StatusGlyph } from '../ui/StatusGlyph';
 import { useSuspended } from '../ui/suspended';
@@ -111,21 +111,25 @@ interface ColumnDrag {
 }
 
 /**
- * Needs you stands out while it has cards (spec §6.7): its count in the most
- * urgent card's color, as the sidebar's (permission, then input), on a tint of
- * it; in light also a top edge in that color (theme.css --color-needs-*).
+ * Needs you stands out while it has cards (spec §6.7): its count as a badge in
+ * the most urgent card's color, as the sidebar's (permission, then input), the
+ * column on a tint of it with a border in it (theme.css --color-needs-*).
  */
 export type NeedsTone = 'permission' | 'input';
 export const needsTone = (list: Pick<Workspace, 'state'>[]): NeedsTone =>
   list.some((w) => w.state === 'needs-permission') ? 'permission' : 'input';
 const NEEDS_TONE: Record<NeedsTone, string> = {
-  permission: 'border-needs-line bg-needs-bg shadow-[inset_0_2px_0_var(--color-needs-accent)]',
-  input:
-    'border-needs-input-line bg-needs-input-bg shadow-[inset_0_2px_0_var(--color-needs-input-accent)]',
+  permission: 'border-needs-line bg-needs-bg',
+  input: 'border-needs-input-line bg-needs-input-bg',
 };
 const TONE_TEXT: Record<NeedsTone, string> = {
   permission: 'text-st-permission',
   input: 'text-st-input',
+};
+/** The column header's count while Needs you has cards: a filled badge. */
+const TONE_BADGE: Record<NeedsTone, string> = {
+  permission: 'bg-st-permission text-on-permission',
+  input: 'bg-st-input text-on-permission',
 };
 
 const cardLabel = (w: Workspace) => w.task.id ?? (w.task.title || w.name);
@@ -677,7 +681,7 @@ export function Board({
           type="button"
           data-quick-reply-context={words.kind}
           title={`${words.lead ? `${words.lead} ` : ''}${words.text}\n\n${words.entry === null ? 'Open the workspace' : 'Click to read it in Responses'}`}
-          className="mt-[3px] line-clamp-2 rounded-[3px] text-left text-sm break-words text-fg-muted outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--color-raised),0_0_0_3.5px_var(--color-focus)]"
+          className="mt-[3px] line-clamp-2 rounded-xs text-left text-sm break-words text-fg-muted outline-none hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--color-raised),0_0_0_3.5px_var(--color-focus)]"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
@@ -714,10 +718,10 @@ export function Board({
         data-board-lifted={lifted || undefined}
         data-board-linked={linkedFrom(w) ?? undefined}
         data-suspend-note={suspended.has(w.id) ? undefined : (clockNote(w) ?? undefined)}
-        className={`group flex flex-none cursor-default touch-none flex-col rounded-[7px] border py-[9px] pr-2.5 pl-[11px] outline-none select-none focus-visible:outline-none ${
+        className={`group flex flex-none cursor-default touch-none flex-col rounded-lg border py-[9px] pr-2.5 pl-[11px] outline-none select-none focus-visible:outline-none ${
           lifted
             ? 'border-dashed border-line-strong bg-transparent'
-            : 'border-line bg-raised hover:border-line-strong focus-visible:border-focus focus-visible:shadow-[0_0_0_1px_var(--color-focus)] has-[:focus-visible]:border-focus has-[:focus-visible]:shadow-[0_0_0_1px_var(--color-focus)]'
+            : 'border-line bg-raised shadow-card hover:border-line-strong focus-visible:border-focus focus-visible:shadow-[0_0_0_1px_var(--color-focus)] has-[:focus-visible]:border-focus has-[:focus-visible]:shadow-[0_0_0_1px_var(--color-focus)]'
         }`}
         onPointerDown={(e) => {
           if (e.button !== 0 || (e.target as HTMLElement).closest('button, input, a')) return;
@@ -756,7 +760,7 @@ export function Board({
                 aria-label={`Menu for ${cardLabel(w)}`}
                 aria-haspopup="menu"
                 title="Flag, delete…"
-                className="-my-0.5 flex size-[18px] flex-none items-center justify-center rounded-[4px] text-fg-subtle opacity-0 outline-none group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 hover:text-fg focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
+                className="-my-0.5 flex size-[18px] flex-none items-center justify-center rounded-sm text-fg-subtle opacity-0 outline-none group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 hover:text-fg focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -766,7 +770,7 @@ export function Board({
                   if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
                 }}
               >
-                ⋯
+                <MoreIcon />
               </button>
             }
           />
@@ -831,7 +835,7 @@ export function Board({
                       placeholder={placeholder(column, w, suspended.has(w.id))}
                       aria-label={`Message Claude in ${cardLabel(w)}`}
                       disabled={send.isPending && send.variables?.workspaceId === w.id}
-                      className="box-border h-7 w-full rounded-[5px] border border-line bg-term pr-7 pl-2 text-sm text-ellipsis text-fg outline-none placeholder:text-fg-subtle focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus)]"
+                      className="box-border h-7 w-full rounded-md border border-line bg-term pr-7 pl-2 text-sm text-ellipsis text-fg outline-none placeholder:text-fg-subtle focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus)]"
                       onClick={(e) => e.stopPropagation()}
                       onPointerDown={(e) => e.stopPropagation()}
                       onFocus={refreshDrafts}
@@ -854,7 +858,7 @@ export function Board({
                     />
                     <span
                       title="Send ↵"
-                      className={`pointer-events-none absolute top-[5px] right-[5px] box-border flex h-[18px] min-w-[18px] items-center justify-center rounded-[3px] border border-line font-mono text-xs ${
+                      className={`pointer-events-none absolute top-[5px] right-[5px] box-border flex h-[18px] min-w-[18px] items-center justify-center rounded-xs border border-line font-mono text-xs ${
                         text.trim() ? 'bg-raised text-fg' : 'text-fg-subtle'
                       }`}
                     >
@@ -885,7 +889,7 @@ export function Board({
                 <button
                   type="button"
                   data-quick-reply-draft
-                  className="mt-[3px] flex h-7 items-center self-start rounded-[5px] text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline outline-none focus-visible:shadow-[0_0_0_2px_var(--color-raised),0_0_0_3.5px_var(--color-focus)]"
+                  className="mt-[3px] flex h-7 items-center self-start rounded-md text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline outline-none focus-visible:shadow-[0_0_0_2px_var(--color-raised),0_0_0_3.5px_var(--color-focus)]"
                   title="Its Claude tab has text you typed and didn't send"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -919,7 +923,7 @@ export function Board({
                   type="button"
                   data-home-action="delete"
                   title="Delete workspace…"
-                  className="flex h-6 items-center rounded-[5px] px-[7px] text-sm text-fg-subtle outline-none hover:bg-band-strong hover:text-st-error focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
+                  className="flex h-6 items-center rounded-md px-[7px] text-sm text-fg-subtle outline-none hover:bg-band-strong hover:text-st-error focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
                   onClick={(e) => {
                     e.stopPropagation();
                     actions.delete(w);
@@ -977,7 +981,11 @@ export function Board({
         </h2>
         <span
           data-board-count
-          className={`font-mono text-sm ${tone ? `font-semibold ${TONE_TEXT[tone]}` : 'text-fg-subtle'}`}
+          className={`font-mono text-sm ${
+            tone
+              ? `inline-flex h-[18px] min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${TONE_BADGE[tone]}`
+              : 'text-fg-subtle'
+          }`}
         >
           {holding ? null : list.length}
         </span>
@@ -987,7 +995,7 @@ export function Board({
             type="button"
             data-home-action="delete-merged"
             title="Deletes their worktrees and local branches"
-            className="flex h-6 items-center rounded-[5px] border border-line-strong px-2 text-sm whitespace-nowrap text-fg outline-none hover:bg-raised focus-visible:shadow-[0_0_0_2px_var(--color-canvas),0_0_0_3.5px_var(--color-focus)]"
+            className="flex h-6 items-center rounded-md border border-line-strong px-2 text-sm whitespace-nowrap text-fg outline-none hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--color-canvas),0_0_0_3.5px_var(--color-focus)]"
             onClick={() => actions.deleteMerged(list)}
           >
             Delete {list.length} merged
@@ -999,10 +1007,10 @@ export function Board({
           aria-label={`${BOARD_COLUMN_TITLE[column]} column`}
           aria-haspopup="menu"
           title="Move or hide this column"
-          className="flex size-6 flex-none items-center justify-center rounded-[5px] text-base text-fg-subtle opacity-0 outline-none group-hover/header:opacity-100 hover:bg-band-strong hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
+          className="flex size-6 flex-none items-center justify-center rounded-md text-base text-fg-subtle opacity-0 outline-none group-hover/header:opacity-100 hover:bg-band-strong hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
           onClick={() => void columnMenu(column, true)}
         >
-          ⋯
+          <MoreIcon />
         </button>
       </div>
     );
@@ -1065,7 +1073,7 @@ export function Board({
                     data-board-tone={tone ?? undefined}
                     data-board-column-lifted={moving || undefined}
                     aria-label={BOARD_COLUMN_TITLE[column]}
-                    className={`min-w-0 rounded-lg border ${frame(tone, moving)}`}
+                    className={`min-w-0 rounded-xl border ${frame(tone, moving)}`}
                   >
                     {header(column, tone, moving)}
                   </section>
@@ -1088,11 +1096,11 @@ export function Board({
                       data-board-lane-toggle={lane.projectId}
                       aria-expanded={open}
                       title={open ? `Collapse ${lane.name}` : `Expand ${lane.name}`}
-                      className="flex h-7 items-center gap-2 rounded-[5px] pr-2.5 pl-1.5 whitespace-nowrap outline-none hover:bg-band-strong focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
+                      className="flex h-7 items-center gap-2 rounded-md pr-2.5 pl-1.5 whitespace-nowrap outline-none hover:bg-band-strong focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
                       onClick={() => onToggleLane(lane.projectId)}
                     >
-                      <span aria-hidden className="w-3 text-center text-2xs text-fg-subtle">
-                        {open ? '▾' : '▸'}
+                      <span aria-hidden className="flex w-3 justify-center text-fg-subtle">
+                        <CaretIcon open={open} />
                       </span>
                       <span className="font-mono text-[12.5px] font-medium text-fg">
                         {lane.name}
@@ -1135,7 +1143,7 @@ export function Board({
                             key={column}
                             data-board-cell={column}
                             data-board-tone={tone ?? undefined}
-                            className={`flex min-h-12 min-w-0 flex-col gap-1.5 rounded-lg border p-1.5 ${frame(tone, moving)} ${moving ? 'opacity-60' : ''}`}
+                            className={`flex min-h-12 min-w-0 flex-col gap-1.5 rounded-xl border p-1.5 ${frame(tone, moving)} ${moving ? 'opacity-60' : ''}`}
                           >
                             {list.map((w) => card(column, w))}
                           </div>
@@ -1195,7 +1203,7 @@ export function Board({
                 data-board-tone={tone ?? undefined}
                 data-board-column-lifted={moving || undefined}
                 aria-label={BOARD_COLUMN_TITLE[column]}
-                className={`flex min-h-0 min-w-[220px] flex-[1_0_220px] flex-col rounded-lg border ${frame(tone, moving)}`}
+                className={`flex min-h-0 min-w-[220px] flex-[1_0_220px] flex-col rounded-xl border ${frame(tone, moving)}`}
               >
                 {header(column, tone, moving)}
                 <div
@@ -1203,7 +1211,7 @@ export function Board({
                 >
                   {list.map((w) => card(column, w))}
                   {list.length === 0 && !holding ? (
-                    <div className="rounded-[7px] border border-dashed border-line px-2 py-[22px] text-center text-sm text-fg-subtle">
+                    <div className="rounded-lg border border-dashed border-line px-2 py-[22px] text-center text-sm text-fg-subtle">
                       Nothing here
                     </div>
                   ) : null}
@@ -1251,7 +1259,7 @@ export function Board({
                 ? 'rotate(-2deg) scale(0.98)'
                 : 'rotate(-1.5deg)',
           }}
-          className="pointer-events-none fixed z-50 box-border rounded-[7px] border border-line-strong bg-raised py-[9px] pr-2.5 pl-[11px] shadow-[0_16px_36px_oklch(0_0_0/0.32),0_2px_6px_oklch(0_0_0/0.18)]"
+          className="pointer-events-none fixed z-50 box-border rounded-lg border border-line-strong bg-raised py-[9px] pr-2.5 pl-[11px] shadow-drag"
         >
           <div className="flex flex-col gap-[5px]">
             <CardBody

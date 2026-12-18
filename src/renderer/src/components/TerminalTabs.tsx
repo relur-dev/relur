@@ -3,6 +3,7 @@ import type { StatusGlyph as Glyph } from '@shared/status';
 import { SUSPENDED_TOOLTIP } from '@shared/suspend';
 import type { SessionInfo } from '@shared/terminal-protocol';
 import { isMac, Kbd, keyHint } from '../ui/controls';
+import { CheckIcon, CloseIcon, DocumentIcon, PlusIcon } from '../ui/icons';
 import { StatusGlyph } from '../ui/StatusGlyph';
 
 /**
@@ -72,7 +73,9 @@ export function SessionTab({
       !exited ? (
         <StatusGlyph glyph="working" />
       ) : session.exitCode === 0 ? (
-        <span className="w-3 text-center font-mono text-diff-add">✓</span>
+        <span className="flex w-3 justify-center text-diff-add">
+          <CheckIcon />
+        </span>
       ) : (
         <StatusGlyph glyph="error" />
       )
@@ -93,7 +96,7 @@ export function SessionTab({
   return (
     <div
       className={`group relative -mb-px flex h-7.5 items-center gap-2 rounded-t-md px-3 text-md ${
-        active ? 'border border-b-0 border-line bg-term text-fg' : 'text-fg-muted hover:bg-raised'
+        active ? 'border border-b-0 border-line bg-term text-fg' : 'text-fg-muted hover:bg-hover'
       }`}
     >
       <button
@@ -125,12 +128,12 @@ export function SessionTab({
           type="button"
           aria-label={`Close ${session.title}`}
           title={session.status === 'running' ? 'Stop and close' : 'Close'}
-          className={`rounded-sm px-0.5 leading-none text-fg-muted hover:bg-selected hover:text-fg ${
+          className={`flex size-4 items-center justify-center rounded-sm text-fg-muted hover:bg-hover hover:text-fg ${
             active ? '' : 'invisible group-hover:visible'
           }`}
           onClick={onClose}
         >
-          ×
+          <CloseIcon size={12} />
         </button>
       ) : null}
     </div>
@@ -189,11 +192,13 @@ export function TerminalTabs({
             className={`-mb-px flex h-7.5 items-center gap-2 rounded-t-md px-3 text-md ${
               document.active
                 ? 'border border-b-0 border-line bg-term text-fg'
-                : 'text-fg-muted hover:bg-raised'
+                : 'text-fg-muted hover:bg-hover'
             }`}
             onClick={document.onSelect}
           >
-            <span className="w-3 text-center font-mono text-fg-muted">¶</span>
+            <span className="flex w-3.5 justify-center text-fg-muted">
+              <DocumentIcon />
+            </span>
             {document.label}
           </button>
         ) : null}
@@ -202,10 +207,10 @@ export function TerminalTabs({
         type="button"
         title={repoName ? 'New shell in…' : `New shell (${keyHint('newShell')})`}
         aria-label="New shell"
-        className="mb-1 ml-1 inline-flex size-6 items-center justify-center rounded-sm text-fg-muted hover:bg-raised hover:text-fg"
+        className="mb-1 ml-1 inline-flex size-6 items-center justify-center rounded-sm text-fg-muted hover:bg-hover hover:text-fg"
         onClick={onNew}
       >
-        +
+        <PlusIcon />
       </button>
       {actions ? <div className="mb-1 ml-auto flex items-center gap-1">{actions}</div> : null}
     </div>

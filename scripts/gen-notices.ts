@@ -101,7 +101,7 @@ for (const key of [...seen].sort(
 const RULE = '-'.repeat(78);
 /** The bundled fonts by the name in their OFL file (OFL-<name>.txt next to the fonts). */
 const FONT_NAMES: Record<string, string> = {
-  IBMPlexSans: 'IBM Plex Sans',
+  Inter: 'Inter',
   JetBrainsMono: 'JetBrains Mono',
 };
 const fonts = fs

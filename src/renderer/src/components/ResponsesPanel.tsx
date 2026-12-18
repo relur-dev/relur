@@ -14,6 +14,7 @@ import {
 import type { ConversationAids } from '../terminal/conversation';
 import { trpcClient, useTRPC } from '../trpc';
 import { keyHint } from '../ui/controls';
+import { CaretIcon, CloseIcon } from '../ui/icons';
 import { PANEL_MIN_WIDTH, usePanelWidth } from '../ui/panel-width';
 import { StatusGlyph } from '../ui/StatusGlyph';
 import { renderDocument, withImages } from './SpecView';
@@ -85,7 +86,7 @@ const NoteMark = () => (
 /** Focus ring of a frameless control: inset. */
 const ringIn = 'outline-none focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]';
 /** A frameless control in the panel's header or an entry: muted, `band-strong` on hover. */
-const quiet = `inline-flex shrink-0 items-center rounded-[5px] whitespace-nowrap text-fg-muted transition-colors duration-120 hover:bg-band-strong hover:text-fg ${ringIn}`;
+const quiet = `inline-flex shrink-0 items-center rounded-md whitespace-nowrap text-fg-muted transition-colors duration-120 hover:bg-band-strong hover:text-fg ${ringIn}`;
 
 /**
  * One entry as a block (spec §6.8). Collapsed: a header with its number, the
@@ -196,11 +197,11 @@ const ResponseItem = memo(function ResponseItem({
         onKeyDown={onHeaderKey}
       >
         <span
-          className={`mt-1 w-4 shrink-0 text-center text-[8px] transition-transform duration-120 ${
+          className={`mt-0.5 flex w-4 shrink-0 justify-center transition-transform duration-120 ${
             empty ? 'text-transparent' : 'text-fg-subtle'
           } ${expanded ? 'rotate-90' : ''}`}
         >
-          ▶
+          <CaretIcon open={false} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
           <div className="flex h-5 min-w-0 items-center gap-[7px]">
@@ -217,7 +218,7 @@ const ResponseItem = memo(function ResponseItem({
               <button
                 type="button"
                 data-response-from-notes
-                className={`flex h-[17px] shrink-0 items-center gap-1 rounded-[9px] border border-line-strong px-1.5 text-[10.5px] font-medium whitespace-nowrap text-fg-muted transition-colors duration-120 hover:bg-band-strong hover:text-fg ${ringIn}`}
+                className={`flex h-[17px] shrink-0 items-center gap-1 rounded-full border border-line-strong px-1.5 text-[10.5px] font-medium whitespace-nowrap text-fg-muted transition-colors duration-120 hover:bg-band-strong hover:text-fg ${ringIn}`}
                 title={
                   fromNotes.length > 1
                     ? `Sent from ${fromNotes.length} notes joined into one prompt; show them`
@@ -589,7 +590,7 @@ export function ResponsesPanel({
           aria-label="Close responses"
           onClick={close}
         >
-          ×
+          <CloseIcon />
         </button>
       </div>
       {responses.error ? (

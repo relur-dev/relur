@@ -2,6 +2,7 @@ import type { Profile } from '@shared/schemas';
 import { formatChord, hint } from '@shared/shortcuts';
 import { type DragEvent, useState } from 'react';
 import { iconButton, isMac, Kbd } from '../ui/controls';
+import { HelpIcon, PlusIcon } from '../ui/icons';
 import { PROFILE_TOP_EDGE, ProfileDot } from '../ui/profile-color';
 
 /**
@@ -66,12 +67,10 @@ export function ProfileTabs({
         className={`relative -mb-px flex items-center gap-2 rounded-t-lg pr-3 pl-2.5 text-md [-webkit-app-region:no-drag] max-[900px]:w-[34px] max-[900px]:justify-center max-[900px]:px-0 ${
           guideActive
             ? 'h-[33px] border border-b-0 border-line bg-canvas font-medium text-fg'
-            : 'h-8 text-fg-muted hover:bg-raised hover:text-fg'
+            : 'h-8 text-fg-muted hover:bg-hover hover:text-fg'
         }`}
       >
-        <span className="flex size-[15px] flex-none items-center justify-center rounded-full border border-current text-[9.5px] font-semibold">
-          ?
-        </span>
+        <HelpIcon />
         <span className="max-[900px]:hidden">Guide</span>
       </button>
       <span className="mx-1 mb-2 h-4 w-px flex-none bg-line-strong" aria-hidden />
@@ -134,7 +133,7 @@ export function ProfileTabs({
               className={`relative -mb-px flex w-[184px] items-center gap-2 rounded-t-lg px-3 text-md [-webkit-app-region:no-drag] max-[900px]:w-[150px] ${dragging === profile.id ? 'opacity-50' : ''} ${marker} ${
                 active
                   ? `h-[33px] border border-b-0 border-line bg-canvas font-medium text-fg ${PROFILE_TOP_EDGE[profile.color]}`
-                  : 'h-8 text-fg-muted hover:bg-raised hover:text-fg'
+                  : 'h-8 text-fg-muted hover:bg-hover hover:text-fg'
               }`}
             >
               <ProfileDot color={profile.color} />
@@ -155,13 +154,13 @@ export function ProfileTabs({
       </div>
       <button
         type="button"
-        className={`${iconButton} mb-1 ml-1 size-7 text-lg [-webkit-app-region:no-drag]`}
+        className={`${iconButton} mb-1 ml-1 size-7 [-webkit-app-region:no-drag]`}
         title="New profile"
         aria-label="New profile"
         disabled={!onNewProfile}
         onClick={onNewProfile ?? undefined}
       >
-        +
+        <PlusIcon />
       </button>
     </div>
   );

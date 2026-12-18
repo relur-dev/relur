@@ -19,12 +19,12 @@ const layout = (order: string, hidden = ''): BoardLayout =>
   }) as BoardLayout;
 
 describe('the default', () => {
-  it("is today's order, all shown", () => {
-    expect(DEFAULT_BOARD_LAYOUT).toEqual(layout('working idle needs ship merged'));
+  it('is Needs you first, then the order of the work, all shown', () => {
+    expect(DEFAULT_BOARD_LAYOUT).toEqual(layout('needs working idle ship merged'));
     expect(shownColumns(DEFAULT_BOARD_LAYOUT)).toEqual([
+      'needs',
       'working',
       'idle',
-      'needs',
       'ship',
       'merged',
     ]);
@@ -41,24 +41,24 @@ describe('the default', () => {
 describe('reorder', () => {
   it('moves a column left or right, and not past its end', () => {
     const start = DEFAULT_BOARD_LAYOUT;
-    expect(moveColumn(start, 'needs', -1).order).toEqual([
+    expect(moveColumn(start, 'working', -1).order).toEqual([
       'working',
       'needs',
       'idle',
       'ship',
       'merged',
     ]);
-    expect(moveColumn(start, 'needs', 1).order).toEqual([
-      'working',
-      'idle',
-      'ship',
+    expect(moveColumn(start, 'working', 1).order).toEqual([
       'needs',
+      'idle',
+      'working',
+      'ship',
       'merged',
     ]);
-    expect(moveColumn(start, 'working', -1)).toBe(start);
+    expect(moveColumn(start, 'needs', -1)).toBe(start);
     expect(moveColumn(start, 'merged', 1)).toBe(start);
-    expect(canMove(start, 'working', -1)).toBe(false);
-    expect(canMove(start, 'working', 1)).toBe(true);
+    expect(canMove(start, 'needs', -1)).toBe(false);
+    expect(canMove(start, 'needs', 1)).toBe(true);
     expect(canMove(start, 'merged', 1)).toBe(false);
   });
 
@@ -74,34 +74,34 @@ describe('reorder', () => {
 
   it('places a dragged column among the shown ones', () => {
     const start = DEFAULT_BOARD_LAYOUT;
-    expect(placeColumn(start, 'needs', 0).order).toEqual([
+    expect(placeColumn(start, 'ship', 0).order).toEqual([
+      'ship',
       'needs',
+      'working',
+      'idle',
+      'merged',
+    ]);
+    expect(placeColumn(start, 'needs', 4).order).toEqual([
       'working',
       'idle',
       'ship',
       'merged',
-    ]);
-    expect(placeColumn(start, 'working', 4).order).toEqual([
-      'idle',
       'needs',
+    ]);
+    expect(placeColumn(start, 'needs', 99).order).toEqual([
+      'working',
+      'idle',
       'ship',
       'merged',
-      'working',
-    ]);
-    expect(placeColumn(start, 'working', 99).order).toEqual([
-      'idle',
       'needs',
-      'ship',
-      'merged',
-      'working',
     ]);
-    expect(placeColumn(start, 'needs', 2)).toEqual(start);
-    const hidden = layout('working idle needs ship merged', 'merged');
-    expect(placeColumn(hidden, 'working', 3).order).toEqual([
-      'idle',
-      'needs',
-      'ship',
+    expect(placeColumn(start, 'idle', 2)).toEqual(start);
+    const hidden = layout('needs working idle ship merged', 'merged');
+    expect(placeColumn(hidden, 'needs', 3).order).toEqual([
       'working',
+      'idle',
+      'ship',
+      'needs',
       'merged',
     ]);
     expect(placeColumn(hidden, 'merged', 0)).toBe(hidden);
@@ -111,7 +111,7 @@ describe('reorder', () => {
 describe('hide', () => {
   it('hides and shows a column', () => {
     const hidden = setHidden(DEFAULT_BOARD_LAYOUT, 'idle', true);
-    expect(shownColumns(hidden)).toEqual(['working', 'needs', 'ship', 'merged']);
+    expect(shownColumns(hidden)).toEqual(['needs', 'working', 'ship', 'merged']);
     expect(hidden.order).toEqual(DEFAULT_BOARD_LAYOUT.order);
     expect(isDefaultLayout(hidden)).toBe(false);
     expect(setHidden(hidden, 'idle', true)).toBe(hidden);
@@ -149,16 +149,19 @@ describe('a layout from an older version', () => {
     expect(parseBoardLayout(raw).order).toEqual(['needs', 'working', 'idle', 'ship', 'merged']);
     // Without a version and with no order: all in their default places.
     expect(parseBoardLayout(JSON.stringify({ hidden: ['idle'] }))).toEqual(
-      layout('working idle needs ship merged', 'idle'),
+      layout('needs working idle ship merged', 'idle'),
     );
     // A missing first column goes first.
-    expect(parseBoardLayout(JSON.stringify({ order: ['merged', 'needs'] })).order).toEqual([
+    expect(parseBoardLayout(JSON.stringify({ order: ['merged', 'working'] })).order).toEqual([
+      'needs',
+      'merged',
       'working',
       'idle',
-      'merged',
-      'needs',
       'ship',
     ]);
+    // A layout stored in the order of earlier versions keeps it.
+    const earlier = JSON.stringify({ v: 1, order: ['working', 'idle', 'needs', 'ship', 'merged'] });
+    expect(parseBoardLayout(earlier).order).toEqual(['working', 'idle', 'needs', 'ship', 'merged']);
   });
 
   it('drops unknown and repeated columns', () => {

@@ -13,7 +13,7 @@ A line separates the header from the tabs, whose bar holds the workspace's views
 | Claude | The Claude Code session for this task. Always first |
 | Setup | The setup commands' output, when the project has setup |
 | Shell | A terminal in the worktree, with the workspace's environment. **+** after the tabs or <kbd>{{key:newShell}}</kbd> opens another. Across several repositories, shells are named after their repository |
-| ¶ and the document label, for example ¶ Spec | With a [workflow](workflows#the-status-file-in-the-workspace): the task's status file, read-only, after the terminals |
+| A page icon and the document label, for example Spec | With a [workflow](workflows#the-status-file-in-the-workspace): the task's status file, read-only, after the terminals |
 
 Switch to the next or previous tab with <kbd>{{keys:cycleTabs}}</kbd>. <kbd>{{key:closeTab}}</kbd> closes a tab; closing a running Claude asks first. When Claude has exited, <kbd>{{key:restartClaude}}</kbd> in its tab starts it again, continuing the same conversation.
 

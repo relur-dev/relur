@@ -93,7 +93,7 @@ export function StatusBar({
             title="Open the setup check"
             data-setup-warning
             onClick={onOpenSetup}
-            className="flex h-5 items-center gap-1.5 rounded-sm px-2 font-medium text-st-permission hover:bg-raised"
+            className="flex h-5 items-center gap-1.5 rounded-sm px-2 font-medium text-st-permission hover:bg-hover"
           >
             {triangle}
             {setupWarning}

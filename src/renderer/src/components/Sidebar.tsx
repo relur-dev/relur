@@ -13,7 +13,7 @@ import { linkedRepos, type Workspace } from '@shared/workspaces';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { trpcClient } from '../trpc';
 import { iconButton, Kbd, keyHint, REVEAL_LABEL } from '../ui/controls';
-import { FlagIcon } from '../ui/icons';
+import { CaretIcon, FlagIcon, HomeIcon, PlusIcon } from '../ui/icons';
 import { useLaunching } from '../ui/launching';
 import { useLinkedDisclosure } from '../ui/linked-disclosure';
 import { useNow } from '../ui/now';
@@ -28,7 +28,7 @@ import { flagMenuItems, runFlagChoice } from './Flag';
 const row =
   'group mx-1.5 flex h-7 items-center gap-2 rounded-md px-2 transition-colors duration-120 ease-out-quiet';
 const rowState = (selected: boolean) =>
-  selected ? 'bg-selected font-medium text-fg' : 'text-fg hover:bg-raised';
+  selected ? 'bg-selected font-medium text-fg' : 'text-fg hover:bg-hover';
 
 /** The glyphs a collapsed project shows, most urgent first (spec §6.1). */
 const URGENCY: Glyph[] = ['permission', 'input', 'question', 'approval', 'error', 'working'];
@@ -270,7 +270,9 @@ export function Sidebar({
           className={`${row} ${rowState(view.kind === 'home')} w-[calc(100%-0.75rem)] text-left`}
           onClick={() => onShowView(profile.id, HOME)}
         >
-          <span className="w-3 text-center font-mono text-fg-muted">~</span>
+          <span className="flex w-3 justify-center text-fg-muted">
+            <HomeIcon />
+          </span>
           <span className="flex-1">Home</span>
           <Kbd>{keyHint('home')}</Kbd>
         </button>
@@ -309,10 +311,10 @@ export function Sidebar({
                     tabIndex={-1}
                     aria-label={open ? 'Collapse' : 'Expand'}
                     aria-expanded={open}
-                    className="w-3 text-[9px] text-fg-muted"
+                    className="flex w-3 justify-center text-fg-subtle"
                     onClick={() => onToggleProject(project)}
                   >
-                    {open ? '▼' : '▶'}
+                    <CaretIcon open={open} />
                   </button>
                   <button
                     type="button"
@@ -371,7 +373,7 @@ export function Sidebar({
                   {/* New workspace in this project, always shown, last in the row so the +s line up (§6.1). */}
                   <button
                     type="button"
-                    className={`${iconButton} size-5 text-md`}
+                    className={`${iconButton} size-5`}
                     // Tab reaches it from its project's row only (spec §6.1).
                     tabIndex={tabFor(`p:${project.id}`)}
                     disabled={!onNewWorkspace}
@@ -379,7 +381,7 @@ export function Sidebar({
                     aria-label={`New workspace in ${project.name}`}
                     onClick={() => onNewWorkspace?.(project)}
                   >
-                    +
+                    <PlusIcon />
                   </button>
                 </div>
                 {open
@@ -479,7 +481,7 @@ export function Sidebar({
                     data-linked-group={project.id}
                     data-nav-key={`g:${project.id}`}
                     data-nav-parent={`p:${project.id}`}
-                    className={`${row} text-fg-subtle hover:bg-raised`}
+                    className={`${row} text-fg-subtle hover:bg-hover`}
                   >
                     <button
                       type="button"
@@ -494,7 +496,9 @@ export function Sidebar({
                       onClick={() => linkedGroups.toggle(project.id)}
                       className="flex min-w-0 flex-1 items-center gap-2 self-stretch pl-[18px] text-left text-sm"
                     >
-                      <span className="w-3 text-[9px] text-fg-muted">{linkedOpen ? '▼' : '▶'}</span>
+                      <span className="flex w-3 justify-center text-fg-subtle">
+                        <CaretIcon open={linkedOpen} />
+                      </span>
                       <span className="min-w-0 flex-1 truncate">↗ Linked</span>
                       <span className="font-mono text-xs">{linkedHere.length}</span>
                     </button>
@@ -528,7 +532,7 @@ export function Sidebar({
                         aria-current={w.id === selectedWorkspaceId || undefined}
                         onClick={() => onOpenWorkspace(w)}
                         className={`${row} ${
-                          w.id === selectedWorkspaceId ? 'bg-band-strong' : 'hover:bg-raised'
+                          w.id === selectedWorkspaceId ? 'bg-band-strong' : 'hover:bg-hover'
                         } w-[calc(100%-0.75rem)] pl-[46px] text-left text-fg-subtle`}
                       >
                         <span className="w-3 text-center">↗</span>
@@ -552,7 +556,9 @@ export function Sidebar({
           className={`${row} ${rowState(false)} w-[calc(100%-0.75rem)] text-left`}
           onClick={onAddProject}
         >
-          <span className="w-3 text-center text-fg-muted">+</span>
+          <span className="flex w-3 justify-center text-fg-muted">
+            <PlusIcon />
+          </span>
           <span className="flex-1">Add project</span>
           <Kbd>{keyHint('addProject')}</Kbd>
         </button>

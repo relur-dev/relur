@@ -191,7 +191,7 @@ export function RemoveProjectDialog({
                       <label className="flex items-center gap-2 border-t border-line px-3 py-2 text-md">
                         <input
                           type="checkbox"
-                          className="size-3.5 accent-fg"
+                          className="size-3.5"
                           checked={deleteBranch[workspace.id] ?? mainBox.ticked}
                           onChange={(e) =>
                             setDeleteBranch((d) => ({ ...d, [workspace.id]: e.target.checked }))
@@ -283,7 +283,7 @@ export function RemoveProjectDialog({
                       <label className="mt-1.5 flex items-center gap-2 text-md">
                         <input
                           type="checkbox"
-                          className="size-3.5 accent-fg"
+                          className="size-3.5"
                           checked={deleteBranch[key] ?? branchChoice(c).ticked}
                           onChange={(e) =>
                             setDeleteBranch((d) => ({ ...d, [key]: e.target.checked }))

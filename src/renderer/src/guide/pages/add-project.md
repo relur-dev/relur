@@ -73,7 +73,7 @@ The Workspaces tab shows the project's workspaces on the same [Board](home#overv
 
 Hover over a card for its [memory](memory), how long ago it was last active, its [workflow](workflows) status and whether its Claude will be [suspended](suspend#why-one-isn-t-suspended).
 
-![The project view of api-service: its header with New workspace, Open shell, Start Claude here and Open in editor, its path, base branch, remote, worktrees and memory, then the Workspaces tab, "2 + 1 linked", with Columns at the right and the Board: Working with a workspace and its memory, Needs you with a workspace linked in from web-app at Spec review, and Ready to ship with a suspended one; each card shows its branch.](images/project-board.webp)
+![The project view of api-service: its header with New workspace, Open shell, Start Claude here and Open in editor, its path, base branch, remote, worktrees and memory, then the Workspaces tab, "2 + 1 linked", with Columns at the right and the Board: Needs you with a workspace linked in from web-app at Spec review, Working with a workspace and its memory, and Ready to ship with a suspended one; each card shows its branch.](images/project-board.webp)
 
 A project without workspaces offers **New workspace** in the Board's place. When the repository has worktrees that aren't workspaces, **Other worktrees** shows as a strip under the Board; click it to list them, each with [Open as workspace](adopting-worktrees).
 

@@ -309,7 +309,7 @@ exec sleep 600
       await page.eval(
         `[...document.querySelectorAll('[data-board-group-menu] [role^=menuitem]')].map((b) => b.textContent.trim() + ':' + b.getAttribute('aria-checked'))`,
       ),
-      ['✓None:true', 'Project:false'],
+      ['None:true', 'Project:false'],
     );
     // Esc closes it and gives the button the focus back.
     await pressKey(page, 'Escape');
@@ -335,8 +335,8 @@ exec sleep 600
     assert.deepEqual(await page.eval(lanes), ['web', 'api'], 'no band for docs');
     const laneHeader = (project: string) =>
       page.eval<string>(`${lane(project)}.querySelector('[data-board-lane-toggle]').textContent`);
-    assert.match(await laneHeader('web'), /▾\s*web\s*3 workspaces\s*↗ 1 linked in/);
-    assert.match(await laneHeader('api'), /▾\s*api\s*3 workspaces$/);
+    assert.match(await laneHeader('web'), /^\s*web\s*3 workspaces\s*↗ 1 linked in/);
+    assert.match(await laneHeader('api'), /^\s*api\s*3 workspaces$/);
     // Each band's + starts New workspace in its project, as the sidebar's (spec §6.7).
     const laneNew = (project: string) => `${lane(project)}.querySelector('[data-board-lane-new]')`;
     for (const project of ['web', 'api']) {
@@ -357,12 +357,12 @@ exec sleep 600
     await pressKey(page, 'Escape');
     await page.waitFor(`!document.querySelector('dialog[open]')`, 'New workspace closed');
     // The shared headers: every column with its total; the bands' cells under them.
-    assert.deepEqual(await page.eval(shown), ['working', 'idle', 'needs', 'ship', 'merged']);
+    assert.deepEqual(await page.eval(shown), ['needs', 'working', 'idle', 'ship', 'merged']);
     assert.deepEqual(
       await page.eval(
         `[...document.querySelectorAll('[data-board-column]')].map((c) => c.querySelector('[data-board-count]').textContent)`,
       ),
-      ['1', '1', '2', '2', '0'],
+      ['2', '1', '1', '2', '0'],
     );
     assert.deepEqual(await page.eval(laneColumns('web')), await page.eval(shown));
     assert.deepEqual(await page.eval(cellIds('web', 'needs')), [id('wait')]);
@@ -418,17 +418,21 @@ exec sleep 600
     await pressKey(page, 'ArrowUp');
     assert.equal(await page.eval(activeCard), id('wait'), '↑ back');
     await pressKey(page, 'ArrowRight');
-    assert.equal(await page.eval(activeCard), id('merged'), '→ past the empty cell');
+    assert.equal(await page.eval(activeCard), id('work'), '→ to Working in the band');
+    await pressKey(page, 'ArrowRight');
+    assert.equal(await page.eval(activeCard), id('merged'), '→ past the empty cells');
     await pressKey(page, 'ArrowRight');
     assert.equal(await page.eval(activeCard), id('merged'), 'nothing further right in the band');
     await page.eval(`${card(id('perm'))}.focus()`);
     await pressKey(page, 'ArrowRight');
+    assert.equal(await page.eval(activeCard), id('idle'), '→ past the empty Working cell');
+    await pressKey(page, 'ArrowRight');
     assert.equal(await page.eval(activeCard), id('ship'));
     await pressKey(page, 'ArrowLeft');
     await pressKey(page, 'ArrowLeft');
-    assert.equal(await page.eval(activeCard), id('idle'));
+    assert.equal(await page.eval(activeCard), id('perm'));
     await pressKey(page, 'ArrowLeft');
-    assert.equal(await page.eval(activeCard), id('idle'), 'nothing further left in the band');
+    assert.equal(await page.eval(activeCard), id('perm'), 'nothing further left in the band');
     // Tab reaches the card's ⓘ, its ⋯, then its field; ↵ on a card opens its workspace.
     await page.eval(`${card(id('wait'))}.focus()`);
     await pressKey(page, 'Tab');
@@ -486,7 +490,6 @@ exec sleep 600
     // 5. Collapse and expand: a band's header, its count row, the menu.
     await page.eval(`${lane('web')}.querySelector('[data-board-lane-toggle]').click()`);
     await page.waitFor(`${lane('web')}.dataset.boardLaneOpen === 'false'`, 'web collapsed');
-    assert.match(await laneHeader('web'), /^▸/);
     assert.equal(
       await page.eval(`${lane('web')}.querySelector('[data-board-lane-toggle]').title`),
       'Expand web',
@@ -497,9 +500,9 @@ exec sleep 600
         `[...${lane('web')}.querySelectorAll('[data-board-lane-cell]')].map((c) => c.title + '=' + c.textContent)`,
       ),
       [
+        'web · Needs you: 1=1',
         'web · Working: 1=1',
         'web · Idle: 0=–',
-        'web · Needs you: 1=1',
         'web · Ready to ship: 0=–',
         'web · Merged: 1=1',
       ],
@@ -594,8 +597,8 @@ exec sleep 600
       `document.querySelector('[data-board-columns-option=${column}] input')`;
     await page.waitFor(`!!${box('idle')}`, 'the Columns panel');
     await page.eval(`${box('idle')}.click()`);
-    await page.waitFor(`${shown}.join() === 'working,needs,ship,merged'`, 'Idle hidden');
-    assert.deepEqual(await page.eval(laneColumns('api')), ['working', 'needs', 'ship', 'merged']);
+    await page.waitFor(`${shown}.join() === 'needs,working,ship,merged'`, 'Idle hidden');
+    assert.deepEqual(await page.eval(laneColumns('api')), ['needs', 'working', 'ship', 'merged']);
     assert.equal(await page.eval(`!!${card(id('idle'))}`), false, 'its card hidden');
     assert.match(await laneHeader('api'), /3 workspaces/, 'the count keeps every workspace');
     // All of api's columns hidden: its band stays, empty, with its full count.
@@ -616,14 +619,14 @@ exec sleep 600
       'the mark for a hidden Needs you',
     );
     await page.eval(`document.querySelector('[data-board-columns-reset]').click()`);
-    await page.waitFor(`${shown}.join() === 'working,idle,needs,ship,merged'`, 'Reset');
+    await page.waitFor(`${shown}.join() === 'needs,working,idle,ship,merged'`, 'Reset');
     await pressKey(page, 'Escape');
-    // Move Left from a header's menu: the bands' cells follow.
-    await chooseFromNextContextMenu(app.main, 'Move Left');
+    // Move Right from a header's menu: the bands' cells follow.
+    await chooseFromNextContextMenu(app.main, 'Move Right');
     await openContextMenu(page, '[data-board-column=needs] [data-board-column-header]');
     await page.waitFor(
       `${shown}.join() === 'working,needs,idle,ship,merged'`,
-      'Needs you moved left',
+      'Needs you moved right',
     );
     assert.deepEqual(await page.eval(laneColumns('web')), await page.eval(shown));
     // ← → follow the shown order within the band.
@@ -656,7 +659,7 @@ exec sleep 600
     await page.eval(`document.querySelector('[data-board-columns]').click()`);
     await page.waitFor(`!!document.querySelector('[data-board-columns-reset]')`, 'the panel');
     await page.eval(`document.querySelector('[data-board-columns-reset]').click()`);
-    await page.waitFor(`${shown}.join() === 'working,idle,needs,ship,merged'`, 'Reset again');
+    await page.waitFor(`${shown}.join() === 'needs,working,idle,ship,merged'`, 'Reset again');
     await pressKey(page, 'Escape');
 
     // 9. Delete n merged in the shared header; drag to delete from a band.

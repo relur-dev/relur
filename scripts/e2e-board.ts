@@ -80,7 +80,7 @@ const columnOf = (id: string) =>
 const activeCard = `(document.activeElement?.dataset?.boardCard ?? null)`;
 /** The Board's shown columns, left to right, as an expression. */
 const shown = `[...document.querySelectorAll('[data-board-column]')].map((c) => c.dataset.boardColumn)`;
-const DEFAULT_ORDER = ['working', 'idle', 'needs', 'ship', 'merged'];
+const DEFAULT_ORDER = ['needs', 'working', 'idle', 'ship', 'merged'];
 /** The Columns panel's rows, in order, with their checkbox: `needs:on`, `idle:off`, `merged:last`. */
 const columnOptions = `[...document.querySelectorAll('[data-board-columns-option]')].map((o) => {
   const box = o.querySelector('input');
@@ -419,22 +419,22 @@ exec sleep 600
         `[...document.querySelectorAll('[data-board-column]')].map((c) => c.dataset.boardColumn + ':' + c.querySelector('h2').textContent + ':' + c.querySelector('[data-board-count]').textContent)`,
       ),
       [
+        'needs:Needs you:2',
         'working:Working:1',
         'idle:Idle:1',
-        'needs:Needs you:2',
         'ship:Ready to ship:2',
         'merged:Merged:0',
       ],
     );
-    // Needs you stands out while it has cards: its count in the most urgent card's color.
+    // Needs you stands out while it has cards: its count as a badge in the most urgent card's color.
     const tone = (column: string) =>
       `(document.querySelector('[data-board-column=${column}]').dataset.boardTone ?? null)`;
     assert.equal(await page.eval(tone('needs')), 'permission');
     assert.ok(
       await page.eval(
-        `document.querySelector('[data-board-column=needs] [data-board-count]').classList.contains('text-st-permission')`,
+        `document.querySelector('[data-board-column=needs] [data-board-count]').classList.contains('bg-st-permission')`,
       ),
-      'the count in the permission color',
+      'the count a badge in the permission color',
     );
     assert.equal(await page.eval(tone('idle')), null);
     assert.match(
@@ -607,6 +607,8 @@ exec sleep 600
     // 6. The keyboard: ↓ from the Board to the first card, ← → across columns, ↑ ↓ within.
     await page.eval(`document.querySelector('[data-home-board]').focus()`);
     await pressKey(page, 'ArrowDown');
+    assert.equal(await page.eval(activeCard), id('perm'), 'the first card is in Needs you');
+    await pressKey(page, 'ArrowRight');
     assert.equal(await page.eval(activeCard), id('working'));
     await pressKey(page, 'ArrowRight');
     const idleFirst = await page.eval<string>(`${columnIds('idle')}[0]`);
@@ -615,14 +617,11 @@ exec sleep 600
     assert.equal(await page.eval(activeCard), await page.eval<string>(`${columnIds('idle')}[1]`));
     await pressKey(page, 'ArrowUp');
     assert.equal(await page.eval(activeCard), idleFirst);
-    await pressKey(page, 'ArrowRight');
-    assert.equal(await page.eval(activeCard), id('perm'));
     // → skips the empty Ready to ship.
     await pressKey(page, 'ArrowRight');
     assert.equal(await page.eval(columnOf(await page.eval<string>(activeCard))), 'merged');
     await pressKey(page, 'ArrowLeft');
-    assert.equal(await page.eval(activeCard), id('perm'));
-    await pressKey(page, 'ArrowLeft');
+    assert.equal(await page.eval(activeCard), idleFirst);
     await pressKey(page, 'ArrowLeft');
     assert.equal(await page.eval(activeCard), id('working'));
     // Focus shows the card's actions; Tab reaches them.
@@ -1073,18 +1072,18 @@ exec sleep 600
     await page.waitFor(`!!document.querySelector('[data-home-board]')`, 'the Board again');
     assert.deepEqual(await page.eval(shown), DEFAULT_ORDER, 'the default order');
     assert.deepEqual(await page.eval(columnIds('needs')), [id('perm')]);
-    // Drag Needs you's header in front of Working: a line shows where it lands.
+    // Drag Working's header in front of Needs you: a line shows where it lands.
     const header = (column: string) => `document.querySelector('[data-board-column=${column}] h2')`;
-    const from = await centre(page, header('needs'));
+    const from = await centre(page, header('working'));
     const target = await page.eval<number>(
-      `document.querySelector('[data-board-column=working]').getBoundingClientRect().left + 20`,
+      `document.querySelector('[data-board-column=needs]').getBoundingClientRect().left + 20`,
     );
     await mouse(page, 'mousePressed', from.x, from.y);
     for (let i = 1; i <= 8; i++) {
       await mouse(page, 'mouseMoved', Math.round(from.x + ((target - from.x) * i) / 8), from.y);
     }
     await page.waitFor(
-      `document.querySelector('[data-home-board]').dataset.boardColumnDrag === 'needs'`,
+      `document.querySelector('[data-home-board]').dataset.boardColumnDrag === 'working'`,
       'the header lifted',
     );
     await page.waitFor(`!!document.querySelector('[data-board-column-drop]')`, 'the drop line');
@@ -1100,8 +1099,8 @@ exec sleep 600
     await screenshot(page, screenshotDir, 'b8-column-drag.png');
     await mouse(page, 'mouseReleased', target, from.y);
     await page.waitFor(
-      `${shown}.join() === 'needs,working,idle,ship,merged'`,
-      'Needs you moved first',
+      `${shown}.join() === 'working,needs,idle,ship,merged'`,
+      'Working moved first',
     );
     assert.equal(await page.eval(`!!document.querySelector('dialog[open]')`), false);
     // A card still drags to delete, wherever its column is; Esc cancels it.
@@ -1116,17 +1115,17 @@ exec sleep 600
     await page.waitFor(`!document.querySelector('[data-board-float]')`, 'the drag to end');
     const there = await centre(page, card(id('perm')));
     await mouse(page, 'mouseReleased', there.x, there.y);
-    assert.deepEqual(await page.eval(shown), ['needs', 'working', 'idle', 'ship', 'merged']);
+    assert.deepEqual(await page.eval(shown), ['working', 'needs', 'idle', 'ship', 'merged']);
     // The Needs you tint and the quick reply follow the column.
     assert.equal(await page.eval(tone('needs')), 'input');
     assert.ok(await page.eval(`!!${card(id('perm'))}.querySelector('[data-quick-reply]')`));
 
-    // The keyboard: Tab from the Board reaches the first column's menu; Move Right.
+    // The keyboard: Tab from the Board reaches the first column's menu; Move Right, Move Left.
     const menuButton = (column: string) => `[data-board-column-menu=${column}]`;
     const activeMenu = `(document.activeElement?.dataset?.boardColumnMenu ?? null)`;
     await page.eval(`document.querySelector('[data-home-board]').focus()`);
     await pressKey(page, 'Tab');
-    assert.equal(await page.eval(activeMenu), 'needs');
+    assert.equal(await page.eval(activeMenu), 'working');
     assert.equal(
       await page.eval(`getComputedStyle(document.activeElement).opacity`),
       '1',
@@ -1135,15 +1134,21 @@ exec sleep 600
     await chooseFromNextContextMenu(main, 'Move Right');
     await pressEnterOn(page);
     await page.waitFor(
-      `${shown}.join() === 'working,needs,idle,ship,merged'`,
-      'Needs you moved right',
+      `${shown}.join() === 'needs,working,idle,ship,merged'`,
+      'Working moved right',
     );
     assert.deepEqual(await main.eval(`globalThis.__lastMenu`), [
       'Move Left',
       'Move Right',
       'Hide Column',
     ]);
-    await page.waitFor(`${activeMenu} === 'needs'`, 'focus kept on the moved column');
+    await page.waitFor(`${activeMenu} === 'working'`, 'focus kept on the moved column');
+    await chooseFromNextContextMenu(main, 'Move Left');
+    await pressEnterOn(page);
+    await page.waitFor(
+      `${shown}.join() === 'working,needs,idle,ship,merged'`,
+      'Working moved back left',
+    );
     // Hide Column: focus goes to the next shown column's menu.
     await page.eval(`document.querySelector('${menuButton('idle')}').focus()`);
     await chooseFromNextContextMenu(main, 'Hide Column');
@@ -1213,7 +1218,7 @@ exec sleep 600
         `${key} in the sidebar`,
       );
     }
-    // Reset to default: today's order, all shown, no mark.
+    // Reset to default: the default order, all shown, no mark.
     await page.eval(`document.querySelector('[data-board-columns]').click()`);
     await page.waitFor(`!!document.querySelector('[data-board-columns-panel]')`, 'the panel');
     await page.eval(`document.querySelector('[data-board-columns-reset]').click()`);
@@ -1232,7 +1237,7 @@ exec sleep 600
     await pressKey(page, 'Escape');
     await chooseFromNextContextMenu(main, 'Move Left');
     await openContextMenu(page, '[data-board-column=merged] [data-board-column-header]');
-    await page.waitFor(`${shown}.join() === 'working,needs,merged,ship'`, "Work's layout");
+    await page.waitFor(`${shown}.join() === 'needs,working,merged,ship'`, "Work's layout");
 
     // 9. Personal: the Board too (it never chose), and a suspended Claude resumed for a reply.
     await clickLabel(page, 'Select Personal');
@@ -1514,9 +1519,9 @@ exec sleep 600
     page = app.page;
     await page.waitFor(`!!document.querySelector('[data-home-board]')`, 'the Board');
     await clickLabel(page, 'Select Work');
-    await page.waitFor(`${shown}.join() === 'working,needs,merged,ship'`, "Work's Board");
+    await page.waitFor(`${shown}.join() === 'needs,working,merged,ship'`, "Work's Board");
     // Work's columns as it left them.
-    assert.deepEqual(await page.eval(shown), ['working', 'needs', 'merged', 'ship']);
+    assert.deepEqual(await page.eval(shown), ['needs', 'working', 'merged', 'ship']);
     assert.match(
       await page.eval<string>(`document.querySelector('[data-board-columns]').textContent`),
       /1 hidden/,

@@ -27,8 +27,11 @@ import { button, iconButton, isMac, Kbd, keyHint } from '../ui/controls';
 import {
   AttachIcon,
   ChangesIcon,
+  ChevronDownIcon,
+  CloseIcon,
   EditorIcon,
   FlagIcon,
+  MoreIcon,
   NotesIcon,
   ResponsesIcon,
   TrashIcon,
@@ -683,7 +686,7 @@ export function WorkspaceView({
                   type="button"
                   data-flag-header-note
                   title={`${workspace.flag.note}\nClick to edit the flag note`}
-                  className="min-w-0 -ml-1 flex-1 truncate rounded-sm px-1 text-left text-sm text-fg-muted hover:bg-raised hover:text-fg"
+                  className="min-w-0 -ml-1 flex-1 truncate rounded-sm px-1 text-left text-sm text-fg-muted hover:bg-hover hover:text-fg"
                   onClick={() => flagging.open(workspace)}
                 >
                   {workspace.flag.note}
@@ -710,7 +713,7 @@ export function WorkspaceView({
             aria-label="Workspace menu"
             onClick={() => void menu()}
           >
-            ⋯
+            <MoreIcon />
           </button>
         </div>
         {linked ? (
@@ -753,7 +756,7 @@ export function WorkspaceView({
               aria-label="Dismiss"
               onClick={onDismissLinkNotice}
             >
-              ×
+              <CloseIcon />
             </button>
           </div>
         ) : null}
@@ -910,7 +913,7 @@ export function WorkspaceView({
                       .then((choice) => choice === 'all' && setOpenAll(true))
                   }
                 >
-                  ▾
+                  <ChevronDownIcon />
                 </button>
               ) : null}
             </span>
@@ -958,7 +961,7 @@ export function WorkspaceView({
             aria-label="Dismiss"
             onClick={mergedBar.dismiss}
           >
-            ×
+            <CloseIcon />
           </button>
         </div>
       ) : null}

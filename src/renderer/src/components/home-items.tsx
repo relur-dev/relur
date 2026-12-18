@@ -57,14 +57,14 @@ export interface HomeActions {
 export type ActionKind = 'primary' | 'secondary' | 'ghost';
 
 const ACTION: Record<ActionKind, string> = {
-  primary: 'bg-fg text-on-fg font-medium enabled:hover:opacity-[0.86]',
-  secondary: 'border border-line-strong text-fg enabled:hover:bg-raised',
+  primary: 'bg-accent text-on-accent font-medium enabled:hover:bg-accent-hover',
+  secondary: 'border border-line-strong text-fg enabled:hover:bg-hover',
   ghost: 'text-fg-muted enabled:hover:bg-band-strong enabled:hover:text-fg',
 };
 
 /** A card's 24px action on `raised`; focus a gap in `raised`, then the focus ring. */
 export const actionClass = (kind: ActionKind) =>
-  `inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[5px] px-[9px] text-sm whitespace-nowrap outline-none focus-visible:shadow-[0_0_0_2px_var(--color-raised),0_0_0_3.5px_var(--color-focus)] focus-visible:outline-none disabled:opacity-40 ${ACTION[kind]}`;
+  `inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md px-[9px] text-sm whitespace-nowrap outline-none focus-visible:shadow-[0_0_0_2px_var(--color-raised),0_0_0_3.5px_var(--color-focus)] focus-visible:outline-none disabled:opacity-40 ${ACTION[kind]}`;
 
 export function Action({
   kind,

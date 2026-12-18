@@ -4,6 +4,11 @@ All notable changes to Relur. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Changed
+
+- **A new look:** cooler greys in both themes, one violet accent for primary buttons, Inter for the interface, line icons in the tab strips and sidebar, and a hover that shows on every surface.
+- **Needs you comes first on Home's Board** by default, tinted while something needs you and with its count in a colored badge, the same in the light and dark themes. A column order you already arranged stays as it is; **Reset to default** in Columns puts Needs you first.
+
 ## [0.8.1] - 2026-12-03
 
 ### Added

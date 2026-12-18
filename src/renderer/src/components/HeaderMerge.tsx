@@ -3,6 +3,7 @@ import type { Workspace, WorkspaceRepo } from '@shared/workspaces';
 import { useQueries } from '@tanstack/react-query';
 import { trpcClient, useTRPC } from '../trpc';
 import { button, iconButton } from '../ui/controls';
+import { ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { mergeBlocked, useMerge, useMergeStatuses } from './MergeControls';
 import { MergePrsButton } from './MergePrsDialog';
 
@@ -100,7 +101,7 @@ export function HeaderMerge({
                 })
             }
           >
-            ▾
+            <ChevronDownIcon />
           </button>
         </span>
       ) : (
@@ -131,7 +132,7 @@ export function HeaderMerge({
             title="Dismiss"
             onClick={() => merge.dismiss(workspace.id)}
           >
-            ×
+            <CloseIcon size={12} />
           </button>
         </span>
       ) : null}

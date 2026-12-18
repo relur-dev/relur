@@ -16,6 +16,7 @@ import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 're
 import { GuideLink, SetupGuideLink } from '../guide/link';
 import { useTRPC } from '../trpc';
 import { button, inputClass, Kbd, keyHint, labelClass } from '../ui/controls';
+import { CheckIcon } from '../ui/icons';
 import { ModalBody, ModalFooter, modalForm } from './Modal';
 import { SetupFromSkills } from './SetupFromSkills';
 
@@ -103,12 +104,12 @@ function StepList({
               >
                 {collapse ? (
                   <>
-                    {done ? '✓' : String(i + 1)}
+                    {done ? <CheckIcon /> : String(i + 1)}
                     {gate}
                   </>
                 ) : (
                   <>
-                    {done ? '✓' : null}
+                    {done ? <CheckIcon /> : null}
                     {gate}
                     {s.label}
                   </>

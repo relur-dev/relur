@@ -269,7 +269,7 @@ export function RepoCard({
         <label className="flex items-center gap-2 border-t border-line px-3 py-2 text-md text-fg">
           <input
             type="checkbox"
-            className="size-3.5 accent-fg"
+            className="size-3.5"
             checked={alsoDeleteBranch ?? choice.ticked}
             onChange={(e) => onAlsoDeleteBranch(e.target.checked)}
           />
@@ -619,7 +619,7 @@ export function DeleteWorkspaceDialog({
             <label className="mt-3 flex items-center gap-2 text-md text-fg">
               <input
                 type="checkbox"
-                className="size-3.5 accent-fg"
+                className="size-3.5"
                 checked={alsoDeleteBranch ?? branchBox.ticked}
                 onChange={(e) => setAlsoDeleteBranch(e.target.checked)}
               />

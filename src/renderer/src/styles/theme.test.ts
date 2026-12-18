@@ -4,8 +4,9 @@ import { PROFILE_COLORS } from '@shared/profile-colors';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The themes' contrast (spec §6): text 4.5:1 on every surface, focus ring and
- * cursor 3:1, status colors apart from each other, and the twelve profile
+ * The themes' contrast (spec §6), in light and dark: text 4.5:1 on every
+ * surface, focus ring and cursor 3:1, status colors apart from each other and
+ * from the accent, and the twelve profile
  * colors (§3.1) readable in both themes and apart from each other and from the
  * status colors. Values are read from theme.css, so a change to the palette is
  * checked here.
@@ -37,7 +38,6 @@ function valueIn(theme: Theme, name: string): string {
   const ref = v.match(/^var\((--[\w-]+)\)$/);
   return ref ? valueIn(theme, ref[1] as string) : v;
 }
-const value = (name: string) => valueIn(light, name);
 
 interface Oklch {
   L: number;
@@ -101,15 +101,16 @@ const TEXT = [
   'st-error',
   'diff-add',
   'diff-del',
+  'accent-fg',
 ];
 
-describe('light theme contrast', () => {
+describe.each(['light', 'dark'] as const)('%s theme contrast', (name) => {
+  const theme = THEMES[name];
   for (const text of TEXT) {
     it(`${text} reads at 4.5:1 on every surface`, () => {
       for (const surface of SURFACES) {
-        expect(contrast(`--color-${text}`, `--color-${surface}`), surface).toBeGreaterThanOrEqual(
-          4.5,
-        );
+        const c = contrast(`--color-${text}`, `--color-${surface}`, undefined, theme);
+        expect(c, surface).toBeGreaterThanOrEqual(4.5);
       }
     });
   }
@@ -117,7 +118,10 @@ describe('light theme contrast', () => {
   it('text on filled controls, tinted rows and the Needs you column reads at 4.5:1', () => {
     const pairs: [string, string, string?][] = [
       ['on-fg', 'fg'],
+      ['on-accent', 'accent'],
+      ['on-accent', 'accent-hover'],
       ['on-permission', 'st-permission'],
+      ['on-permission', 'st-input'],
       ['on-fg', 'st-error'],
       ['st-permission', 'needs-bg'],
       ['fg-subtle', 'needs-bg'],
@@ -131,22 +135,19 @@ describe('light theme contrast', () => {
       ['fg-subtle', 'band-strong', 'canvas'],
     ];
     for (const [fg, bg, over] of pairs) {
-      const c = contrast(`--color-${fg}`, `--color-${bg}`, over && `--color-${over}`);
+      const c = contrast(`--color-${fg}`, `--color-${bg}`, over && `--color-${over}`, theme);
       expect(c, `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   it('focus ring and terminal cursor stand out at 3:1', () => {
     for (const surface of SURFACES) {
-      expect(contrast('--color-focus', `--color-${surface}`), surface).toBeGreaterThanOrEqual(3);
+      const c = contrast('--color-focus', `--color-${surface}`, undefined, theme);
+      expect(c, surface).toBeGreaterThanOrEqual(3);
     }
-    expect(contrast('--color-term-cursor', '--color-term')).toBeGreaterThanOrEqual(3);
-  });
-
-  it('every ANSI color reads at 4.5:1 on the terminal', () => {
-    for (let i = 0; i < 16; i++) {
-      expect(contrast(`--term-ansi-${i}`, '--color-term'), `ANSI ${i}`).toBeGreaterThanOrEqual(4.5);
-    }
+    expect(
+      contrast('--color-term-cursor', '--color-term', undefined, theme),
+    ).toBeGreaterThanOrEqual(3);
   });
 
   it('status glyph colors are clearly apart from each other and from the neutral ones', () => {
@@ -154,10 +155,26 @@ describe('light theme contrast', () => {
     const glyphs = ['st-permission', 'st-input', 'st-approval', 'st-error', 'fg', 'fg-muted'];
     for (const [i, a] of glyphs.entries()) {
       for (const b of glyphs.slice(i + 1)) {
-        expect(distance(`--color-${a}`, `--color-${b}`), `${a} / ${b}`).toBeGreaterThanOrEqual(
-          0.09,
-        );
+        const d = distance(`--color-${a}`, `--color-${b}`, theme);
+        expect(d, `${a} / ${b}`).toBeGreaterThanOrEqual(0.09);
       }
+    }
+  });
+
+  it('the accent, as a fill and as text, is never taken for a status or the flag', () => {
+    for (const accent of ['accent', 'accent-fg']) {
+      for (const other of ['st-permission', 'st-input', 'st-approval', 'st-error', 'flag']) {
+        const d = distance(`--color-${accent}`, `--color-${other}`, theme);
+        expect(d, `${accent} / ${other}`).toBeGreaterThanOrEqual(0.09);
+      }
+    }
+  });
+});
+
+describe('light terminal', () => {
+  it('every ANSI color reads at 4.5:1 on the terminal', () => {
+    for (let i = 0; i < 16; i++) {
+      expect(contrast(`--term-ansi-${i}`, '--color-term'), `ANSI ${i}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

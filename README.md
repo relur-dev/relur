@@ -83,7 +83,7 @@ The in-app **Guide** (⇧⌘/, on Linux Ctrl+Shift+/) explains everything else; 
 
 ## Features
 
-**The Board.** Home shows every workspace in five columns, Working, Idle, Needs you, Ready to ship and Merged, grouped by project if you like. Cards move by themselves as Claude works. [Home](https://relur.dev/guide/home)
+**The Board.** Home shows every workspace in five columns, Needs you first, then Working, Idle, Ready to ship and Merged, grouped by project if you like. Cards move by themselves as Claude works. [Home](https://relur.dev/guide/home)
 
 **Answer from the Board.** Reply to a waiting Claude on its card, or click one of the options when it asks you a question, without opening the workspace. [Quick reply](https://relur.dev/guide/home#quick-reply)
 

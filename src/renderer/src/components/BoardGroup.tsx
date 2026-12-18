@@ -1,5 +1,6 @@
 import type { BoardGroup as Group } from '@shared/board-group';
 import { useEffect, useId, useRef, useState } from 'react';
+import { CheckIcon, ChevronDownIcon } from '../ui/icons';
 
 const GROUPS: { id: Group; label: string }[] = [
   { id: 'none', label: 'None' },
@@ -7,7 +8,7 @@ const GROUPS: { id: Group; label: string }[] = [
 ];
 
 const ITEM =
-  'flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-left text-md outline-none hover:bg-selected focus-visible:bg-selected disabled:text-fg-subtle disabled:hover:bg-transparent';
+  'flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-md outline-none hover:bg-selected focus-visible:bg-selected disabled:text-fg-subtle disabled:hover:bg-transparent';
 
 /**
  * The Board's Group control (spec §6.7): "Group None ▾" or "Group Project ▾",
@@ -100,8 +101,8 @@ export function BoardGroup({
         onClick={() => setOpen(!open)}
       >
         Group <span className="font-medium text-fg">{label}</span>
-        <span aria-hidden className="text-xs text-fg-subtle">
-          ▾
+        <span aria-hidden className="flex text-fg-subtle">
+          <ChevronDownIcon />
         </span>
       </button>
       {open ? (
@@ -128,8 +129,8 @@ export function BoardGroup({
                 className={ITEM}
                 onClick={() => choose(() => onGroup(g.id))}
               >
-                <span aria-hidden className="w-3 text-center text-xs">
-                  {on ? '✓' : ''}
+                <span aria-hidden className="flex w-3 justify-center">
+                  {on ? <CheckIcon /> : null}
                 </span>
                 <span className="flex-1">{g.label}</span>
               </button>
