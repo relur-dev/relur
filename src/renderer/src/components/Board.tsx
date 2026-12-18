@@ -1259,7 +1259,7 @@ export function Board({
                 ? 'rotate(-2deg) scale(0.98)'
                 : 'rotate(-1.5deg)',
           }}
-          className="pointer-events-none fixed z-50 box-border rounded-lg border border-line-strong bg-raised py-[9px] pr-2.5 pl-[11px] shadow-[0_16px_36px_oklch(0_0_0/0.32),0_2px_6px_oklch(0_0_0/0.18)]"
+          className="pointer-events-none fixed z-50 box-border rounded-lg border border-line-strong bg-raised py-[9px] pr-2.5 pl-[11px] shadow-drag"
         >
           <div className="flex flex-col gap-[5px]">
             <CardBody
