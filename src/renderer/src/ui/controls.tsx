@@ -6,7 +6,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-quiet';
 type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-fg text-on-fg font-medium enabled:hover:opacity-[0.87]',
+  primary: 'bg-accent text-on-accent font-medium enabled:hover:bg-accent-hover',
   secondary: 'border border-line-strong text-fg enabled:hover:bg-raised',
   ghost: 'text-fg-muted enabled:hover:bg-raised enabled:hover:text-fg',
   danger: 'bg-st-error text-on-fg font-semibold enabled:hover:opacity-[0.87]',

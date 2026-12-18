@@ -57,7 +57,7 @@ export interface HomeActions {
 export type ActionKind = 'primary' | 'secondary' | 'ghost';
 
 const ACTION: Record<ActionKind, string> = {
-  primary: 'bg-fg text-on-fg font-medium enabled:hover:opacity-[0.86]',
+  primary: 'bg-accent text-on-accent font-medium enabled:hover:bg-accent-hover',
   secondary: 'border border-line-strong text-fg enabled:hover:bg-raised',
   ghost: 'text-fg-muted enabled:hover:bg-band-strong enabled:hover:text-fg',
 };

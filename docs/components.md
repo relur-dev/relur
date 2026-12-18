@@ -1,15 +1,15 @@
 # Relur component specs
 
-Class names are Tailwind v4 utilities backed by the tokens in `src/renderer/src/styles/theme.css` (colors `canvas`, `surface`, `raised`, `selected`, `chrome`, `term`, `band`, `band-strong`, `line`, `line-strong`, `fg`, `fg-muted`, `fg-subtle`, `on-fg`, `focus`, `scrim`, `st-permission`, `on-permission`, `st-input`, `st-approval`, `st-error`, `flag`, `diff-add(-bg)`, `diff-del(-bg)`, `needs-bg`, `needs-line`, `needs-accent` and their `needs-input-*` twins, `term-cursor`, `term-sel`, `profile` and the six `profile-*`; the light terminal's ANSI colors are `--term-ansi-0…15`, not utilities). Shared control classes live in `src/renderer/src/ui/controls.tsx` (`button(variant, size)`, `iconButton`, `inputClass`, `labelClass`, `Kbd`). Sizes are in px (Tailwind step = 4px).
+Class names are Tailwind v4 utilities backed by the tokens in `src/renderer/src/styles/theme.css` (colors `canvas`, `surface`, `raised`, `selected`, `chrome`, `term`, `band`, `band-strong`, `line`, `line-strong`, `fg`, `fg-muted`, `fg-subtle`, `on-fg`, `accent`, `accent-hover`, `on-accent`, `accent-fg`, `focus`, `scrim`, `st-permission`, `on-permission`, `st-input`, `st-approval`, `st-error`, `flag`, `diff-add(-bg)`, `diff-del(-bg)`, `needs-bg`, `needs-line`, `needs-accent` and their `needs-input-*` twins, `term-cursor`, `term-sel`, `profile` and the six `profile-*`; the light terminal's ANSI colors are `--term-ansi-0…15`, not utilities). Shared control classes live in `src/renderer/src/ui/controls.tsx` (`button(variant, size)`, `iconButton`, `inputClass`, `labelClass`, `Kbd`). Sizes are in px (Tailwind step = 4px).
 
-**Themes:** light and dark, picked by View → Appearance (System, Light, Dark; spec §6) on `<html data-theme>`. Light layers its putty grays from the frame out: `chrome` (L 0.815: tab strip, status bar) → `canvas` (0.835: sidebar, Board columns) → `term` (0.862: content area, terminal) → `raised` (0.885: cards, menus, dialogs); `surface` (0.85) is for headers inside content and `selected` (0.795) for selected rows. Text, status, diff and profile colors are at least 4.5:1 on all six (checked by `styles/theme.test.ts`, which checks the twelve profile colors on the dark surfaces too, and their distance from each other and from the status colors). Tokens with no light counterpart before have dark values that keep dark as it was: `on-permission` is `on-fg`, `term-cursor` is `fg`, `term-sel` is `selected`, `needs-accent` is transparent.
+**Themes:** light and dark, picked by View → Appearance (System, Light, Dark; spec §6) on `<html data-theme>`. Both layer cool near-neutral grays (hue 280) from the frame in: `chrome` (tab strip, status bar) → `canvas` (sidebar, Board columns) → `surface` (headers inside content) → `term` (content area, terminal) → `raised` (cards, menus, dialogs), with `selected` for selected rows; light runs from L 0.945 to white, dark from 0.155 to 0.255. One accent (`accent`, an indigo violet) serves every profile: primary buttons, focus, selection. Text, status, diff, flag, `accent-fg` and profile colors are at least 4.5:1 on all six in both themes (checked by `styles/theme.test.ts`, which also keeps the accent and the flag apart from every status color, and checks the twelve profile colors' distance from each other and from the status colors). Type is Inter (variable) on whole-pixel sizes; ids, paths and key hints are JetBrains Mono. Radii: `xs` 3, `sm` 4, `md` 6, `lg` 8, `xl` 12. Shadows only on lifted things: `shadow-card`, `shadow-overlay`, `shadow-dialog`, `shadow-drag`.
 
 Behaviour is specified in `docs/SPEC.md`, which wins where the two differ; this file covers the visual and interaction details. Sections marked **Superseded** describe designs that were replaced and are kept for reference only.
 Shared rules:
 - **Hover:** `bg-raised` (or `bg-selected` inside raised surfaces). No movement or shadow change. 120ms `ease-out-quiet`.
 - **Focus:** shown only on keyboard focus (`:focus-visible`), as a 2px `outline-focus` with 2px offset. Inputs show a `border-focus` plus a 35% halo instead.
 - **Disabled:** 40% opacity, `cursor-default`, no hover, skipped in tab order. Disabled actions in menus stay visible with the reason in a tooltip.
-- **Shortcut hints:** `font-mono text-2xs text-fg-subtle`, inside the control, right-aligned. On `bg-fg` buttons they use 70% opacity.
+- **Shortcut hints:** `font-mono text-2xs text-fg-subtle`, inside the control, right-aligned. On primary (`bg-accent`) buttons they use 70% opacity.
 - **Terminal focus:** the terminal owns focus by default. Nothing in this list may steal it except dialogs and an explicit ⌘K. `Esc` from any panel returns focus to the last terminal.
 
 ---
@@ -18,14 +18,14 @@ Shared rules:
 
 | Variant | Classes | Use |
 |---|---|---|
-| Primary | `bg-fg text-on-fg font-medium` | One per surface: stage action, Create, Add |
+| Primary | `bg-accent text-on-accent font-medium` → hover `bg-accent-hover` | One per surface: stage action, Create, Add |
 | Secondary | `border border-line-strong text-fg` | Open shell, Browse… |
 | Ghost | `text-fg-muted` → hover `bg-raised text-fg` | Header tools |
 | Danger | `bg-st-error text-on-fg font-semibold` | Delete anyway |
 | Danger-quiet | `text-st-error` (ghost) | "Remove…" entry points |
 
 - **Sizes:** sm `h-6 px-2 text-sm`, md `h-7 px-2.5 text-md` (default), lg `h-7.5 px-3 text-md` (dialogs). Radius `rounded-md`. Icon-only: square, same height, `rounded-sm`.
-- **States:** hover (primary/danger: opacity 86–88%; others: `bg-raised`), focus ring, pressed toggle (`bg-selected border-line-strong text-fg`, `aria-pressed`), disabled.
+- **States:** hover (primary: `bg-accent-hover`; danger: opacity 87%; others: `bg-raised`), focus ring, pressed toggle (`bg-selected border-line-strong text-fg`, `aria-pressed`), disabled.
 - **Keyboard:** Enter and Space activate. Toggles expose `aria-pressed`. Every icon-only button has a tooltip with its shortcut.
 
 
