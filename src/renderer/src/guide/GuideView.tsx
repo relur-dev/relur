@@ -3,6 +3,7 @@ import { matchShortcut } from '@shared/shortcuts';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { trpcClient } from '../trpc';
 import { iconButton, isMac, Kbd, keyHint } from '../ui/controls';
+import { CaretIcon, ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { StatusGlyph } from '../ui/StatusGlyph';
 import { buildPages, type GuidePage, headings, isGuideAction, SECTIONS } from './content';
 import { imageFiles, pageFiles } from './files';
@@ -32,7 +33,7 @@ export const target = (href: string): GuideTarget => {
 };
 
 const kbdClass =
-  'inline-flex h-[19px] min-w-5 items-center justify-center rounded-[4px] border border-b-2 border-line-strong bg-raised px-1.5 font-mono text-[11.5px] font-medium whitespace-nowrap text-fg';
+  'inline-flex h-[19px] min-w-5 items-center justify-center rounded-sm border border-b-2 border-line-strong bg-raised px-1.5 font-mono text-[11.5px] font-medium whitespace-nowrap text-fg';
 
 function InlineText({ inline, onLink }: { inline: Inline[]; onLink: (href: string) => void }) {
   return (
@@ -385,7 +386,7 @@ function Marked({ text, query }: { text: string; query: string }) {
   for (let i = lower.indexOf(query); i !== -1; i = lower.indexOf(query, i + query.length)) {
     parts.push(text.slice(at, i));
     parts.push(
-      <mark key={i} className="rounded-[2px] bg-focus/30 text-fg">
+      <mark key={i} className="rounded-xs bg-focus/30 text-fg">
         {text.slice(i, i + query.length)}
       </mark>,
     );
@@ -584,7 +585,7 @@ export function GuideView({
               className={`${iconButton} absolute top-1/2 right-1 size-5 -translate-y-1/2`}
               onClick={() => setQuery('')}
             >
-              ×
+              <CloseIcon size={12} />
             </button>
           ) : null}
         </div>
@@ -616,8 +617,10 @@ export function GuideView({
                     }
                   }}
                 >
-                  <span className={`w-2.5 text-[9px] text-fg-subtle ${single ? 'invisible' : ''}`}>
-                    {expanded ? '▾' : '▸'}
+                  <span
+                    className={`flex w-3 justify-center text-fg-subtle ${single ? 'invisible' : ''}`}
+                  >
+                    <CaretIcon open={expanded} />
                   </span>
                   <span className="w-4 font-mono text-xs text-fg-subtle">{s + 1}</span>
                   <span className="truncate">{section.title}</span>
@@ -711,10 +714,13 @@ export function GuideView({
           <button
             type="button"
             aria-expanded={menu}
-            className={`flex h-[26px] items-center gap-2 rounded-[5px] border border-line-strong px-2 text-[12.5px] font-medium ${menu ? 'bg-raised' : ''}`}
+            className={`flex h-[26px] items-center gap-2 rounded-md border border-line-strong px-2 text-[12.5px] font-medium ${menu ? 'bg-raised' : ''}`}
             onClick={() => setMenu(!menu)}
           >
-            ☰ Contents <span className="text-[8px] text-fg-subtle">▼</span>
+            ☰ Contents{' '}
+            <span className="flex text-fg-subtle">
+              <ChevronDownIcon />
+            </span>
           </button>
           <span className="min-w-0 truncate text-sm text-fg-subtle">
             {page.section} › <span className="text-fg">{page.title}</span>
@@ -748,7 +754,7 @@ export function GuideView({
                   <button
                     type="button"
                     data-guide-back
-                    className="-ml-1.5 flex h-6 items-center gap-1.5 rounded-[5px] pr-2 pl-1.5 text-sm hover:bg-hover"
+                    className="-ml-1.5 flex h-6 items-center gap-1.5 rounded-md pr-2 pl-1.5 text-sm hover:bg-hover"
                     onClick={onBack}
                   >
                     ← Back to {from}
@@ -798,7 +804,7 @@ export function GuideView({
                     <button
                       type="button"
                       data-guide-prev
-                      className="flex flex-col items-start gap-[3px] rounded-[7px] border border-line px-3.5 py-[11px] text-left hover:bg-hover"
+                      className="flex flex-col items-start gap-[3px] rounded-lg border border-line px-3.5 py-[11px] text-left hover:bg-hover"
                       onClick={() => go({ page: prev.id })}
                     >
                       <span className="text-xs text-fg-subtle">← Previous</span>
@@ -810,7 +816,7 @@ export function GuideView({
                     <button
                       type="button"
                       data-guide-next
-                      className={`flex flex-col items-end gap-[3px] rounded-[7px] border border-line px-3.5 py-[11px] text-right hover:bg-hover ${prev ? '' : 'col-start-2'}`}
+                      className={`flex flex-col items-end gap-[3px] rounded-lg border border-line px-3.5 py-[11px] text-right hover:bg-hover ${prev ? '' : 'col-start-2'}`}
                       onClick={() => go({ page: next.id })}
                     >
                       <span className="text-xs text-fg-subtle">Next →</span>

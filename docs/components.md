@@ -53,7 +53,7 @@ Shared rules:
 
 ## Checkbox, segmented control
 
-- Checkbox 14×14 `rounded-xs`. Checked: `bg-fg text-on-fg` ✓. Unchecked: `border-line-strong`. Space toggles.
+- Checkbox and radio: the native controls, drawn in the theme's scheme (`color-scheme` light or dark on `html`, so they are dark in the dark theme) and ticked in `accent` (`accent-color`); native selects and scrollbars follow the same scheme. Space toggles.
 - Segmented control: container `p-0.5 bg-surface border-line rounded-lg`. Active segment: `bg-raised` with a 1px `line-strong` ring and `font-medium`. ←→ move, and the selection follows focus.
 
 ## Profile tab (window strip)

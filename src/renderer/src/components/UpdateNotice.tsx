@@ -5,6 +5,7 @@ import { useSubscription } from '@trpc/tanstack-react-query';
 import { type ReactNode, useState } from 'react';
 import { type AppRouterOutputs, trpcClient, useTRPC } from '../trpc';
 import { button, iconButton } from '../ui/controls';
+import { CloseIcon } from '../ui/icons';
 import { CommandBlock } from './SetupCheck';
 
 type UpdateAction = AppRouterOutputs['updates']['inTerminal'];
@@ -146,7 +147,7 @@ export function UpdateNotice() {
           aria-label="Hide"
           onClick={() => void trpcClient.updates.dismissFailure.mutate()}
         >
-          ×
+          <CloseIcon />
         </button>
         {terminalOutcome(version)}
       </div>
@@ -211,7 +212,7 @@ export function UpdateNotice() {
         aria-label="Hide"
         onClick={() => void trpcClient.updates.dismiss.mutate()}
       >
-        ×
+        <CloseIcon />
       </button>
       {way.kind === 'source' ? (
         <p data-update-source className="w-full text-sm text-fg-muted">
@@ -324,7 +325,7 @@ function Installing({
         aria-label="Hide"
         onClick={() => void trpcClient.updates.dismissFailure.mutate()}
       >
-        ×
+        <CloseIcon />
       </button>
     </div>
   );

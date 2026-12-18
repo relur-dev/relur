@@ -519,7 +519,7 @@ function OtherWorktrees({
           data-other-worktrees-toggle
           aria-expanded={open}
           title="Worktrees of this repository that aren't workspaces, made by a skill or by hand"
-          className="-ml-1.5 flex h-7 items-center gap-2 rounded-[5px] px-1.5 text-sm text-fg-muted outline-none hover:bg-band-strong hover:text-fg focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
+          className="-ml-1.5 flex h-7 items-center gap-2 rounded-md px-1.5 text-sm text-fg-muted outline-none hover:bg-band-strong hover:text-fg focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
           onClick={() => setOpen((o) => !o)}
         >
           <span aria-hidden className="flex w-3 justify-center text-fg-subtle">

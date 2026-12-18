@@ -317,6 +317,15 @@
     user-select: none;
     background: var(--color-canvas);
   }
+  /* Native controls (checkboxes, radios, selects, scrollbars) in the theme's
+     scheme, ticked in the accent. */
+  html {
+    color-scheme: light;
+    accent-color: var(--color-accent);
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
   html {
     font-family: var(--font-sans);
     font-optical-sizing: auto;
