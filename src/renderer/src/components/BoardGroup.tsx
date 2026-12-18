@@ -1,5 +1,6 @@
 import type { BoardGroup as Group } from '@shared/board-group';
 import { useEffect, useId, useRef, useState } from 'react';
+import { ChevronDownIcon } from '../ui/icons';
 
 const GROUPS: { id: Group; label: string }[] = [
   { id: 'none', label: 'None' },
@@ -100,8 +101,8 @@ export function BoardGroup({
         onClick={() => setOpen(!open)}
       >
         Group <span className="font-medium text-fg">{label}</span>
-        <span aria-hidden className="text-xs text-fg-subtle">
-          ▾
+        <span aria-hidden className="flex text-fg-subtle">
+          <ChevronDownIcon />
         </span>
       </button>
       {open ? (

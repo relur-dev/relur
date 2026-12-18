@@ -22,6 +22,7 @@ import {
 } from 'react';
 import { type AppRouterOutputs, trpcClient, useTRPC } from '../trpc';
 import { button, iconButton, inputClass, isMac, keyHint } from '../ui/controls';
+import { CaretIcon, CloseIcon } from '../ui/icons';
 import { takeRequest } from '../ui/open-requests';
 import { remember } from '../ui/remember';
 import { PrimaryTag } from './DeleteWorkspaceDialog';
@@ -828,7 +829,7 @@ function CreateAllNote({
         ))}
       </div>
       <button type="button" className={iconButton} aria-label="Dismiss" onClick={onDismiss}>
-        ×
+        <CloseIcon />
       </button>
     </div>
   );
@@ -1114,7 +1115,9 @@ function ListToggle({ onToggle, children }: { onToggle: () => void; children: Re
       onClick={onToggle}
       className="flex w-full items-center gap-1.5 text-left hover:text-fg-muted"
     >
-      <span className="text-[9px]">▼</span>
+      <span className="flex w-3 justify-center">
+        <CaretIcon open />
+      </span>
       {children}
     </button>
   );
@@ -1153,7 +1156,9 @@ function CollapsedFileLine({
         onClick={onExpand}
         className="flex min-w-0 flex-1 items-center gap-2 text-left font-mono text-sm"
       >
-        <span className="text-[9px] text-fg-muted">▶</span>
+        <span className="flex w-3 justify-center text-fg-muted">
+          <CaretIcon open={false} />
+        </span>
         {file ? (
           <>
             <span className={`w-3 shrink-0 font-semibold ${KIND_COLOR[file.kind]}`}>
@@ -1559,7 +1564,7 @@ function LinkedChangesPanel({
           aria-label="Close changes"
           onClick={onClose}
         >
-          ×
+          <CloseIcon />
         </button>
       </div>
       {allResult ? <CreateAllNote result={allResult} onDismiss={() => setAllResult(null)} /> : null}
@@ -1632,10 +1637,10 @@ function LinkedChangesPanel({
                   aria-label={
                     open ? `Collapse ${name(repo.projectId)}` : `Expand ${name(repo.projectId)}`
                   }
-                  className="w-3 text-[9px] text-fg-muted"
+                  className="flex w-3 justify-center text-fg-muted"
                   onClick={() => setCollapsed((c) => ({ ...c, [repo.projectId]: open }))}
                 >
-                  {open ? '▼' : '▶'}
+                  <CaretIcon open={open} />
                 </button>
                 <span className="font-mono text-sm">{name(repo.projectId)}</span>
                 {repo.primary ? <PrimaryTag /> : null}
@@ -1910,7 +1915,7 @@ function SingleChangesPanel({
           aria-label="Close changes"
           onClick={onClose}
         >
-          ×
+          <CloseIcon />
         </button>
       </div>
       {changes.error ? (

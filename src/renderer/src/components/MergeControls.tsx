@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { useTRPC } from '../trpc';
 import { button, Kbd } from '../ui/controls';
+import { CloseIcon } from '../ui/icons';
 import { Modal, ModalBody, ModalFooter, modalForm } from './Modal';
 
 /** Every workspace's merge (spec §14.4), kept fresh by App's subscription. */
@@ -335,10 +336,10 @@ function MergeOutcome({
           data-merge-dismiss
           aria-label="Dismiss"
           title="Dismiss"
-          className="shrink-0 px-1 text-fg-subtle hover:text-fg"
+          className="flex size-5 shrink-0 items-center justify-center rounded-sm text-fg-subtle hover:bg-hover hover:text-fg"
           onClick={() => api.dismiss(workspace.id)}
         >
-          ×
+          <CloseIcon size={12} />
         </button>
       ) : null}
     </div>

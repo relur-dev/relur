@@ -15,7 +15,7 @@ import {
 import { useFileDrop } from '../terminal/file-drop';
 import { trpcClient, useTRPC } from '../trpc';
 import { button, isMac, Kbd, keyHint } from '../ui/controls';
-import { AttachIcon, TrashIcon } from '../ui/icons';
+import { AttachIcon, CaretIcon, CloseIcon, TrashIcon } from '../ui/icons';
 import { PANEL_MIN_WIDTH, usePanelWidth } from '../ui/panel-width';
 import { remember } from '../ui/remember';
 
@@ -108,10 +108,10 @@ const ringOut =
 /** Focus ring of a frameless control: inset. */
 const ringIn = 'outline-none focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]';
 /** A frameless action in a row: muted, `band-strong` on hover (`quietLook` without its display). */
-const quietLook = `h-6 shrink-0 items-center gap-1.5 rounded-[5px] px-2 text-sm whitespace-nowrap text-fg-muted transition-colors duration-120 hover:bg-band-strong hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent ${ringIn}`;
+const quietLook = `h-6 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm whitespace-nowrap text-fg-muted transition-colors duration-120 hover:bg-band-strong hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent ${ringIn}`;
 const quiet = `inline-flex ${quietLook}`;
 /** The trash button of a row: turns `st-error` on hover. */
-const trash = `inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] text-fg-subtle transition-colors duration-120 hover:bg-band-strong hover:text-st-error ${ringIn}`;
+const trash = `inline-flex size-6 shrink-0 items-center justify-center rounded-md text-fg-subtle transition-colors duration-120 hover:bg-band-strong hover:text-st-error ${ringIn}`;
 
 /** Where in its text a click on a preview landed, for the caret; null when not on the text. */
 function caretAt(event: { clientX: number; clientY: number; currentTarget: Element }) {
@@ -149,7 +149,7 @@ function ShowMore({ more, onToggle }: { more: boolean; onToggle: () => void }) {
       type="button"
       data-note-more
       aria-expanded={more}
-      className={`self-start rounded-[3px] px-0.5 text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline ${ringIn}`}
+      className={`self-start rounded-xs px-0.5 text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline ${ringIn}`}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onToggle}
     >
@@ -304,7 +304,7 @@ const OpenNote = memo(function OpenNote({
         />
         <span
           aria-hidden
-          className="pointer-events-none flex size-4 items-center justify-center rounded-[3px] border border-line-strong text-[10px] font-bold text-on-fg peer-checked:border-fg peer-checked:bg-fg peer-focus-visible:shadow-[0_0_0_2px_var(--color-canvas),0_0_0_3.5px_var(--color-focus)]"
+          className="pointer-events-none flex size-4 items-center justify-center rounded-xs border border-line-strong text-[10px] font-bold text-on-fg peer-checked:border-fg peer-checked:bg-fg peer-focus-visible:shadow-[0_0_0_2px_var(--color-canvas),0_0_0_3.5px_var(--color-focus)]"
         >
           {selected ? '✓' : ''}
         </span>
@@ -320,7 +320,7 @@ const OpenNote = memo(function OpenNote({
               role="textbox"
               tabIndex={0}
               aria-label="Note"
-              className="min-h-[30px] cursor-text rounded-[5px] border border-transparent px-2 py-[5px] text-base leading-[19px] break-words whitespace-pre-wrap text-fg outline-none"
+              className="min-h-[30px] cursor-text rounded-md border border-transparent px-2 py-[5px] text-base leading-[19px] break-words whitespace-pre-wrap text-fg outline-none"
               onMouseDown={(event) => {
                 caret.current = caretAt(event);
               }}
@@ -353,7 +353,7 @@ const OpenNote = memo(function OpenNote({
             rows={1}
             placeholder="A thought for Claude…"
             aria-label="Note"
-            className="max-h-[50cqh] min-h-[30px] w-full resize-none rounded-[5px] border border-transparent bg-transparent px-2 py-[5px] text-base leading-[19px] text-fg outline-none [field-sizing:content] placeholder:text-fg-subtle focus:border-focus focus:bg-term"
+            className="max-h-[50cqh] min-h-[30px] w-full resize-none rounded-md border border-transparent bg-transparent px-2 py-[5px] text-base leading-[19px] text-fg outline-none [field-sizing:content] placeholder:text-fg-subtle focus:border-focus focus:bg-term"
             onChange={(event) => {
               setText(event.target.value);
               unsaved.current = event.target.value;
@@ -375,7 +375,7 @@ const OpenNote = memo(function OpenNote({
             <button
               type="button"
               data-note-queue-instead
-              className={`shrink-0 rounded-[3px] px-0.5 text-sm font-medium text-fg underline underline-offset-2 ${ringIn}`}
+              className={`shrink-0 rounded-xs px-0.5 text-sm font-medium text-fg underline underline-offset-2 ${ringIn}`}
               title="Send it when Claude is done instead"
               onClick={() => onHold(shown.ids)}
             >
@@ -392,7 +392,7 @@ const OpenNote = memo(function OpenNote({
             <button
               type="button"
               data-note-send-now
-              className={`${button('secondary', 'sm')} rounded-[5px] ${ringOut}`}
+              className={`${button('secondary', 'sm')} rounded-md ${ringOut}`}
               title={`Type it into Claude now, as a quick reply (${keyHint('noteSendNow')})`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={sendNow}
@@ -477,7 +477,7 @@ const HeldNote = memo(function HeldNote({
           className="flex min-w-0 items-center gap-[7px] text-[11.5px] text-fg-muted"
           title="Sent when Claude finishes its turn"
         >
-          <span className="flex h-[17px] shrink-0 items-center gap-1 rounded-[9px] border border-line-strong px-1.5 font-medium text-fg">
+          <span className="flex h-[17px] shrink-0 items-center gap-1 rounded-full border border-line-strong px-1.5 font-medium text-fg">
             <span className="box-border size-[7px] rounded-full border-[1.3px] border-current" />
             Queued
           </span>
@@ -787,12 +787,12 @@ function Composer({
       ) : null}
       <div
         {...drop.handlers}
-        className="relative flex flex-col rounded-[5px] border border-line-strong bg-term focus-within:border-focus"
+        className="relative flex flex-col rounded-md border border-line-strong bg-term focus-within:border-focus"
       >
         {drop.over ? (
           <div
             data-drop-target="note"
-            className="pointer-events-none absolute -inset-px z-10 flex items-center justify-center rounded-[5px] bg-focus/5 ring-2 ring-focus ring-inset"
+            className="pointer-events-none absolute -inset-px z-10 flex items-center justify-center rounded-md bg-focus/5 ring-2 ring-focus ring-inset"
           >
             <span className="rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-sm text-fg shadow-overlay">
               Add to the note
@@ -850,7 +850,7 @@ function Composer({
           <button
             type="button"
             data-notes-box-add
-            className={`${button('primary', 'sm')} rounded-[5px] outline-none focus-visible:shadow-[0_0_0_2px_var(--color-term),0_0_0_3.5px_var(--color-focus)]`}
+            className={`${button('primary', 'sm')} rounded-md outline-none focus-visible:shadow-[0_0_0_2px_var(--color-term),0_0_0_3.5px_var(--color-focus)]`}
             disabled={!filled}
             title={`Add it as a note (${ENTER}; ${SHIFT_ENTER} for a new line)`}
             onMouseDown={(event) => event.preventDefault()}
@@ -1157,12 +1157,12 @@ export function NotesPanel({
         <span className="flex-1" />
         <button
           type="button"
-          className={`inline-flex size-[26px] shrink-0 items-center justify-center rounded-[5px] text-base text-fg-muted transition-colors duration-120 hover:bg-band-strong hover:text-fg ${ringIn}`}
+          className={`inline-flex size-[26px] shrink-0 items-center justify-center rounded-md text-base text-fg-muted transition-colors duration-120 hover:bg-band-strong hover:text-fg ${ringIn}`}
           title={`Close (Esc, ${keyHint('notes')})`}
           aria-label="Close notes"
           onClick={close}
         >
-          ×
+          <CloseIcon />
         </button>
       </div>
       {view.error ? (
@@ -1202,7 +1202,9 @@ export function NotesPanel({
               title={sentOpen ? 'Collapse the sent notes' : 'Show the sent notes'}
               onClick={toggleSent}
             >
-              <span className="w-2 text-[8px]">{sentOpen ? '▼' : '▶'}</span>
+              <span className="flex w-3 justify-center">
+                <CaretIcon open={sentOpen} />
+              </span>
               Sent <span className="font-mono font-normal">{sent.length}</span>
               <span className="ml-1 h-px flex-1 bg-line" />
             </button>
@@ -1299,7 +1301,7 @@ export function NotesPanel({
           <button
             type="button"
             data-notes-send-selected
-            className={`${button('primary', 'md')} h-[26px] rounded-[5px] outline-none focus-visible:shadow-[0_0_0_2px_var(--color-surface),0_0_0_3.5px_var(--color-focus)]`}
+            className={`${button('primary', 'md')} h-[26px] rounded-md outline-none focus-visible:shadow-[0_0_0_2px_var(--color-surface),0_0_0_3.5px_var(--color-focus)]`}
             title={
               selecting
                 ? 'Send the selected notes now as one prompt, each its own point'
@@ -1312,7 +1314,7 @@ export function NotesPanel({
           <button
             type="button"
             data-notes-hold-selected
-            className={`${button('secondary', 'md')} h-[26px] rounded-[5px] ${ringOut}`}
+            className={`${button('secondary', 'md')} h-[26px] rounded-md ${ringOut}`}
             title="Send them as one prompt when Claude finishes its turn"
             onClick={() => onHold(selecting ? chosen : filled)}
           >

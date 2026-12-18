@@ -862,7 +862,7 @@ exec sleep 600
     const first = await page.eval<string>(
       `${responsesPanel}.querySelector('[data-response="1"]').innerText`,
     );
-    assert.match(first, /^▶\n1\n› Fix the login\n.+\nAnswer one\.$/, JSON.stringify(first));
+    assert.match(first, /^1\n› Fix the login\n.+\nAnswer one\.$/, JSON.stringify(first));
     await page.eval(`${responsesPanel}.querySelector('[data-response-copy]').click()`);
     await mainProcess.waitFor('globalThis.__copied.length === 3', 'the panel copy');
     // One entry: Expand all and Collapse all are there too (spec §6.8).

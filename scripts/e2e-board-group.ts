@@ -335,8 +335,8 @@ exec sleep 600
     assert.deepEqual(await page.eval(lanes), ['web', 'api'], 'no band for docs');
     const laneHeader = (project: string) =>
       page.eval<string>(`${lane(project)}.querySelector('[data-board-lane-toggle]').textContent`);
-    assert.match(await laneHeader('web'), /▾\s*web\s*3 workspaces\s*↗ 1 linked in/);
-    assert.match(await laneHeader('api'), /▾\s*api\s*3 workspaces$/);
+    assert.match(await laneHeader('web'), /^\s*web\s*3 workspaces\s*↗ 1 linked in/);
+    assert.match(await laneHeader('api'), /^\s*api\s*3 workspaces$/);
     // Each band's + starts New workspace in its project, as the sidebar's (spec §6.7).
     const laneNew = (project: string) => `${lane(project)}.querySelector('[data-board-lane-new]')`;
     for (const project of ['web', 'api']) {
@@ -490,7 +490,6 @@ exec sleep 600
     // 5. Collapse and expand: a band's header, its count row, the menu.
     await page.eval(`${lane('web')}.querySelector('[data-board-lane-toggle]').click()`);
     await page.waitFor(`${lane('web')}.dataset.boardLaneOpen === 'false'`, 'web collapsed');
-    assert.match(await laneHeader('web'), /^▸/);
     assert.equal(
       await page.eval(`${lane('web')}.querySelector('[data-board-lane-toggle]').title`),
       'Expand web',

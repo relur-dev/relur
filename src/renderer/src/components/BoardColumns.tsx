@@ -9,6 +9,7 @@ import { BOARD_COLUMN_TITLE, homeSection } from '@shared/home';
 import type { Workspace } from '@shared/workspaces';
 import { useEffect, useId, useRef, useState } from 'react';
 import { button } from '../ui/controls';
+import { ChevronDownIcon } from '../ui/icons';
 import { needsTone } from './Board';
 
 const MARK: Record<'permission' | 'input', string> = {
@@ -93,8 +94,8 @@ export function BoardColumns({
             className={`size-[7px] flex-none rounded-full ${MARK[mark]}`}
           />
         ) : null}
-        <span aria-hidden className="text-xs text-fg-subtle">
-          ▾
+        <span aria-hidden className="flex text-fg-subtle">
+          <ChevronDownIcon />
         </span>
       </button>
       {open ? (

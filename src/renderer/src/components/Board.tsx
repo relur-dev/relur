@@ -32,7 +32,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { trpcClient, useTRPC } from '../trpc';
 import { button, iconButton, isMac, Kbd, keyHint } from '../ui/controls';
-import { InfoIcon } from '../ui/icons';
+import { CaretIcon, InfoIcon, MoreIcon } from '../ui/icons';
 import { useLaunching } from '../ui/launching';
 import { StatusGlyph } from '../ui/StatusGlyph';
 import { useSuspended } from '../ui/suspended';
@@ -770,7 +770,7 @@ export function Board({
                   if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
                 }}
               >
-                ⋯
+                <MoreIcon />
               </button>
             }
           />
@@ -1010,7 +1010,7 @@ export function Board({
           className="flex size-6 flex-none items-center justify-center rounded-md text-base text-fg-subtle opacity-0 outline-none group-hover/header:opacity-100 hover:bg-band-strong hover:text-fg focus-visible:opacity-100 focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
           onClick={() => void columnMenu(column, true)}
         >
-          ⋯
+          <MoreIcon />
         </button>
       </div>
     );
@@ -1099,8 +1099,8 @@ export function Board({
                       className="flex h-7 items-center gap-2 rounded-md pr-2.5 pl-1.5 whitespace-nowrap outline-none hover:bg-band-strong focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
                       onClick={() => onToggleLane(lane.projectId)}
                     >
-                      <span aria-hidden className="w-3 text-center text-2xs text-fg-subtle">
-                        {open ? '▾' : '▸'}
+                      <span aria-hidden className="flex w-3 justify-center text-fg-subtle">
+                        <CaretIcon open={open} />
                       </span>
                       <span className="font-mono text-[12.5px] font-medium text-fg">
                         {lane.name}

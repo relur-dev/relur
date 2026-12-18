@@ -27,8 +27,11 @@ import { button, iconButton, isMac, Kbd, keyHint } from '../ui/controls';
 import {
   AttachIcon,
   ChangesIcon,
+  ChevronDownIcon,
+  CloseIcon,
   EditorIcon,
   FlagIcon,
+  MoreIcon,
   NotesIcon,
   ResponsesIcon,
   TrashIcon,
@@ -710,7 +713,7 @@ export function WorkspaceView({
             aria-label="Workspace menu"
             onClick={() => void menu()}
           >
-            ⋯
+            <MoreIcon />
           </button>
         </div>
         {linked ? (
@@ -753,7 +756,7 @@ export function WorkspaceView({
               aria-label="Dismiss"
               onClick={onDismissLinkNotice}
             >
-              ×
+              <CloseIcon />
             </button>
           </div>
         ) : null}
@@ -910,7 +913,7 @@ export function WorkspaceView({
                       .then((choice) => choice === 'all' && setOpenAll(true))
                   }
                 >
-                  ▾
+                  <ChevronDownIcon />
                 </button>
               ) : null}
             </span>
@@ -958,7 +961,7 @@ export function WorkspaceView({
             aria-label="Dismiss"
             onClick={mergedBar.dismiss}
           >
-            ×
+            <CloseIcon />
           </button>
         </div>
       ) : null}

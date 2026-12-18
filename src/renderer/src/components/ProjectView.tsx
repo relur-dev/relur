@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GuideLink } from '../guide/link';
 import { trpcClient, useTRPC } from '../trpc';
 import { button, inputClass, isMac, Kbd, keyHint } from '../ui/controls';
+import { CaretIcon } from '../ui/icons';
 import { useSuspended } from '../ui/suspended';
 import { SETUP_TAB, SKILLS_TAB, WORKFLOW_TAB, WORKSPACES_TAB } from '../view';
 import { Board, BoardEmpty } from './Board';
@@ -521,8 +522,8 @@ function OtherWorktrees({
           className="-ml-1.5 flex h-7 items-center gap-2 rounded-[5px] px-1.5 text-sm text-fg-muted outline-none hover:bg-band-strong hover:text-fg focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-focus)]"
           onClick={() => setOpen((o) => !o)}
         >
-          <span aria-hidden className="w-3 text-center text-2xs text-fg-subtle">
-            {open ? '▾' : '▸'}
+          <span aria-hidden className="flex w-3 justify-center text-fg-subtle">
+            <CaretIcon open={open} />
           </span>
           Other worktrees
           <span className="font-mono text-xs text-fg-subtle">{others.data.length}</span>

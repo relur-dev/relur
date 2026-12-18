@@ -70,6 +70,20 @@ export const CaretIcon = ({ open }: { open: boolean }) => (
   </Icon>
 );
 
+/** A menu's chevron: a small down caret after a button's label (Group, Columns, ▾ menus). */
+export const ChevronDownIcon = () => (
+  <Icon size={10}>
+    <path d="M4 6.5 8 10.5l4-4" />
+  </Icon>
+);
+
+/** More: three dots (a menu of further actions). */
+export const MoreIcon = () => (
+  <Icon>
+    <path d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth="2.25" />
+  </Icon>
+);
+
 /** Add: a plus (New profile, Add project). */
 export const PlusIcon = () => (
   <Icon>

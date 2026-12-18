@@ -1,6 +1,7 @@
 import type { SessionInfo } from '@shared/terminal-protocol';
 import { useState } from 'react';
 import { iconButton } from '../ui/controls';
+import { CloseIcon } from '../ui/icons';
 
 /**
  * A Claude session's note on how it started, above its terminal, until
@@ -33,7 +34,7 @@ export function SessionNote({
         aria-label="Dismiss"
         onClick={() => setDismissed(start)}
       >
-        ×
+        <CloseIcon />
       </button>
     </div>
   );

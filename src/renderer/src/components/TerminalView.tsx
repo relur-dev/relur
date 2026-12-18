@@ -17,6 +17,7 @@ import { isMouseReport, watchPrompt } from '../terminal/prompt-screen';
 import { mouseWheelHandler } from '../terminal/wheel';
 import { trpcClient } from '../trpc';
 import { keyHint } from '../ui/controls';
+import { CloseIcon } from '../ui/icons';
 import { ansiPalette, tokenColor } from '../ui/theme';
 
 const isMac = navigator.userAgent.includes('Mac');
@@ -472,12 +473,12 @@ export function TerminalView({
             <span className="min-w-0 select-text">{refusal.text}</span>
             <button
               type="button"
-              className="size-5 shrink-0 rounded text-fg-muted hover:bg-selected hover:text-fg"
+              className="flex size-5 shrink-0 items-center justify-center rounded-sm text-fg-muted hover:bg-hover hover:text-fg"
               aria-label="Dismiss"
               title="Dismiss"
               onClick={() => setRefusal(null)}
             >
-              ×
+              <CloseIcon size={12} />
             </button>
           </span>
         </div>
