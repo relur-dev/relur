@@ -4,10 +4,16 @@ All notable changes to Relur. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-18
+
+### Highlights
+
+**A new look** in the light and dark themes: cooler greys, one violet accent for primary buttons, the Inter font and line icons. **Needs you is now the first column on the Board**, with its count in a colored badge while something needs you; a column order you arranged yourself stays as it is.
+
 ### Changed
 
 - **A new look:** cooler greys in both themes, one violet accent for primary buttons, Inter for the interface, line icons in the tab strips and sidebar, and a hover that shows on every surface.
-- **Needs you comes first on Home's Board** by default, tinted while something needs you and with its count in a colored badge, the same in the light and dark themes. A column order you already arranged stays as it is; **Reset to default** in Columns puts Needs you first.
+- **Needs you comes first on the Board**, on Home and in a project's view, by default, tinted while something needs you and with its count in a colored badge, the same in the light and dark themes. A column order you already arranged stays as it is; **Reset to default** in Columns puts Needs you first.
 
 ## [0.8.1] - 2026-12-03
 
