@@ -69,7 +69,7 @@ export function MemoryStatus({
         aria-controls={open ? panelId : undefined}
         aria-label={`Memory: ${formatBytes(memoryUsed(memory))} of ${formatTotal(memory.total)}`}
         onClick={() => setOpen(!open)}
-        className={`flex h-5 items-center gap-1.5 whitespace-nowrap rounded-sm px-1.5 hover:bg-raised ${open ? 'bg-raised' : ''}`}
+        className={`flex h-5 items-center gap-1.5 whitespace-nowrap rounded-sm px-1.5 hover:bg-hover ${open ? 'bg-raised' : ''}`}
       >
         <span className="text-fg-muted">Memory</span>
         <MeterBar percent={share * 100} high={high} />

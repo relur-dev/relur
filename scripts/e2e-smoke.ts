@@ -3476,7 +3476,7 @@ exec sleep 600
       `${specBody}?.querySelector('h1')?.textContent === 'Cart' && !!${specBody}.querySelector('img[src^="data:image/png"]')`,
       'the spec view with its image',
     );
-    assert.equal(await page.eval(`document.querySelector('[data-spec-tab]').textContent`), '¶Spec');
+    assert.equal(await page.eval(`document.querySelector('[data-spec-tab]').textContent`), 'Spec');
     assert.equal(
       await page.eval(`document.querySelector('[data-spec-status]').textContent`),
       'Spec review',

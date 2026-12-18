@@ -127,7 +127,7 @@ export function FolderImportList({
               <label
                 data-repo={name(row.repoPath)}
                 title={row.repoPath}
-                className={`grid h-7 grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 rounded-sm px-2 ${blocker ? 'text-fg-subtle' : 'hover:bg-raised'}`}
+                className={`grid h-7 grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 rounded-sm px-2 ${blocker ? 'text-fg-subtle' : 'hover:bg-hover'}`}
               >
                 <input
                   type="checkbox"

@@ -15,6 +15,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTRPC } from '../trpc';
 import { button, isMac, Kbd, keyHint } from '../ui/controls';
+import { BoardIcon, TerminalIcon } from '../ui/icons';
 import { remember } from '../ui/remember';
 import { Board, BoardEmpty } from './Board';
 import { BoardColumns } from './BoardColumns';
@@ -27,9 +28,14 @@ import { TerminalView } from './TerminalView';
 /** Home's tabs (spec §6.7): the Overview, and the profile's home shell. */
 export type HomeTab = 'overview' | 'terminal';
 
-const TABS: { id: HomeTab; name: string; icon: string; tip: string }[] = [
-  { id: 'overview', name: 'Overview', icon: '≡', tip: 'What needs you, runs and is ready to ship' },
-  { id: 'terminal', name: 'Terminal', icon: '›_', tip: 'The profile’s shell' },
+const TABS: { id: HomeTab; name: string; icon: React.ReactNode; tip: string }[] = [
+  {
+    id: 'overview',
+    name: 'Overview',
+    icon: <BoardIcon />,
+    tip: 'What needs you, runs and is ready to ship',
+  },
+  { id: 'terminal', name: 'Terminal', icon: <TerminalIcon />, tip: 'The profile’s shell' },
 ];
 
 /** The Board's grouping and its collapsed bands (spec §6.7), remembered per profile. */
@@ -147,7 +153,7 @@ export function HomeView({
                 onClick={() => onSelectTab(t.id)}
               >
                 <span
-                  className={`w-3.5 text-center font-mono ${t.id === 'terminal' ? 'text-2xs' : 'text-base'} ${active ? 'text-fg-muted' : 'text-fg-subtle'}`}
+                  className={`flex w-3.5 justify-center ${active ? 'text-fg-muted' : 'text-fg-subtle'}`}
                 >
                   {t.icon}
                 </span>

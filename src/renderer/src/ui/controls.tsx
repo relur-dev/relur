@@ -7,10 +7,10 @@ type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-accent text-on-accent font-medium enabled:hover:bg-accent-hover',
-  secondary: 'border border-line-strong text-fg enabled:hover:bg-raised',
-  ghost: 'text-fg-muted enabled:hover:bg-raised enabled:hover:text-fg',
+  secondary: 'border border-line-strong text-fg enabled:hover:bg-hover',
+  ghost: 'text-fg-muted enabled:hover:bg-hover enabled:hover:text-fg',
   danger: 'bg-st-error text-on-fg font-semibold enabled:hover:opacity-[0.87]',
-  'danger-quiet': 'text-st-error enabled:hover:bg-raised',
+  'danger-quiet': 'text-st-error enabled:hover:bg-hover',
 };
 
 const SIZES: Record<Size, string> = {
@@ -25,7 +25,7 @@ export function button(variant: Variant = 'secondary', size: Size = 'md'): strin
 
 /** Square icon-only button; give it a title with its shortcut. */
 export const iconButton =
-  'inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-fg-muted transition-colors duration-120 ease-out-quiet hover:bg-raised hover:text-fg disabled:opacity-40';
+  'inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-fg-muted transition-colors duration-120 ease-out-quiet hover:bg-hover hover:text-fg disabled:opacity-40';
 
 export const inputClass =
   'h-7.5 w-full rounded-md border border-line-strong bg-term px-2.5 text-base text-fg outline-none placeholder:text-fg-subtle focus:border-focus focus:ring-[3px] focus:ring-focus/35 aria-invalid:border-st-error disabled:border-line disabled:bg-surface disabled:text-fg-subtle';

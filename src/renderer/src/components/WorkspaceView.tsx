@@ -683,7 +683,7 @@ export function WorkspaceView({
                   type="button"
                   data-flag-header-note
                   title={`${workspace.flag.note}\nClick to edit the flag note`}
-                  className="min-w-0 -ml-1 flex-1 truncate rounded-sm px-1 text-left text-sm text-fg-muted hover:bg-raised hover:text-fg"
+                  className="min-w-0 -ml-1 flex-1 truncate rounded-sm px-1 text-left text-sm text-fg-muted hover:bg-hover hover:text-fg"
                   onClick={() => flagging.open(workspace)}
                 >
                   {workspace.flag.note}

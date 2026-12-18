@@ -81,6 +81,9 @@
   --color-band: oklch(0.3 0.02 280 / 0.04);
   --color-band-strong: oklch(0.3 0.02 280 / 0.07);
 
+  /* Hover: a translucent tint, so it shows on every surface, white cards included */
+  --color-hover: oklch(0.3 0.02 280 / 0.06);
+
   /* Workspace status (always paired with a shape, see components.md) */
   --color-st-permission: oklch(0.51 0.125 62);
   --color-on-permission: oklch(1 0 0); /* text on bg-st-permission and bg-st-input (count badges) */
@@ -202,6 +205,7 @@
 
   --color-band: oklch(1 0 0 / 0.04);
   --color-band-strong: oklch(1 0 0 / 0.07);
+  --color-hover: oklch(1 0 0 / 0.06);
 
   --color-st-permission: oklch(0.83 0.15 75);
   --color-on-permission: var(--color-on-fg);

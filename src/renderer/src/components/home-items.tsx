@@ -58,7 +58,7 @@ export type ActionKind = 'primary' | 'secondary' | 'ghost';
 
 const ACTION: Record<ActionKind, string> = {
   primary: 'bg-accent text-on-accent font-medium enabled:hover:bg-accent-hover',
-  secondary: 'border border-line-strong text-fg enabled:hover:bg-raised',
+  secondary: 'border border-line-strong text-fg enabled:hover:bg-hover',
   ghost: 'text-fg-muted enabled:hover:bg-band-strong enabled:hover:text-fg',
 };
 

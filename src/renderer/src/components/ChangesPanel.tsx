@@ -209,7 +209,7 @@ function FileRow({
         title={file.oldPath ? `${file.oldPath} → ${file.path}` : file.path}
         onClick={onSelect}
         className={`flex h-6.5 w-full items-center gap-2 rounded-sm px-2 font-mono text-sm ${
-          selected ? 'bg-selected' : 'hover:bg-raised'
+          selected ? 'bg-selected' : 'hover:bg-hover'
         }`}
       >
         <span className={`w-3 shrink-0 font-semibold ${KIND_COLOR[file.kind]}`}>{file.kind}</span>
@@ -258,7 +258,7 @@ export function PrBadge({ pr }: { pr: PrStatus }) {
       data-pr-badge={pr.state}
       title={`${pr.url} (${pr.source === 'git' ? 'from git' : 'from the PR status command'})`}
       onClick={() => void trpcClient.shell.openExternal.mutate({ url: pr.url ?? '' })}
-      className={`rounded-sm border px-1.5 text-xs font-medium hover:bg-raised ${tone}`}
+      className={`rounded-sm border px-1.5 text-xs font-medium hover:bg-hover ${tone}`}
     >
       {label} ↗
     </button>

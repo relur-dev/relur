@@ -987,7 +987,7 @@ export function Board({
             type="button"
             data-home-action="delete-merged"
             title="Deletes their worktrees and local branches"
-            className="flex h-6 items-center rounded-[5px] border border-line-strong px-2 text-sm whitespace-nowrap text-fg outline-none hover:bg-raised focus-visible:shadow-[0_0_0_2px_var(--color-canvas),0_0_0_3.5px_var(--color-focus)]"
+            className="flex h-6 items-center rounded-[5px] border border-line-strong px-2 text-sm whitespace-nowrap text-fg outline-none hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--color-canvas),0_0_0_3.5px_var(--color-focus)]"
             onClick={() => actions.deleteMerged(list)}
           >
             Delete {list.length} merged

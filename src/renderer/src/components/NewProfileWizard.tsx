@@ -412,7 +412,7 @@ export function NewProfileWizard({
                         <li className="border-t border-line">
                           <button
                             type="button"
-                            className="flex h-8 w-full items-center gap-2 px-3 text-left text-sm text-fg-muted hover:bg-raised hover:text-fg"
+                            className="flex h-8 w-full items-center gap-2 px-3 text-left text-sm text-fg-muted hover:bg-hover hover:text-fg"
                             onClick={() => void browse()}
                           >
                             Choose another folder… <Kbd>{keyHint('browse')}</Kbd>

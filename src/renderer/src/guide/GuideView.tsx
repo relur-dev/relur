@@ -601,7 +601,7 @@ export function GuideView({
                 <button
                   type="button"
                   data-guide-section={section.title}
-                  className={`flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-md hover:bg-raised ${
+                  className={`flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-md hover:bg-hover ${
                     current ? 'font-semibold text-fg' : 'text-fg-muted'
                   }`}
                   onClick={() => {
@@ -632,7 +632,7 @@ export function GuideView({
                         className={`flex h-[26px] w-full items-center rounded-md pr-2 pl-[42px] text-left text-md ${
                           p.id === page.id
                             ? 'bg-selected font-medium text-fg'
-                            : 'text-fg-muted hover:bg-raised hover:text-fg'
+                            : 'text-fg-muted hover:bg-hover hover:text-fg'
                         }`}
                         onClick={() => go({ page: p.id })}
                       >
@@ -654,7 +654,7 @@ export function GuideView({
                 type="button"
                 data-guide-result={p.id}
                 onClick={() => go({ page: p.id })}
-                className={`flex w-full flex-col gap-[3px] rounded-md px-2 pt-2 pb-[9px] text-left hover:bg-raised ${
+                className={`flex w-full flex-col gap-[3px] rounded-md px-2 pt-2 pb-[9px] text-left hover:bg-hover ${
                   p.id === page.id ? 'bg-selected' : ''
                 }`}
               >
@@ -681,7 +681,7 @@ export function GuideView({
                 <button
                   key={id}
                   type="button"
-                  className="-mx-2 flex h-[26px] items-center rounded-md px-2 text-left text-md underline decoration-line-strong underline-offset-[3px] hover:bg-raised"
+                  className="-mx-2 flex h-[26px] items-center rounded-md px-2 text-left text-md underline decoration-line-strong underline-offset-[3px] hover:bg-hover"
                   onClick={() => {
                     setQuery('');
                     go({ page: id });
@@ -693,7 +693,7 @@ export function GuideView({
             </div>
             <button
               type="button"
-              className="flex h-[26px] items-center gap-2 self-start rounded-md border border-line-strong px-2.5 text-sm hover:bg-raised"
+              className="flex h-[26px] items-center gap-2 self-start rounded-md border border-line-strong px-2.5 text-sm hover:bg-hover"
               onClick={() => setQuery('')}
             >
               Clear search <Kbd>Esc</Kbd>
@@ -748,7 +748,7 @@ export function GuideView({
                   <button
                     type="button"
                     data-guide-back
-                    className="-ml-1.5 flex h-6 items-center gap-1.5 rounded-[5px] pr-2 pl-1.5 text-sm hover:bg-raised"
+                    className="-ml-1.5 flex h-6 items-center gap-1.5 rounded-[5px] pr-2 pl-1.5 text-sm hover:bg-hover"
                     onClick={onBack}
                   >
                     ← Back to {from}
@@ -798,7 +798,7 @@ export function GuideView({
                     <button
                       type="button"
                       data-guide-prev
-                      className="flex flex-col items-start gap-[3px] rounded-[7px] border border-line px-3.5 py-[11px] text-left hover:bg-raised"
+                      className="flex flex-col items-start gap-[3px] rounded-[7px] border border-line px-3.5 py-[11px] text-left hover:bg-hover"
                       onClick={() => go({ page: prev.id })}
                     >
                       <span className="text-xs text-fg-subtle">← Previous</span>
@@ -810,7 +810,7 @@ export function GuideView({
                     <button
                       type="button"
                       data-guide-next
-                      className={`flex flex-col items-end gap-[3px] rounded-[7px] border border-line px-3.5 py-[11px] text-right hover:bg-raised ${prev ? '' : 'col-start-2'}`}
+                      className={`flex flex-col items-end gap-[3px] rounded-[7px] border border-line px-3.5 py-[11px] text-right hover:bg-hover ${prev ? '' : 'col-start-2'}`}
                       onClick={() => go({ page: next.id })}
                     >
                       <span className="text-xs text-fg-subtle">Next →</span>
