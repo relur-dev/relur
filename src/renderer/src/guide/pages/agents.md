@@ -1,16 +1,24 @@
 # Agents
 
-A profile always has Claude Code. It can have Antigravity CLI (`agy`) too. Each workspace has one agent at a time, and you can switch it.
+{{app}} runs two agents: **Claude Code** (`claude`) and **Antigravity CLI** (`agy`). A profile uses one or both. Each workspace has one agent at a time, and you can switch it.
 
-## Adding Antigravity
+## Agents of a profile
 
-Install `agy` and sign in once by running it in a terminal. Then open **Edit profile** and turn on **Use Antigravity CLI in this profile too**. The line below says whether it is installed and which account it uses. **New workspaces start with** sets the default; New workspace has an **Agent** field to choose another.
+You choose them when you [create a profile](create-profile), and change them any time in **Edit profile** › **Agents**. Each agent has a card with its account and whether it's installed and signed in:
 
-Antigravity keeps one login per computer, not one per profile. Every profile that uses it shares that account.
+- **Add** an agent the profile doesn't have. If it isn't installed or signed in yet, its setup opens right there.
+- **Remove** one. That's refused while a workspace uses it, and for the last one.
+- With two agents, choose which one new workspaces start with.
+
+Claude Code can have an account per profile. Antigravity keeps one login per computer: every profile that uses it shares that account.
+
+## In a new workspace
+
+With both agents signed in, [New workspace](new-workspace) shows a button for each; click the one to use. With one there is nothing to choose. An agent that isn't ready isn't offered: the dialog says what's missing, with **Set up**.
 
 ## Switching
 
-Open the workspace menu (**⋯** in its header) and choose **Switch to Antigravity…** or **Switch to Claude…**. The current agent stops and the other starts in the same worktree, on the same branch. An agent in the middle of a turn has to finish or be interrupted first.
+Open the workspace menu (**⋯** in its header) and choose **Switch to Antigravity…** or **Switch to Claude…**. If that agent isn't signed in, the menu says **Set up Antigravity to switch to it…** instead. The current agent stops and the other starts in the same worktree, on the same branch. An agent in the middle of a turn has to finish or be interrupted first.
 
 The conversation itself doesn't move. Choose what the next agent gets:
 
@@ -28,4 +36,4 @@ Each agent keeps its own conversation. When you switch back, it goes on where it
 - Status, notifications, sounds, resuming, suspending when idle, the Responses panel and plan usage work as with Claude.
 - Your profile's skill sources load for the session. {{app}} gives Antigravity copies, so an edited skill shows after the agent restarts. The skill lists mark a skill that **uses Claude-only features**, such as subagents; it still loads, but may need changes.
 - Antigravity reads `AGENTS.md`, not `CLAUDE.md`. To share rules, put them in `AGENTS.md` and write `@AGENTS.md` in `CLAUDE.md`.
-- **Start Claude here**, the task lookup and **Set up from my skills** always use Claude Code.
+- **Start Claude here**, a task lookup that asks Claude and **Set up from my skills** always use Claude Code. A profile without it doesn't show them.

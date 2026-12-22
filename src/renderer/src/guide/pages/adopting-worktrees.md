@@ -16,9 +16,9 @@ A worktree on a detached HEAD is listed without **Open as workspace**: check out
 - **Base branch:** the project's, which you can change.
 - **Run setup in it:** off, since the worktree is usually set up already. Shown only when the project has setup commands.
 
-{{app}} copies nothing into the folder and writes nothing there. The workspace gets its block of ports, and Claude doesn't start by itself: start it in the Claude tab. The project's Start prompt isn't sent.
+{{app}} copies nothing into the folder and writes nothing there. The workspace gets its block of ports, and the agent doesn't start by itself: start it in the agent's tab. The project's Start prompt isn't sent.
 
-From then on it's a workspace like any other: Claude, shells, the Changes panel, finishing, and [Delete](delete-workspace) with its checks. Deleting removes the worktree, and its branch under the usual rules.
+From then on it's a workspace like any other: the agent, shells, the Changes panel, finishing, and [Delete](delete-workspace) with its checks. Deleting removes the worktree, and its branch under the usual rules.
 
 ## The notice
 

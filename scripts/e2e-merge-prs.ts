@@ -323,7 +323,7 @@ exec sleep 600
     await page.waitFor(`${requestedBy} !== ''`, 'the confirmation dialog', 60_000);
     assert.match(
       await page.eval<string>(requestedBy),
-      /^Requested from the command line by Claude in .*Ship it\. Nothing merges until you press Merge here\.$/,
+      /^Requested from the command line by the agent in .*Ship it\. Nothing merges until you press Merge here\.$/,
     );
     await page.waitFor(
       `${rows}.length === 3 && ${rows}.every((r) => r.dataset.mergeResult !== undefined)`,

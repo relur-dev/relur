@@ -1,5 +1,13 @@
+import { AGENTS, type AgentKind, agentsOf } from '@shared/agents';
 import type { Profile } from '@shared/schemas';
-import { accountFolder, type InstallMethod, type SetupCheck, signInCommand } from '@shared/setup';
+import {
+  accountFolder,
+  agentCommand,
+  type InstallMethod,
+  type SetupCheck,
+  setupPassed,
+  signInCommand,
+} from '@shared/setup';
 import { formatChord, matchShortcut } from '@shared/shortcuts';
 import type { SessionInfo } from '@shared/terminal-protocol';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -86,7 +94,8 @@ function SetupTerminal({
 }: {
   session: SessionInfo;
   shell: string;
-  folder: string;
+  /** Claude Code's account folder; null for an agent without one. */
+  folder: string | null;
 }) {
   const ok = session.exitCode === 0;
   return (
@@ -94,7 +103,8 @@ function SetupTerminal({
       <div className="flex h-7 items-center gap-2 border-b border-line px-2.5 text-sm">
         <span className="font-mono text-fg-muted">$ Terminal</span>
         <span className="min-w-0 truncate font-mono text-xs text-fg-subtle">
-          {shell} · CLAUDE_CONFIG_DIR={folder}
+          {shell}
+          {folder ? ` · CLAUDE_CONFIG_DIR=${folder}` : ''}
         </span>
         <span className="ml-auto flex items-center gap-1.5 text-xs">
           {session.status === 'running' ? (
@@ -120,10 +130,12 @@ function SetupTerminal({
 }
 
 function InstallChooser({
+  label,
   methods,
   onInstall,
   pending,
 }: {
+  label: string;
   methods: InstallMethod[];
   onInstall: (method: InstallMethod) => void;
   pending: boolean;
@@ -141,8 +153,10 @@ function InstallChooser({
   return (
     <>
       <p className="text-md text-fg-muted">
-        Install Claude Code with one of its official installers. It runs in a terminal below, and{' '}
-        {formatChord({ ctrl: true, code: 'KeyC' }, isMac)} in the terminal stops it.
+        Install {label} with{' '}
+        {methods.length > 1 ? 'one of its official installers' : 'its official installer'}. It runs
+        in a terminal below, and {formatChord({ ctrl: true, code: 'KeyC' }, isMac)} in the terminal
+        stops it.
       </p>
       <div role="radiogroup" aria-label="Install method" className="flex flex-col gap-2">
         {methods.map((method) => {
@@ -187,7 +201,15 @@ function InstallChooser({
   );
 }
 
-function SignInHelp() {
+function SignInHelp({ agent }: { agent: AgentKind }) {
+  if (agent !== 'claude') {
+    return (
+      <p className="text-md text-fg-muted">
+        Sign-in happens in your browser, through {AGENTS[agent].label}. The login is this
+        computer's: every profile that uses {AGENTS[agent].short} shares it.
+      </p>
+    );
+  }
   return (
     <ul className="flex list-disc flex-col gap-1 pl-4 text-md text-fg-muted">
       <li>
@@ -204,55 +226,38 @@ function SignInHelp() {
 }
 
 /**
- * The setup check of one profile (spec §6.11): Claude Code installed, signed
- * in, ready. Install and sign-in run Claude Code's own commands in a terminal
- * shown here, after the user clicks.
+ * One agent's setup check (spec §6.11, §22.2): installed, signed in and, for
+ * Claude Code, using the profile's folder. Install and sign-in run the agent's
+ * own commands in a terminal shown here, after the user clicks.
  */
-export function SetupCheckPanel({
+function AgentSetup({
   profile,
-  header,
+  agent,
+  check,
+  checkAgain,
 }: {
   profile: Profile;
-  /** Shown above the checklist; null when embedded (the wizard has its own). */
-  header: { title: string; subtitle: string } | null;
+  agent: AgentKind;
+  check: SetupCheck | null;
+  checkAgain: ReactNode;
 }) {
   const trpc = useTRPC();
   const profileId = profile.id;
-  const result = useQuery(trpc.setup.get.queryOptions({ profileId }));
+  const { label } = AGENTS[agent];
+  const command = agentCommand(profile, agent);
+  const installedTitle = `${label} installed`;
   const sessions = useQuery(trpc.sessions.list.queryOptions());
-  const methods = useQuery(trpc.setup.installMethods.queryOptions());
+  const methods = useQuery(trpc.setup.installMethods.queryOptions({ agent }));
   const diagnostics = useQuery(trpc.env.diagnostics.queryOptions());
-  const recheck = useMutation(trpc.setup.check.mutationOptions());
   const install = useMutation(trpc.setup.install.mutationOptions());
   const signIn = useMutation(trpc.setup.signIn.mutationOptions());
 
-  const check: SetupCheck | null = result.data ?? null;
   const session = check?.session
     ? (sessions.data?.find((s) => s.id === check.session?.sessionId) ?? null)
     : null;
   const commandRunning = session?.status === 'running';
   const shell = diagnostics.data?.shell.split('/').at(-1) ?? 'shell';
-  const folder = check?.folder ?? accountFolder(profile);
-  const checking = Boolean(check?.running) || recheck.isPending;
-  const canRecheck = !commandRunning && !checking;
-  const runRecheck = useRef(() => {});
-  runRecheck.current = () => {
-    if (canRecheck) recheck.mutate({ profileId });
-  };
-
-  // ⌘R checks again, here and in the wizard's dialog (spec §6.6).
-  useEffect(() => {
-    const listener = (e: KeyboardEvent) => {
-      if (matchShortcut('checkAgain', e, isMac) !== -1) {
-        e.preventDefault();
-        e.stopPropagation();
-        runRecheck.current();
-      }
-    };
-    window.addEventListener('keydown', listener, true);
-    return () => window.removeEventListener('keydown', listener, true);
-  }, []);
-
+  const folder = agent === 'claude' ? (check?.folder ?? accountFolder(profile)) : null;
   const terminalFor = (step: 'install' | 'sign-in') =>
     session && check?.session?.step === step ? (
       <SetupTerminal session={session} shell={shell} folder={folder} />
@@ -261,23 +266,12 @@ export function SetupCheckPanel({
     session && check?.session?.step === step && session.status === 'exited'
       ? session.exitCode
       : undefined;
-  const actionError = (install.error ?? signIn.error ?? recheck.error)?.message;
-  const checkAgain = (
-    <button
-      type="button"
-      className={button('secondary')}
-      disabled={!canRecheck}
-      onClick={() => runRecheck.current()}
-    >
-      Check again <Kbd>{keyHint('checkAgain')}</Kbd>
-    </button>
-  );
-
+  const actionError = (install.error ?? signIn.error)?.message;
   const rows: Row[] = [];
   const installed = check?.installed ?? { state: 'waiting' as const };
   if (commandRunning && check?.session?.step === 'install') {
     rows.push({
-      title: 'Claude Code installed',
+      title: installedTitle,
       glyph: 'spin',
       label: 'Running',
       detail: 'Runs in a terminal below',
@@ -285,7 +279,7 @@ export function SetupCheckPanel({
     });
   } else if (installed.state === 'passed') {
     rows.push({
-      title: 'Claude Code installed',
+      title: installedTitle,
       glyph: 'ok',
       label: 'Passed',
       detail: installed.value.version,
@@ -300,8 +294,8 @@ export function SetupCheckPanel({
         <>
           <p className="font-medium text-st-error">Install failed · exit code {code}</p>
           <p className="text-md text-fg-muted">
-            The installer stopped before claude was installed. Check your network connection and run
-            it again. The full output is in the terminal.
+            The installer stopped before {command} was installed. Check your network connection and
+            run it again. The full output is in the terminal.
           </p>
           <div className="flex gap-2">
             <button
@@ -310,7 +304,7 @@ export function SetupCheckPanel({
               disabled={install.isPending}
               onClick={() => {
                 const method = methods.data?.find((m) => m.command === check?.session?.command);
-                if (method) install.mutate({ profileId, method: method.id });
+                if (method) install.mutate({ profileId, agent, method: method.id });
               }}
             >
               Run again
@@ -326,8 +320,8 @@ export function SetupCheckPanel({
           <p className="font-medium">Still not found after install</p>
           <p className="text-md text-fg-muted">
             {foundAt
-              ? `Claude Code is installed at ${foundAt}, but that folder isn't on your login shell's PATH.`
-              : "The installer finished, but claude isn't on your login shell's PATH."}{' '}
+              ? `${label} is installed at ${foundAt}, but that folder isn't on your login shell's PATH.`
+              : `The installer finished, but ${command} isn't on your login shell's PATH.`}{' '}
             Add this to your shell's startup file yourself, then check again. The app reads PATH
             from a fresh login shell.
           </p>
@@ -338,14 +332,15 @@ export function SetupCheckPanel({
     } else {
       body = (
         <InstallChooser
+          label={label}
           methods={methods.data ?? []}
           pending={install.isPending}
-          onInstall={(method) => install.mutate({ profileId, method: method.id })}
+          onInstall={(method) => install.mutate({ profileId, agent, method: method.id })}
         />
       );
     }
     rows.push({
-      title: 'Claude Code installed',
+      title: installedTitle,
       glyph: 'act',
       label: 'Needs action',
       detail: foundAt ? 'Not on PATH' : 'Not found',
@@ -358,7 +353,7 @@ export function SetupCheckPanel({
     });
   } else if (installed.state === 'failed') {
     rows.push({
-      title: 'Claude Code installed',
+      title: installedTitle,
       glyph: 'bad',
       label: 'Failed',
       detail: installed.reason,
@@ -366,14 +361,14 @@ export function SetupCheckPanel({
     });
   } else if (installed.state === 'checking') {
     rows.push({
-      title: 'Claude Code installed',
+      title: installedTitle,
       glyph: 'spin',
       label: 'Checking…',
       detail: installed.command,
       mono: true,
     });
   } else {
-    rows.push({ title: 'Claude Code installed', glyph: 'spin', label: 'Checking…', detail: null });
+    rows.push({ title: installedTitle, glyph: 'spin', label: 'Checking…', detail: null });
   }
 
   const signedIn = check?.signedIn ?? { state: 'waiting' as const };
@@ -382,7 +377,7 @@ export function SetupCheckPanel({
       type="button"
       className={button('primary')}
       disabled={signIn.isPending}
-      onClick={() => signIn.mutate({ profileId })}
+      onClick={() => signIn.mutate({ profileId, agent })}
     >
       {label}
     </button>
@@ -422,14 +417,14 @@ export function SetupCheckPanel({
         <>
           {cancelled ? (
             <p className="text-md text-fg-muted">
-              The browser sign-in was cancelled, so this folder still has no login. To use a
-              different account, sign out on claude.ai first, or open the login link from the
-              terminal in a private window.
+              {agent === 'claude'
+                ? 'The browser sign-in was cancelled, so this folder still has no login. To use a different account, sign out on claude.ai first, or open the login link from the terminal in a private window.'
+                : 'The sign-in was cancelled, so there is still no login.'}
             </p>
           ) : (
-            <SignInHelp />
+            <SignInHelp agent={agent} />
           )}
-          <CommandBlock command={signInCommand(profile.claude.command)} />
+          <CommandBlock command={signInCommand(agent, command)} />
           <div className="flex gap-2">
             {signInButton(cancelled ? 'Sign in again' : 'Sign in')}
             {cancelled ? checkAgain : null}
@@ -458,52 +453,36 @@ export function SetupCheckPanel({
     rows.push({ title: 'Signed in', glyph: 'wait', label: '', detail: null });
   }
 
-  const ready = check?.ready ?? { state: 'waiting' as const };
-  if (ready.state === 'passed') {
-    rows.push({
-      title: 'Ready',
-      glyph: 'ok',
-      label: 'Passed',
-      detail: `Claude Code uses ${folder}`,
-    });
-  } else if (ready.state === 'failed') {
-    rows.push({
-      title: 'Ready',
-      glyph: 'bad',
-      label: 'Failed',
-      detail: 'Wrong config folder',
-      body: (
-        <>
-          <p className="text-md text-fg-muted">{ready.reason}</p>
-          <div>{checkAgain}</div>
-        </>
-      ),
-    });
-  } else {
-    rows.push({ title: 'Ready', glyph: 'wait', label: '', detail: 'After the steps above' });
+  // Only Claude Code has a folder to check.
+  if (agent === 'claude') {
+    const ready = check?.ready ?? { state: 'waiting' as const };
+    if (ready.state === 'passed') {
+      rows.push({
+        title: 'Ready',
+        glyph: 'ok',
+        label: 'Passed',
+        detail: `Claude Code uses ${folder}`,
+      });
+    } else if (ready.state === 'failed') {
+      rows.push({
+        title: 'Ready',
+        glyph: 'bad',
+        label: 'Failed',
+        detail: 'Wrong config folder',
+        body: (
+          <>
+            <p className="text-md text-fg-muted">{ready.reason}</p>
+            <div>{checkAgain}</div>
+          </>
+        ),
+      });
+    } else {
+      rows.push({ title: 'Ready', glyph: 'wait', label: '', detail: 'After the steps above' });
+    }
   }
 
   return (
-    <div data-setup-check={profileId} className="flex flex-col gap-4">
-      {header ? (
-        <div className="flex items-start gap-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="flex items-center gap-2 text-[17px] leading-6 font-semibold tracking-[-0.01em]">
-              {header.title}
-              <GuideLink to="setup-check#when-a-row-needs-action" label="The setup check" />
-            </h1>
-            <p className="text-md text-pretty text-fg-muted">{header.subtitle}</p>
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            {checkAgain}
-            {commandRunning ? (
-              <span className="text-xs text-fg-subtle">
-                Check again unlocks when the command exits.
-              </span>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+    <section data-agent-setup={agent} data-passed={setupPassed(check) || undefined}>
       <ol className="overflow-hidden rounded-lg border border-line bg-surface">
         {rows.map((row) => (
           <li
@@ -541,7 +520,98 @@ export function SetupCheckPanel({
           </li>
         ))}
       </ol>
-      {actionError ? <p className="text-md text-st-error">{actionError}</p> : null}
+      {actionError ? <p className="mt-2 text-md text-st-error">{actionError}</p> : null}
+    </section>
+  );
+}
+
+/**
+ * The setup check of a profile (spec §6.11): one block per agent. One agent
+ * that is ready is enough to work in the profile.
+ */
+export function SetupCheckPanel({
+  profile,
+  header,
+}: {
+  profile: Profile;
+  /** Shown above the checklist; null when embedded (the wizard has its own). */
+  header: { title: string; subtitle: string } | null;
+}) {
+  const trpc = useTRPC();
+  const profileId = profile.id;
+  const agents = agentsOf(profile);
+  const result = useQuery(trpc.setup.get.queryOptions({ profileId }));
+  const sessions = useQuery(trpc.sessions.list.queryOptions());
+  const recheck = useMutation(trpc.setup.check.mutationOptions());
+  const checks = agents.map((agent) => result.data?.[agent] ?? null);
+  const commandRunning = checks.some(
+    (c) =>
+      c?.session && sessions.data?.find((x) => x.id === c.session?.sessionId)?.status === 'running',
+  );
+  const canRecheck = !commandRunning && !recheck.isPending && !checks.some((c) => c?.running);
+  const runRecheck = useRef(() => {});
+  runRecheck.current = () => {
+    if (canRecheck) recheck.mutate({ profileId });
+  };
+
+  // ⌘R checks again, here and in the wizard's dialog (spec §6.6).
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => {
+      if (matchShortcut('checkAgain', e, isMac) !== -1) {
+        e.preventDefault();
+        e.stopPropagation();
+        runRecheck.current();
+      }
+    };
+    window.addEventListener('keydown', listener, true);
+    return () => window.removeEventListener('keydown', listener, true);
+  }, []);
+  const checkAgain = (
+    <button
+      type="button"
+      className={button('secondary')}
+      disabled={!canRecheck}
+      onClick={() => runRecheck.current()}
+    >
+      Check again <Kbd>{keyHint('checkAgain')}</Kbd>
+    </button>
+  );
+
+  return (
+    <div data-setup-check={profileId} className="flex flex-col gap-4">
+      {header ? (
+        <div className="flex items-start gap-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 className="flex items-center gap-2 text-[17px] leading-6 font-semibold tracking-[-0.01em]">
+              {header.title}
+              <GuideLink to="setup-check#when-a-row-needs-action" label="The setup check" />
+            </h1>
+            <p className="text-md text-pretty text-fg-muted">{header.subtitle}</p>
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            {checkAgain}
+            {commandRunning ? (
+              <span className="text-xs text-fg-subtle">
+                Check again unlocks when the command exits.
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+      {agents.length > 1 ? (
+        <p className="text-md text-fg-muted">
+          One agent that is ready is enough. You can set up the others later.
+        </p>
+      ) : null}
+      {agents.map((agent, i) => (
+        <AgentSetup
+          key={agent}
+          profile={profile}
+          agent={agent}
+          check={checks[i] ?? null}
+          checkAgain={checkAgain}
+        />
+      ))}
       <p className="text-sm text-pretty text-fg-subtle">{LOGIN_PROMISE}</p>
     </div>
   );

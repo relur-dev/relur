@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import path from 'node:path';
+import { AGENTS, forAgent } from '@shared/agents';
 import { BRAND } from '@shared/brand';
 import { prText } from '@shared/home';
 import {
@@ -196,10 +197,17 @@ export class MergeService {
     }
     const workspace = this.workspace(workspaceId);
     if (workspace.state === 'working') {
-      throw new Error("Claude is working in this workspace: merge once it's done");
+      throw new Error(
+        forAgent("Claude is working in this workspace: merge once it's done", workspace.agent),
+      );
     }
     if (atMenu(workspace.state)) {
-      throw new Error('Claude is waiting for an answer in this workspace: answer it first');
+      throw new Error(
+        forAgent(
+          'Claude is waiting for an answer in this workspace: answer it first',
+          workspace.agent,
+        ),
+      );
     }
     this.running.add(workspaceId);
     // The last merge's outcome makes way for this one's.
@@ -495,9 +503,9 @@ export class MergeService {
       }
       if (w.state === 'working') wait.sawWorking = true;
       else if (w.state === 'interrupted')
-        this.stop(id, 'Claude was interrupted before it finished');
+        this.stop(id, forAgent('Claude was interrupted before it finished', w.agent));
       else if (w.state === 'exited' || w.state === 'error') {
-        this.stop(id, 'Claude exited before it finished');
+        this.stop(id, forAgent('Claude exited before it finished', w.agent));
       } else if (w.state === 'done' && wait.sawWorking) {
         this.waits.delete(id);
         void this.retry(w, wait);
@@ -559,7 +567,7 @@ export class MergeService {
         ? `Conflicts left in ${files.join(', ')}`
         : `The ${operation} in the worktree isn't finished`;
     }
-    if (said) return `Claude says it isn't ready: ${said}`;
+    if (said) return `${AGENTS[fresh.agent].short} says it isn't ready: ${said}`;
     // No new fetch: the upstream as the last fetch left it.
     const before = wait.repos.find((x) => x.projectId === repo.projectId);
     const facts = await this.facts(fresh, repo, before?.useUpstream ?? false);
@@ -577,12 +585,12 @@ export class MergeService {
     const repoPath = expandHome(project.repoPath);
     const tip = await git.revParse(repoPath, `refs/heads/${repo.baseBranch}`);
     if (tip !== before?.baseTip) {
-      return `${repo.baseBranch} moved again while Claude worked: merge again`;
+      return `${repo.baseBranch} moved again while ${AGENTS[fresh.agent].short} worked: merge again`;
     }
     const up = await this.upstreamOf(fresh, repo);
     const upTip = up ? await git.revParse(repoPath, up.ref) : null;
     if (up && before?.upstreamTip && upTip !== before.upstreamTip) {
-      return `${up.name} moved again while Claude worked: merge again`;
+      return `${up.name} moved again while ${AGENTS[fresh.agent].short} worked: merge again`;
     }
     return `${workspace.branch} still doesn't contain ${repo.baseBranch}`;
   }

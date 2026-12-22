@@ -82,7 +82,7 @@ export function ProjectSetup({ project }: { project: Project }) {
                 ['Teardown', plan.data.teardown.join('\n') || 'none'],
                 ['Ports', String(plan.data.ports)],
                 [
-                  'Claude',
+                  'Agent',
                   plan.data.startClaude === 'parallel' ? 'starts with setup' : 'starts after setup',
                 ],
               ] as const
@@ -165,7 +165,7 @@ export function ProjectSetup({ project }: { project: Project }) {
         </div>
         <div>
           <label htmlFor="setup-claude" className={labelClass}>
-            Claude starts
+            The agent starts
           </label>
           <select
             id="setup-claude"

@@ -1,6 +1,6 @@
 # Set up your team's skills and workflow
 
-If your team keeps its Claude Code skills in a repository and runs tasks through a workflow, this page sets up {{app}} for it, in order. You don't type the workflow in yourself: **Set up from my skills** has Claude read your skills and fill it in, and you check it. Each step says what it's for. The names here are examples; use your team's.
+If your team keeps its Claude Code skills in a repository and runs tasks through a workflow, this page sets up {{app}} for it, in order. You don't type the workflow in yourself: **Set up from my skills** has the agent read your skills and fill it in, and you check it. Each step says what it's for. The names here are examples; use your team's.
 
 It takes a few minutes, once per profile. Everything you enter is kept in {{app}}'s settings, never in your repositories.
 
@@ -8,7 +8,7 @@ It takes a few minutes, once per profile. Everything you enter is kept in {{app}
 
 Right-click the profile tab, **Edit profile…**, then **Skills**. Under **Add a source**, add your team's skills repository as a **Git URL**, for example `git@git.example.com:team/claude-skills.git`, or your clone of it as a **Folder**, then **Add source**.
 
-**What it's for:** Claude started by {{app}} gets these skills in this profile's sessions, so `/team-skills:plan-task` and the rest are there in every workspace, without installing anything into Claude or the repositories. Pick **Folder** if you change the skills yourself: your edits reach Claude the next time it starts.
+**What it's for:** the agent started by {{app}} gets these skills in this profile's sessions, so `/team-skills:plan-task` and the rest are there in every workspace, without installing anything into the agent or the repositories. Pick **Folder** if you change the skills yourself: your edits reach the agent the next time it starts.
 
 The source's card lists every skill it found. If it says **Nothing to load**, the source isn't laid out as a plugin or as skill folders; see [Skills](skills#what-a-source-can-hold).
 
@@ -27,7 +27,7 @@ Typing `~/Projects` itself as the path, instead of one repository, lists all the
 
 ## 3. Start one task with your skills
 
-Create a workspace (<kbd>{{key:newWorkspace}}</kbd>) and run your workflow skill in its Claude tab, the way you'd normally work, until the skill has written its status file, say `docs/specs/<task>/specification.md` with `status: drafting`.
+Create a workspace (<kbd>{{key:newWorkspace}}</kbd>) and run your workflow skill in its agent tab, the way you'd normally work, until the skill has written its status file, say `docs/specs/<task>/specification.md` with `status: drafting`.
 
 **What it's for:** the next step reads that file to see how your skills record a task's status.
 
@@ -40,9 +40,9 @@ Open **Edit profile › Workflow**. **Set up from my skills** is near the top (w
 - a **Start prompt** that runs your workflow skill, and a **Continue prompt**,
 - a task lookup, if one of the profile's connectors can read an issue.
 
-Nothing is saved yet. Read the note above the form: **Couldn't determine** lists what Claude couldn't work out, so you fill that in. If it found a task lookup, **Also set up the task lookup** saves that too; it's ticked unless the profile already has one. Check the **Preview** at the bottom, which reads the task you picked. Fix what needs fixing, then **Save workflow**.
+Nothing is saved yet. Read the note above the form: **Couldn't determine** lists what the agent couldn't work out, so you fill that in. If it found a task lookup, **Also set up the task lookup** saves that too; it's ticked unless the profile already has one. Check the **Preview** at the bottom, which reads the task you picked. Fix what needs fixing, then **Save workflow**.
 
-**What it's for:** {{app}} shows the status as a stepper in the workspace and as a label in the sidebar. A gate is a status where the skill stops and waits for a person, say to review the spec: the workspace then shows **Awaiting approval** and you get one notification. A final status ends the workflow. The gate's hint says what's expected of you, and its answer button, for example **Approve spec**, types `I approve the spec.` into Claude. At the other steps, **Continue** types the Continue prompt.
+**What it's for:** {{app}} shows the status as a stepper in the workspace and as a label in the sidebar. A gate is a status where the skill stops and waits for a person, say to review the spec: the workspace then shows **Awaiting approval** and you get one notification. A final status ends the workflow. The gate's hint says what's expected of you, and its answer button, for example **Approve spec**, types `I approve the spec.` into the agent. At the other steps, **Continue** types the Continue prompt.
 
 A colleague can also send you a working workflow as a file for **Import…** on the same tab. Once yours works, **Export…** it and put the file at the root of your skill source as `{{workflowFile}}`, so the next person gets it in step 1. See [Workflows](workflows#sharing-a-workflow).
 
@@ -74,9 +74,9 @@ Pick a workspace under **Preview** to check the settings against a real worktree
 
 On the **Workflow** tab, check the **Start prompt**, for example `/team-skills:plan-task {id} {title}`, or write one if it's empty.
 
-**What it's for:** it's Claude's first message in a new workspace, so the workflow starts by itself as soon as the worktree is ready. `{id}` and `{title}` come from the task you type. It's sent only when the task has an id: a workspace for a quick experiment without one starts Claude plainly. It's sent once: resuming or restarting Claude doesn't send it again. Leave it empty to start each task yourself.
+**What it's for:** it's the agent's first message in a new workspace, so the workflow starts by itself as soon as the worktree is ready. `{id}` and `{title}` come from the task you type. It's sent only when the task has an id: a workspace for a quick experiment without one starts the agent plainly. It's sent once: resuming or restarting the agent doesn't send it again. Leave it empty to start each task yourself.
 
-Then open the **Task lookup** tab. If step 4 set it up, type a real task id next to **Test**: it shows the title, or why there is none. Otherwise pick **Ask Claude** and list the one tool of your tracker's connector that reads a ticket under **Tools it may use**, for example `mcp__tracker__get_issue`, or pick **Run a command** if your tracker has a command line tool that prints a title, and **Test** it. If Claude wasn't allowed a tool it needed, **Allow this tool** adds it. Save with **Save task lookup**.
+Then open the **Task lookup** tab. If step 4 set it up, type a real task id next to **Test**: it shows the title, or why there is none. Otherwise pick **Ask Claude** and list the one tool of your tracker's connector that reads a ticket under **Tools it may use**, for example `mcp__tracker__get_issue`, or pick **Run a command** if your tracker has a command line tool that prints a title, and **Test** it. If the agent wasn't allowed a tool it needed, **Allow this tool** adds it. Save with **Save task lookup**.
 
 **What it's for:** you can then start a task by typing its key alone: {{app}} finds the title, names the branch after it and creates the workspace. The lookup only reads, so give it read tools only.
 
@@ -86,9 +86,9 @@ A project that works differently can have its own settings in its project view: 
 
 Create a workspace for a small task by typing its key alone, for example `ABC-1` (<kbd>{{key:newWorkspace}}</kbd>), and pressing <kbd>↵</kbd>. The title is looked up and the workspace created. Without a task lookup, type the title after the key: `ABC-1 Fix a typo in the README`.
 
-1. Claude starts with your Start prompt. Type `/` in Claude's tab: your team's skills are listed.
+1. The agent starts with your Start prompt. Type `/` in the agent's tab: your team's skills are listed.
 2. As the skill works, the stepper in the workspace header moves along.
 3. At a gate the workspace shows **Awaiting approval**. Click **Review**: the status file opens in the workspace's **Spec** tab. Read what the skill asks you to review.
-4. Click **Approve spec**, the gate's answer button, or answer in Claude's tab (<kbd>{{key:continueWorkflow}}</kbd> takes you there). The skill goes on to the next step.
+4. Click **Approve spec**, the gate's answer button, or answer in the agent's tab (<kbd>{{key:continueWorkflow}}</kbd> takes you there). The skill goes on to the next step.
 
 If the stepper doesn't move, open **Edit profile › Workflow** and pick this workspace under **Preview**: it says what it found, or why it found nothing.

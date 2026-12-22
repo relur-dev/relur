@@ -12,5 +12,5 @@ In a workspace whose agent is Antigravity, the meters show that account's limits
 
 ## Stale and n/a
 
-- **Stale**: no update for ten minutes, because no Claude of this profile has answered since. The last numbers stay, striped, with how long ago they came.
+- **Stale**: no update for ten minutes, because no agent of this profile has answered since. The last numbers stay, striped, with how long ago they came.
 - **Usage n/a**: nothing has arrived yet, for example before Claude has answered once in this profile. A profile that signs in to Claude with an API key instead of a plan never gets these numbers.

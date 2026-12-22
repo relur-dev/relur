@@ -565,7 +565,7 @@ exec sleep 600
     // Claude has resumed, the start asks about them (spec §9.7). Not now, so
     // nothing covers the Board, however long the resume takes.
     await page.waitFor(
-      `${dialogText}.includes("Claude didn't finish in 2 workspaces")`,
+      `${dialogText}.includes("Agents didn't finish in 2 workspaces")`,
       'the unfinished overview',
       30_000,
     );

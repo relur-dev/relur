@@ -314,7 +314,7 @@ describe('MergePrsService with local bare remotes', () => {
         order: ['api', 'web', 'infra'],
         deleteBranch: false,
         state: 'pending',
-        requestedBy: 'Requested from the command line by Claude in PROJ-9 Ship',
+        requestedBy: 'Requested from the command line by the agent in PROJ-9 Ship',
       });
       // A second request while one waits is refused.
       await expect(ask(s)).rejects.toThrow(/already waiting for confirmation/);

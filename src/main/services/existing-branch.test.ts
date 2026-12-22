@@ -168,7 +168,7 @@ describe('a workspace from an existing branch (spec §7.6)', () => {
     expect(fx.git(api(), 'config', 'branch.shared.remote').trim()).toBe('origin');
     // Behind its remote branch: the notice says so.
     expect(notes).toContain(
-      'Your local shared is 1 commit behind origin/shared; ask Claude to pull before changing it',
+      'Your local shared is 1 commit behind origin/shared; ask the agent to pull before changing it',
     );
     const check = (await workspaces.deleteCheck(workspace.id)).repos[0];
     expect(check && branchChoice(check)).toEqual({ shown: true, ticked: false });

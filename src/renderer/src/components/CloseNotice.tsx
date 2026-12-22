@@ -21,7 +21,7 @@ export function CloseNotice({ onAnswer }: { onAnswer: (close: boolean) => void }
   return (
     <Modal
       title={`${BRAND.displayName} keeps running`}
-      description={`Closing the window doesn’t stop Claude: sessions finish their work and notifications still arrive. Click ${BRAND.displayName} in the Dock to bring the window back, and quit with ${keyHint('quit')}.`}
+      description={`Closing the window doesn’t stop the agents: sessions finish their work and notifications still arrive. Click ${BRAND.displayName} in the Dock to bring the window back, and quit with ${keyHint('quit')}.`}
       onClose={() => onAnswer(false)}
     >
       <form className={modalForm} onSubmit={submit} data-close-notice>

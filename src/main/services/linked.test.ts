@@ -800,7 +800,7 @@ exec sleep 30
       expect(records.get(workspace.id)?.claudeMayLink).toBe(false);
       expect(await cli.link(request(workspace.id, 'web'))).toMatchObject({
         ok: false,
-        error: expect.stringContaining('Claude may not add repositories to this workspace'),
+        error: expect.stringContaining('The agent may not add repositories to this workspace'),
       });
       expect(records.get(workspace.id)?.repos).toHaveLength(1);
       expect(events).toEqual([]);

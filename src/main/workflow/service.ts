@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
+import { AGENTS, forAgent } from '@shared/agents';
 import { type LookupResult, lookupFailed } from '@shared/lookup';
 import type { TaskLookup, Workflow } from '@shared/schemas';
 import {
@@ -205,9 +206,10 @@ export class WorkflowService {
    */
   continue(workspaceId: string): Promise<void> | void {
     const { workspace, workflow, info } = this.idleAt(workspaceId);
+    const { short } = AGENTS[workspace.agent];
     if (info.kind === 'final') throw new Error(`${info.label} is a final status`);
     if (info.kind === 'gate') {
-      throw new Error(`${info.label} waits for your answer in Claude, not for Continue`);
+      throw new Error(`${info.label} waits for your answer in ${short}, not for Continue`);
     }
     return this.sender.sendToClaude(
       workspaceId,
@@ -235,9 +237,12 @@ export class WorkflowService {
     if (!workflow || !info?.status) throw new Error('This workspace has no workflow status');
     if (!canContinue(workspace.state)) {
       throw new Error(
-        workspace.state === 'exited' || workspace.state === 'error'
-          ? "Claude isn't running in this workspace; start it first"
-          : 'Claude is busy; continue when it stops',
+        forAgent(
+          workspace.state === 'exited' || workspace.state === 'error'
+            ? "Claude isn't running in this workspace; start it first"
+            : 'Claude is busy; continue when it stops',
+          workspace.agent,
+        ),
       );
     }
     return { workspace, workflow, info: info as WorkflowInfo & { status: string } };

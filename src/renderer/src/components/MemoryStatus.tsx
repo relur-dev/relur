@@ -134,7 +134,7 @@ function MemoryPanel({
         </span>
       </div>
       <div className="mt-2 space-y-1" data-memory-split>
-        <Row label="Claude sessions" value={formatBytes(sessionsTotal(memory))} />
+        <Row label="Agent sessions" value={formatBytes(sessionsTotal(memory))} />
         <Row label="This app" value={formatBytes(memory.app)} />
         {/* Suspended sessions use none until opened (spec §9.8), listed by name. */}
         {suspended.length > 0 ? (
@@ -156,7 +156,7 @@ function MemoryPanel({
       <div className="mt-3 border-t border-line pt-2.5">
         <div className="mb-1.5 text-xs text-fg-muted">Largest workspaces</div>
         {largest.length === 0 ? (
-          <div className="text-fg-muted">No Claude session is running.</div>
+          <div className="text-fg-muted">No agent is running.</div>
         ) : (
           <ul className="space-y-1.5" data-memory-largest>
             {largest.map((g) => (
@@ -178,13 +178,13 @@ function MemoryPanel({
         data-memory-terms
       >
         <div>
-          <dt className="inline font-medium text-fg">Claude</dt>
-          <dd className="inline">: Claude Code's own process.</dd>
+          <dt className="inline font-medium text-fg">Agent</dt>
+          <dd className="inline">: the agent's own process (Claude Code or Antigravity).</dd>
         </div>
         <div>
           <dt className="inline font-medium text-fg">Other</dt>
           <dd className="inline">
-            : what Claude started: MCP servers, its shells, background commands, dev servers.
+            : what the agent started: MCP servers, its shells, background commands, dev servers.
           </dd>
         </div>
         <div>
@@ -194,7 +194,7 @@ function MemoryPanel({
         <div>
           <dt className="inline font-medium text-fg">Not counted</dt>
           <dd className="inline">
-            : shells you open in terminal tabs, and processes that detach from Claude.
+            : shells you open in terminal tabs, and processes that detach from the agent.
           </dd>
         </div>
       </dl>

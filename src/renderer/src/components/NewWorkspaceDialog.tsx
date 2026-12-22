@@ -1,7 +1,8 @@
-import { AGENT_KINDS, AGENTS, type AgentKind } from '@shared/agents';
+import { AGENTS, type AgentKind, agentsOf, defaultAgent } from '@shared/agents';
 import { branchFromTemplate } from '@shared/branch';
 import { type CheckedOut, taskFromBranch } from '@shared/existing-branch';
 import type { Profile, Project } from '@shared/schemas';
+import { readyAgents, setupWarning } from '@shared/setup';
 import { parseTask } from '@shared/tasks';
 import { LINK_TRUST_NOTE } from '@shared/workspaces';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -63,7 +64,7 @@ function rememberAlsoIn(projectId: string, ids: string[]): void {
   remember(alsoInKey(projectId), JSON.stringify(ids));
 }
 
-/** Let Claude add others when needed, per project (spec §21.9): on unless last unticked. */
+/** Let the agent add others when needed, per project (spec §21.9): on unless last unticked. */
 const mayLinkKey = (projectId: string) => `claudeMayLink:${projectId}`;
 function rememberedMayLink(projectId: string): boolean {
   try {
@@ -96,6 +97,7 @@ export function NewWorkspaceDialog({
   onClose,
   onCreated,
   onOpenElsewhere,
+  onSetUp,
 }: {
   profile: Profile;
   /** The profile's projects. */
@@ -104,6 +106,8 @@ export function NewWorkspaceDialog({
   onClose: () => void;
   onCreated: (created: CreatedWorkspace) => void;
   /** An existing branch is checked out elsewhere: open that instead (spec §7.6). */
+  /** Opens the profile's setup check, for an agent that isn't ready. */
+  onSetUp: () => void;
   onOpenElsewhere: (at: CheckedOut, project: Project) => void;
 }) {
   const trpc = useTRPC();
@@ -252,7 +256,16 @@ export function NewWorkspaceDialog({
   );
   const hasSetup = (setup.data?.setup.length ?? 0) > 0;
   const [runSetup, setRunSetup] = useState(true);
-  const [agent, setAgent] = useState<AgentKind>(profile.agents.default);
+  // Only agents that can start are offered (spec §7.1, §22.2).
+  const agentSetup = useQuery(trpc.setup.get.queryOptions({ profileId: profile.id }));
+  const ready = readyAgents(profile, agentSetup.data);
+  const [chosenAgent, setAgent] = useState<AgentKind | null>(null);
+  const agent =
+    [chosenAgent, defaultAgent(profile), ...ready].find((k) => k && ready.includes(k)) ?? undefined;
+  const notReady = agentsOf(profile).flatMap((k) => {
+    const warning = setupWarning(agentSetup.data?.[k]);
+    return warning ? [{ agent: k, warning }] : [];
+  });
 
   // Spec §7.6: the picked branch's PR title, when the PR status command can tell.
   const branchPr = useQuery(
@@ -313,7 +326,7 @@ export function NewWorkspaceDialog({
         baseBranch: base.trim(),
         runSetup: hasSetup ? runSetup : undefined,
         linkedProjectIds,
-        agent: profile.agents.antigravity ? agent : undefined,
+        agent,
         claudeMayLink: others.length > 0 ? mayLink : undefined,
         // A branch from the task, not typed: a taken one gets the next free name.
         uniqueBranch: !existingMode && branchEdit === null,
@@ -569,16 +582,16 @@ export function NewWorkspaceDialog({
                   onChange={(e) => setMayLink(e.target.checked)}
                 />
                 <span>
-                  Let Claude add others when needed
+                  Let the agent add others when needed
                   <span className="block text-sm text-fg-subtle">
-                    Claude is told about this profile’s other projects and links one when the task
-                    needs changes there.
+                    The agent is told about this profile’s other projects and links one when the
+                    task needs changes there.
                   </span>
                 </span>
               </label>
               {linkedProjectIds.length > 0 ? (
                 <p className="text-sm text-fg-muted">
-                  One Claude works in all of them, starting in {project.name}.
+                  One agent works in all of them, starting in {project.name}.
                 </p>
               ) : null}
               {existingMode && picked && linkedProjectIds.length > 0 ? (
@@ -598,23 +611,43 @@ export function NewWorkspaceDialog({
             </fieldset>
           ) : null}
 
-          {profile.agents.antigravity ? (
-            <div>
-              <label htmlFor="ws-agent" className={labelClass}>
-                Agent
-              </label>
-              <select
-                id="ws-agent"
-                className={inputClass}
-                value={agent}
-                onChange={(e) => setAgent(e.target.value as AgentKind)}
-              >
-                {AGENT_KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {AGENTS[k].label}
-                  </option>
-                ))}
-              </select>
+          {ready.length > 1 || notReady.length > 0 ? (
+            <div data-ws-agents>
+              {ready.length > 1 ? (
+                <>
+                  <span className={labelClass}>Agent</span>
+                  <div
+                    role="radiogroup"
+                    aria-label="Agent"
+                    className="inline-flex gap-0.5 rounded-md border border-line bg-surface p-0.5"
+                  >
+                    {ready.map((k) => (
+                      <label
+                        key={k}
+                        className={`flex h-7 cursor-default items-center rounded px-3 text-md has-focus-visible:ring-2 has-focus-visible:ring-fg-subtle ${agent === k ? 'bg-raised font-medium text-fg ring-1 ring-line-strong' : 'text-fg-muted hover:text-fg'}`}
+                      >
+                        <input
+                          type="radio"
+                          name="ws-agent"
+                          value={k}
+                          className="sr-only"
+                          checked={agent === k}
+                          onChange={() => setAgent(k)}
+                        />
+                        {AGENTS[k].short}
+                      </label>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              {notReady.map(({ agent: k, warning }) => (
+                <p key={k} data-agent-not-ready={k} className="mt-1 text-sm text-fg-subtle">
+                  {warning} ·{' '}
+                  <button type="button" className="underline hover:text-fg" onClick={onSetUp}>
+                    Set up
+                  </button>
+                </p>
+              ))}
             </div>
           ) : null}
 
@@ -755,14 +788,14 @@ export function NewWorkspaceDialog({
                 onChange={(e) => setRunSetup(e.target.checked)}
               />
               <span>
-                Run setup, then start Claude with the task brief
+                Run setup, then start the agent with the task brief
                 <span className="block text-sm text-fg-subtle">
                   {setup.data?.source === 'repo'
                     ? 'Setup from the repository'
                     : 'Setup from the project settings'}
                   : <span className="font-mono">{setup.data?.setup.join(' && ')}</span>
                   {linkedProjectIds.length > 0
-                    ? '. Setup runs in every repository; Claude starts once all have passed.'
+                    ? '. Setup runs in every repository; the agent starts once all have passed.'
                     : null}
                 </span>
               </span>

@@ -158,7 +158,7 @@ export function notReadyReason(message: string | null): string | null {
     .map((l) => l.trim().replace(/^[*_`>]+|[*_`]+$/g, ''))
     .filter(Boolean);
   const line = lines.reverse().find((l) => l.startsWith(NOT_READY_PREFIX));
-  return line ? line.slice(NOT_READY_PREFIX.length).trim() || 'Claude said so' : null;
+  return line ? line.slice(NOT_READY_PREFIX.length).trim() || 'the agent said so' : null;
 }
 
 /** "Rebasing for merge…" / "Merging main in for merge…", and how far a linked workspace got. */

@@ -92,6 +92,7 @@ export async function runSetupCheck(options: CheckOptions): Promise<SetupCheck> 
   const configDir = env.CLAUDE_CONFIG_DIR || undefined;
   const check: SetupCheck = {
     profileId,
+    agent: 'claude',
     folder,
     running: true,
     checkedAt: null,

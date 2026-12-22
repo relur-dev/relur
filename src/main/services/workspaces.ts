@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { AGENTS, type AgentKind } from '@shared/agents';
+import { AGENTS, type AgentKind, agentsOf, defaultAgent } from '@shared/agents';
 import { numberedBranch, validBranchName } from '@shared/branch';
 import { BRAND } from '@shared/brand';
 import {
@@ -1111,7 +1111,7 @@ export class WorkspaceService {
       if (origin === 'local' && remote) {
         const behind = await git.behind(worktreePath, `${remote}/${branch}`);
         if (behind > 0) {
-          note = `Your local ${branch}${of} is ${behind} ${behind === 1 ? 'commit' : 'commits'} behind ${remote}/${branch}; ask Claude to pull before changing it`;
+          note = `Your local ${branch}${of} is ${behind} ${behind === 1 ? 'commit' : 'commits'} behind ${remote}/${branch}; ask the agent to pull before changing it`;
         }
       }
     } else if (project.remote && remoteHeads) {
@@ -1513,10 +1513,9 @@ export class WorkspaceService {
 
   /** The agent asked for, if the profile has it; else the profile's default (spec §22.1). */
   private agentFor(profile: Profile, asked?: AgentKind): AgentKind {
-    const kind = asked ?? profile.agents.default;
-    if (kind === 'claude' || profile.agents[kind]) return kind;
-    if (asked) throw new Error(`Add ${AGENTS[kind].label} to ${profile.name} first`);
-    return 'claude';
+    if (!asked) return defaultAgent(profile);
+    if (agentsOf(profile).includes(asked)) return asked;
+    throw new Error(`Add ${AGENTS[asked].label} to ${profile.name} first`);
   }
 
   /** The prompt a switch would start the other agent with, to edit before it is sent. */
@@ -1548,8 +1547,8 @@ export class WorkspaceService {
     this.switching.add(workspaceId);
     try {
       // Checked before anything is ended: the workspace keeps an agent that works.
-      const check = await this.terminals.checkAgent(profile.id, agent);
-      if (check && check.state !== 'ready') throw new Error(check.reason);
+      const refusal = await this.terminals.claudeGate?.refusal(profile.id, agent, true);
+      if (refusal) throw new Error(refusal);
       if (mode === 'summary') await this.askForSummary(workspace);
       const { worktreePath } = workspace;
       const out = async (args: string[]) => (await git.tryRun(worktreePath, args)) ?? '';

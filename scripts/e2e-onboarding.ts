@@ -116,7 +116,7 @@ async function main() {
     fs.mkdirSync(bin);
     const pathDirs = (process.env.PATH ?? '')
       .split(path.delimiter)
-      .filter((dir) => dir && !fs.existsSync(path.join(dir, 'claude')));
+      .filter((dir) => dir && !['claude', 'agy'].some((c) => fs.existsSync(path.join(dir, c))));
     const PATH = [bin, ...pathDirs].join(path.delimiter);
     // The login shell's startup files set PATH last, so system files (such as
     // macOS's path_helper) can't add back a folder with the real claude.
@@ -345,7 +345,7 @@ async function main() {
     await submitDialog(page);
     await page.waitFor(`!${dialogOpen}`, 'the wizard to close');
     await page.waitFor(
-      `document.querySelector('[data-setup-warning]')?.textContent.includes('not signed in')`,
+      `document.querySelector('[data-setup-warning]')?.textContent.includes('Claude not signed in')`,
       'the warning of Third',
     );
 
@@ -405,18 +405,25 @@ async function main() {
       'Third still has 1 project',
     ]);
     assert.equal(
-      await page.eval<boolean>(`document.querySelector('#edit-profile-folder').readOnly`),
-      true,
-    );
-    assert.equal(
-      await page.eval<string>(`document.querySelector('#edit-profile-folder').value`),
-      '~/.claude-third',
-    );
-    assert.equal(
       await page.eval<boolean>(
         `[...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent === 'Remove profile…').disabled`,
       ),
       true,
+    );
+    // Agents: Claude Code with its folder, the only agent, so it can't be turned off.
+    await page.eval(`document.querySelector('[data-edit-tab="agents"]').click()`);
+    await page.waitFor(`!!document.querySelector('#edit-profile-folder')`, 'the Agents tab');
+    assert.equal(
+      await page.eval<string>(`document.querySelector('#edit-profile-folder').textContent`),
+      '~/.claude-third',
+    );
+    assert.equal(
+      await page.eval<boolean>(`document.querySelector('[data-add-agent="claude"]').disabled`),
+      true,
+    );
+    await page.waitFor(
+      `!!document.querySelector('dialog[open] [data-terminal-shortcut]')`,
+      'the terminal shortcut',
     );
     // Its own folder: the terminal shortcut, as at the end of the wizard.
     assert.match(
@@ -425,6 +432,7 @@ async function main() {
       ),
       /alias claude-third='CLAUDE_CONFIG_DIR=~\/\.claude-third claude'[\s\S]*Add to ~\/\./,
     );
+    await page.eval(`document.querySelector('[data-edit-tab="general"]').click()`);
     await typeInField(page, '#edit-profile-name', 'Side', false);
     await typeInField(page, '#edit-profile-pr-create', ' gh pr create --fill ', false);
     await clickLabel(page, 'Olive');
@@ -555,6 +563,23 @@ async function main() {
     );
     assert.deepEqual(profiles(), []);
     await screenshot(page, screenshotDir, 'o7-welcome-again.png');
+
+    // 8b. The default login is signed in and no profile uses it: the wizard
+    // only names it, and opens the choice when asked (spec §6.11).
+    await clickLabel(page, 'New profile');
+    await page.waitFor(`!!document.querySelector('#profile-name')`, 'the wizard');
+    await typeInField(page, '#profile-name', 'Again', false);
+    await submitDialog(page);
+    const summary = `document.querySelector('dialog[open] [data-account-summary]')`;
+    await page.waitFor(`${summary}?.innerText.includes('test@example.com')`, 'the default login');
+    assert.equal(await page.eval(`!!document.querySelector('dialog[open] [name=account]')`), false);
+    await screenshot(page, screenshotDir, 'o7b-default-login.png');
+    await clickButtonText(page, 'Use another account', `document.querySelector('dialog[open]')`);
+    await page.waitFor(`${dialogText}.includes('Sign in to a new account')`, 'the choice');
+    assert.equal(await page.eval(`!!${summary}`), false);
+    await pressKey(page, 'Escape');
+    await page.waitFor(`!${dialogOpen}`, 'the wizard to close');
+    assert.deepEqual(profiles(), [], 'nothing created');
 
     // 9. Started without Chromium's sandbox (as electron-builder's AppImage
     // launcher does when user namespaces are refused): the window says so, and

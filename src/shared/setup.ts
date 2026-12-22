@@ -1,3 +1,4 @@
+import { AGENTS, type AgentKind, agentsOf } from './agents';
 import type { Profile } from './schemas';
 import { shellQuote } from './shell';
 
@@ -25,10 +26,12 @@ export interface ClaudeAccount {
   org: string | null;
 }
 
+/** The setup check of one of a profile's agents (spec §6.11, §22.2). */
 export interface SetupCheck {
   profileId: string;
-  /** The profile's account folder, as written in config.json. */
-  folder: string;
+  agent: AgentKind;
+  /** Claude Code's account folder, as written in config.json; null for other agents. */
+  folder: string | null;
   /** Whether a check is running now; the rows show how far it got. */
   running: boolean;
   /** When the last complete check finished (ms since epoch); null before the first. */
@@ -49,20 +52,48 @@ export function setupPassed(check: SetupCheck | null | undefined): boolean {
   return check?.passed ?? false;
 }
 
-/** The status bar's short warning for a check that hasn't passed (spec §6.5), or null. */
+/** The checks of a profile's agents; null or missing before the first result. */
+export type ProfileSetup = Partial<Record<AgentKind, SetupCheck | null>>;
+
+/** The profile's agents whose check passed: the ones that can start (spec §22.2). */
+export function readyAgents(
+  profile: Pick<Profile, 'agents'>,
+  setup: ProfileSetup | null | undefined,
+): AgentKind[] {
+  return agentsOf(profile).filter((agent) => setupPassed(setup?.[agent]));
+}
+
+/** Short words for a check that hasn't passed (spec §6.5), or null. */
 export function setupWarning(check: SetupCheck | null | undefined): string | null {
   if (!check || check.running || setupPassed(check)) return null;
+  const { command, short } = AGENTS[check.agent];
   if (check.installed.state === 'action' || check.installed.state === 'failed') {
-    return 'claude not found';
+    return `${command} not found`;
   }
   if (check.signedIn.state === 'action' || check.signedIn.state === 'failed') {
-    return 'not signed in';
+    return `${short} not signed in`;
   }
   if (check.ready.state === 'failed') return 'wrong config folder';
   return null;
 }
 
-/** An official way to install Claude Code (spec §6.11); the command is shown and run verbatim. */
+/**
+ * The status bar's warning: of the shown workspace's agent, else of a profile
+ * where no agent is ready. Another agent that isn't ready doesn't nag.
+ */
+export function profileWarning(
+  profile: Pick<Profile, 'agents'>,
+  setup: ProfileSetup | null | undefined,
+  agent?: AgentKind,
+): string | null {
+  if (agent) return setupWarning(setup?.[agent]);
+  if (readyAgents(profile, setup).length > 0) return null;
+  const checks = agentsOf(profile).map((a) => setup?.[a]);
+  if (checks.some((c) => !c || c.running)) return null;
+  return checks.map(setupWarning).find(Boolean) ?? null;
+}
+
+/** An official way to install an agent (spec §6.11); the command is shown and run verbatim. */
 export interface InstallMethod {
   id: 'native' | 'brew';
   label: string;
@@ -72,26 +103,46 @@ export interface InstallMethod {
 }
 
 /** macOS and Linux. Windows methods arrive with M7. */
-export const INSTALL_METHODS: readonly InstallMethod[] = [
-  {
-    id: 'native',
-    label: 'Native installer',
-    command: 'curl -fsSL https://claude.ai/install.sh | bash',
-    note: 'Updates itself in the background',
-    recommended: true,
-  },
-  {
-    id: 'brew',
-    label: 'Homebrew',
-    command: 'brew install --cask claude-code',
-    note: "Doesn't update itself: run brew upgrade",
-    recommended: false,
-  },
-];
+export const INSTALL_METHODS: Record<AgentKind, readonly InstallMethod[]> = {
+  claude: [
+    {
+      id: 'native',
+      label: 'Native installer',
+      command: 'curl -fsSL https://claude.ai/install.sh | bash',
+      note: 'Updates itself in the background',
+      recommended: true,
+    },
+    {
+      id: 'brew',
+      label: 'Homebrew',
+      command: 'brew install --cask claude-code',
+      note: "Doesn't update itself: run brew upgrade",
+      recommended: false,
+    },
+  ],
+  antigravity: [
+    {
+      id: 'native',
+      label: 'Native installer',
+      command: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+      note: 'Installs to ~/.local/bin',
+      recommended: true,
+    },
+  ],
+};
 
-/** Claude Code's own sign-in with the profile's Claude command, run with its environment. */
-export function signInCommand(claudeCommand: string): string {
-  return `${shellQuote(claudeCommand)} auth login`;
+/** The agent's command in a profile: `claude`, `agy`, or what config.json says. */
+export function agentCommand(
+  profile: Pick<Profile, 'claude' | 'agents'>,
+  agent: AgentKind,
+): string {
+  if (agent === 'claude') return profile.claude.command;
+  return profile.agents[agent]?.command ?? AGENTS[agent].command;
+}
+
+/** The agent's own sign-in with the profile's command, run with its environment. */
+export function signInCommand(agent: AgentKind, command: string): string {
+  return `${shellQuote(command)} ${agent === 'claude' ? 'auth login' : 'login'}`;
 }
 
 /** The install or sign-in command of a profile's setup check, and its terminal session. */

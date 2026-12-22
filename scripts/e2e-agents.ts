@@ -18,6 +18,7 @@ import { SEED_CONFIG } from '../src/main/test-support/seed-config';
 import { HANDOFF_FILE, HISTORY_FILE, SUMMARY_FILE } from '../src/shared/handoff';
 import {
   chooseFromNextContextMenu,
+  clickButtonText,
   clickLabel,
   launchApp,
   openContextMenu,
@@ -92,7 +93,13 @@ if (last.includes(' ')) run(last);
 const FAKE_AGY = `#!/usr/bin/env node
 ${COMMON}
 if (argv[0] === '--version') { console.log('1.6.2'); process.exit(0); }
-if (argv[0] === 'login') { console.log('Signed in as test@example.com (Google OAuth).'); process.exit(0); }
+if (argv[0] === 'login') {
+  const login = path.join(dir, 'agy-login');
+  if (argv[1] !== '--status') fs.writeFileSync(login, '');
+  if (!fs.existsSync(login)) { console.error("Error: not signed in; run 'agy login' to sign in"); process.exit(1); }
+  console.log('Signed in as test@example.com (Google OAuth).');
+  process.exit(0);
+}
 started('agy');
 const settings = JSON.parse(arg('--settings'));
 let id = arg('--conversation') || '';
@@ -145,6 +152,7 @@ async function main() {
     fs.writeFileSync(fakeClaude, FAKE_CLAUDE, { mode: 0o755 });
     fs.writeFileSync(path.join(bin, 'agy'), FAKE_AGY, { mode: 0o755 });
     fs.mkdirSync(path.join(fx.root, '.local', 'bin'), { recursive: true });
+    fs.mkdirSync(path.join(fx.root, '.claude'));
     fs.writeFileSync(path.join(fx.root, '.claude.json'), '{}');
     // A plain folder of skills, as a source.
     const skills = path.join(fx.root, 'team-skills');
@@ -215,25 +223,61 @@ async function main() {
         state,
       );
 
-    // 1. Edit profile: Antigravity is off; turned on, its check passes.
+    // 1. Edit profile › Agents: Antigravity is off; turned on, it isn't signed in yet.
+    const agyBox = `document.querySelector('[data-add-agent="antigravity"]')`;
+    const cardText = `(document.querySelector('[data-agent-card="antigravity"]')?.textContent ?? '')`;
+    const openAgents = async (profile: string) => {
+      await chooseFromNextContextMenu(mainProcess, 'Edit profile…');
+      await openContextMenu(page, `[aria-label="Select ${profile}"]`);
+      await page.waitFor(`!!document.querySelector('[data-edit-tab="agents"]')`, 'Edit profile');
+      await page.eval(`document.querySelector('[data-edit-tab="agents"]').click()`);
+      await page.waitFor(`!!${agyBox}`, 'Agents');
+    };
     await page.waitFor(
       `!!document.querySelector('[aria-label="New workspace in api"]')`,
       'the app',
     );
-    await chooseFromNextContextMenu(mainProcess, 'Edit profile…');
-    await openContextMenu(page, '[aria-label="Select Work"]');
-    await page.waitFor(`!!document.querySelector('[data-add-agent="antigravity"]')`, 'Agents');
-    assert.equal(await page.eval(`document.querySelector('[data-add-agent]').checked`), false);
-    await page.eval(`document.querySelector('[data-add-agent]').click()`);
-    await page.waitFor(
-      `(document.querySelector('[data-agent-state]')?.textContent ?? '').includes('Signed in as test@example.com')`,
-      'the check of agy',
-    );
+    await openAgents('Work');
+    assert.equal(await page.eval(`${agyBox}.checked`), false);
+    await page.eval(`${agyBox}.click()`);
+    await page.waitFor(`${cardText}.includes('Antigravity not signed in')`, 'the check of agy');
     await screenshot(page, screenshotDir, 'agents-1-profile.png');
     assert.deepEqual(JSON.parse(fs.readFileSync(configFile, 'utf8')).profiles[0].agents, {
       default: 'claude',
       antigravity: {},
     });
+    await pressKey(page, 'Escape');
+    await page.waitFor(`!document.querySelector('dialog[open]')`, 'Edit profile closed');
+
+    // 1b. New workspace offers only agents that are signed in; Set up signs in to the other.
+    assert.equal(
+      await page.eval(`!!document.querySelector('[data-setup-warning]')`),
+      false,
+      'one ready agent is enough',
+    );
+    await clickLabel(page, 'New workspace in api');
+    await page.waitFor(
+      `!!document.querySelector('[data-agent-not-ready="antigravity"]')`,
+      'Antigravity not ready',
+    );
+    assert.equal(await page.eval(`!!document.querySelector('[name="ws-agent"]')`), false);
+    await screenshot(page, screenshotDir, 'agents-1b-not-ready.png');
+    await clickButtonText(
+      page,
+      'Set up',
+      `document.querySelector('[data-agent-not-ready="antigravity"]')`,
+    );
+    const block = `document.querySelector('[data-agent-setup="antigravity"]')`;
+    await page.waitFor(`(${block}?.innerText ?? '').includes('agy login')`, 'its setup');
+    await screenshot(page, screenshotDir, 'agents-1c-setup.png');
+    await clickButtonText(page, 'Sign in', block);
+    await page.waitFor(`${block}?.dataset.passed === 'true'`, 'Antigravity signed in');
+    assert.equal(
+      await page.eval(`document.querySelector('[data-agent-setup="claude"]').dataset.passed`),
+      'true',
+    );
+    await openAgents('Work');
+    await page.waitFor(`${cardText}.includes('Signed in as test@example.com')`, 'signed in');
     await page.eval(`document.querySelector('[data-edit-tab="skills"]').click()`);
     await page.waitFor(
       `(document.querySelector('[data-claude-only]')?.textContent ?? '').includes('AskUserQuestion')`,
@@ -244,10 +288,16 @@ async function main() {
 
     // 2. A workspace with Antigravity: its settings, note and skills are for the session only.
     await clickLabel(page, 'New workspace in api');
-    await page.waitFor(`!!document.querySelector('dialog[open] #ws-agent')`, 'the Agent field');
-    await page.eval(
-      `(() => { const s = document.querySelector('#ws-agent'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, 'antigravity'); s.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    await page.waitFor(
+      `document.querySelectorAll('dialog[open] [name="ws-agent"]').length === 2`,
+      'the Agent field',
     );
+    assert.equal(
+      await page.eval(`document.querySelector('[name="ws-agent"]:checked').value`),
+      'claude',
+    );
+    await page.eval(`document.querySelector('[name="ws-agent"][value="antigravity"]').click()`);
+    await screenshot(page, screenshotDir, 'agents-1d-new-workspace.png');
     await typeInField(page, '#ws-task', 'AB-1 Agents', false);
     await sleep(600);
     await submitDialog(page);
@@ -340,15 +390,46 @@ async function main() {
     assert.equal(fs.readFileSync(path.join(first.cwd, SUMMARY_FILE), 'utf8'), 'The summary\n');
     await until(() => starts('agy').length === 3, 'Antigravity started a third time');
     assert.match(starts('agy')[2]?.argv.at(-1) ?? '', /handoff-summary\.md/);
-    await chooseFromNextContextMenu(mainProcess, 'Edit profile…');
-    await openContextMenu(page, '[aria-label="Select Work"]');
-    await page.waitFor(`!!document.querySelector('[data-add-agent]')`, 'Agents');
-    await page.eval(`document.querySelector('[data-add-agent]').click()`);
+    await openAgents('Work');
+    await page.eval(`${agyBox}.click()`);
     await page.waitFor(
       `(document.querySelector('[data-profile-agents]')?.textContent ?? '').includes('1 workspace uses Antigravity')`,
       'the refusal',
     );
-    assert.equal(await page.eval(`document.querySelector('[data-add-agent]').checked`), true);
+    assert.equal(await page.eval(`${agyBox}.checked`), true);
+    await pressKey(page, 'Escape');
+    await page.waitFor(`!document.querySelector('dialog[open]')`, 'Edit profile closed');
+
+    // 8. A new profile: the agents signed in to are ticked; one without Claude Code works.
+    await clickLabel(page, 'New profile');
+    await page.waitFor(`!!document.querySelector('#profile-name')`, 'New profile');
+    await typeInField(page, '#profile-name', 'Solo', false);
+    await submitDialog(page);
+    await page.waitFor(
+      `[...document.querySelectorAll('[data-add-agent]')].filter((b) => b.checked).length === 2`,
+      'both agents ticked',
+    );
+    await screenshot(page, screenshotDir, 'agents-3-wizard.png');
+    await page.eval(`document.querySelector('[data-add-agent="claude"]').click()`);
+    await submitDialog(page);
+    await page.waitFor(`${block}?.dataset.passed === 'true'`, 'the setup check of Solo');
+    assert.equal(
+      await page.eval(`document.querySelectorAll('[data-agent-setup]').length`),
+      1,
+      'only its own agent is checked',
+    );
+    await submitDialog(page);
+    await page.waitFor(
+      `(document.querySelector('dialog[open]')?.innerText ?? '').includes('Open Solo')`,
+      'the done step',
+    );
+    await submitDialog(page);
+    await page.waitFor(`!document.querySelector('dialog[open]')`, 'the wizard closed');
+    assert.deepEqual(JSON.parse(fs.readFileSync(configFile, 'utf8')).profiles[1].agents, {
+      default: 'antigravity',
+      claude: false,
+      antigravity: {},
+    });
     assert.equal(page.errors.length, 0, page.errors.join('\n'));
     console.log(`e2e agents test passed (${devMode ? 'dev server' : 'production build'})`);
   } catch (error) {

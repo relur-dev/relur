@@ -82,7 +82,7 @@ export const SECTIONS: { title: string; pages: string[] }[] = [
     pages: ['status-glyphs', 'notifications', 'plan-usage', 'memory', 'suspend', 'status-line'],
   },
   {
-    title: 'Working with Claude',
+    title: 'Working with the agent',
     pages: ['add-files', 'copy-response', 'notes', 'prompt-navigator', 'resume'],
   },
   { title: 'Command line tool', pages: ['cli'] },

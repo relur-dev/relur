@@ -103,7 +103,7 @@ export function StatusBar({
         {working > 0 ? (
           <span
             data-count-working
-            title={`Claude is working in ${working} ${working === 1 ? 'workspace' : 'workspaces'}`}
+            title={`Agents are working in ${working} ${working === 1 ? 'workspace' : 'workspaces'}`}
             className="flex items-center gap-1.5 text-fg-muted"
           >
             <StatusGlyph glyph="working" title="" />

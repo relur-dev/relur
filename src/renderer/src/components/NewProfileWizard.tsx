@@ -1,43 +1,32 @@
+import { AGENT_KINDS, AGENTS, type AgentKind, agentsOf } from '@shared/agents';
 import { PROFILE_COLORS, type ProfileColor, profileColorLabel } from '@shared/profile-colors';
-import {
-  type AccountChoice,
-  type AccountFolder,
-  colorChoices,
-  newAccountFolder,
-  profileIdFor,
-} from '@shared/profiles';
+import { colorChoices, profileIdFor } from '@shared/profiles';
 import type { Profile } from '@shared/schemas';
-import { DEFAULT_ACCOUNT_FOLDER, setupPassed } from '@shared/setup';
+import { readyAgents } from '@shared/setup';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   type FormEvent,
+  Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-  useEffect,
   useRef,
   useState,
 } from 'react';
 import { useTRPC } from '../trpc';
 import { button, inputClass, Kbd, keyHint, labelClass } from '../ui/controls';
 import { PROFILE_DOT, ProfileDot } from '../ui/profile-color';
+import { AgentCard, computerState, OneAccount, signedInText } from './AgentCard';
+import { useClaudeAccount } from './ClaudeAccount';
 import { Modal, ModalBody, ModalFooter, modalForm } from './Modal';
 import { SetupCheckPanel } from './SetupCheck';
 import { TerminalShortcut } from './TerminalShortcut';
 
-type Step = 'name' | 'account' | 'check' | 'done';
+type Step = 'name' | 'agents' | 'check' | 'done';
 const STEPS: { id: Step; label: string }[] = [
   { id: 'name', label: 'Name & color' },
-  { id: 'account', label: 'Claude account' },
+  { id: 'agents', label: 'Agents' },
   { id: 'check', label: 'Setup check' },
   { id: 'done', label: 'Done' },
 ];
-
-const STATE_TEXT: Record<AccountFolder['state'], string> = {
-  'signed-in': '✓ Signed in',
-  'signed-out': 'Not signed in',
-  'not-used': 'Not used yet',
-  unknown: 'Not checked',
-};
 
 /**
  * The twelve swatches in one row, in palette order, scrolling sideways when
@@ -116,54 +105,9 @@ export function ColorPicker({
   );
 }
 
-function UsedBy({ ids, profiles }: { ids: string[]; profiles: Profile[] }) {
-  return (
-    <>
-      {profiles
-        .filter((p) => ids.includes(p.id))
-        .map((p) => (
-          <span
-            key={p.id}
-            className="inline-flex items-center gap-1 rounded-sm bg-raised px-1.5 text-xs text-fg-muted"
-          >
-            <ProfileDot color={p.color} size={6} />
-            Used by {p.name}
-          </span>
-        ))}
-    </>
-  );
-}
-
-function AccountCard({
-  checked,
-  onSelect,
-  title,
-  folder,
-  children,
-}: {
-  checked: boolean;
-  onSelect: () => void;
-  title: string;
-  folder?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div
-      className={`rounded-lg border p-3 ${checked ? 'border-fg-subtle bg-surface' : 'border-line'}`}
-    >
-      <label className="flex items-center gap-2 text-base">
-        <input type="radio" name="account" checked={checked} onChange={onSelect} />
-        <span className="font-medium">{title}</span>
-        {folder ? <span className="font-mono text-sm text-fg-muted">{folder}</span> : null}
-      </label>
-      {children ? <div className="mt-2 flex flex-col gap-2 pl-6">{children}</div> : null}
-    </div>
-  );
-}
-
 /**
- * New profile (spec §6.11): name and color, the Claude account folder, the
- * setup check, then the optional terminal shortcut.
+ * New profile (spec §6.11): name and color, its agents with their accounts,
+ * the setup check, then the optional terminal shortcut.
  */
 export function NewProfileWizard({
   profiles,
@@ -182,86 +126,42 @@ export function NewProfileWizard({
   const [color, setColor] = useState<ProfileColor>(
     () => colorChoices(profiles.map((p) => p.color)).free[0] ?? 'blue',
   );
-  const [kind, setKind] = useState<AccountChoice['kind']>('default');
-  const [existing, setExisting] = useState<string | null>(null);
-  const [picked, setPicked] = useState<AccountFolder[]>([]);
   const [created, setCreated] = useState<Profile | null>(null);
 
-  const folders = useQuery(trpc.profiles.accountFolders.queryOptions());
-  const pickFolder = useMutation(trpc.profiles.pickFolder.mutationOptions());
-  const inspectFolder = useMutation(trpc.profiles.accountFolder.mutationOptions());
+  const claude = useClaudeAccount(
+    profiles,
+    profileIdFor(
+      name.trim(),
+      profiles.map((p) => p.id),
+    ),
+    step === 'agents',
+  );
+  const antigravity = useQuery(
+    trpc.setup.onThisComputer.queryOptions({ agent: 'antigravity' }, { staleTime: 0 }),
+  );
+  // Until something is ticked: the agents already signed in to, else Claude Code.
+  const [ticked, setTicked] = useState<AgentKind[] | null>(null);
+  const signedIn = AGENT_KINDS.filter((agent) =>
+    agent === 'claude' ? claude.signedInAs !== null : antigravity.data?.state === 'ready',
+  );
+  const agents = ticked ?? (signedIn.length > 0 ? signedIn : ['claude' as const]);
+  const toggle = (agent: AgentKind, on: boolean) =>
+    setTicked(AGENT_KINDS.filter((k) => (k === agent ? on : agents.includes(k))));
   const create = useMutation(trpc.profiles.create.mutationOptions());
   const setup = useQuery({
     ...trpc.setup.get.queryOptions({ profileId: created?.id ?? '' }),
     enabled: Boolean(created),
   });
 
-  const id = profileIdFor(
-    name.trim(),
-    profiles.map((p) => p.id),
-  );
-  const listed = [
-    ...(folders.data ?? []),
-    ...picked.filter((p) => !folders.data?.some((f) => f.folder === p.folder)),
-  ];
-  const defaultFolder = listed.find((f) => f.folder === DEFAULT_ACCOUNT_FOLDER) ?? {
-    folder: DEFAULT_ACCOUNT_FOLDER,
-    state: 'not-used' as const,
-    email: null,
-    usedBy: profiles.filter((p) => !p.env.CLAUDE_CONFIG_DIR).map((p) => p.id),
-  };
-  const newFolder = newAccountFolder(id);
-  const newFolderTaken = listed.some((f) => f.folder === newFolder);
-  const chosen: AccountFolder | null =
-    kind === 'default'
-      ? defaultFolder
-      : kind === 'existing'
-        ? (listed.find((f) => f.folder === existing) ?? null)
-        : null;
-  const chosenFolder = kind === 'new' ? newFolder : (chosen?.folder ?? null);
-  const shared = chosen ? profiles.filter((p) => chosen.usedBy.includes(p.id)) : [];
-
-  const browse = async () => {
-    try {
-      const path = await pickFolder.mutateAsync();
-      if (!path) return;
-      const folder = await inspectFolder.mutateAsync({ folder: path });
-      setPicked((current) => [...current.filter((f) => f.folder !== folder.folder), folder]);
-      setKind('existing');
-      setExisting(folder.folder);
-    } catch {
-      // Shown below from the mutation errors.
-    }
-  };
-  useEffect(() => {
-    if (step !== 'account') return;
-    const listener = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.code === 'KeyB') {
-        e.preventDefault();
-        void browse();
-      }
-    };
-    window.addEventListener('keydown', listener, true);
-    return () => window.removeEventListener('keydown', listener, true);
-  });
-
-  const account: AccountChoice | null =
-    kind === 'default'
-      ? { kind: 'default' }
-      : kind === 'new'
-        ? newFolderTaken
-          ? null
-          : { kind: 'new' }
-        : existing
-          ? { kind: 'existing', folder: existing }
-          : null;
+  const ready = created ? readyAgents(created, setup.data) : [];
+  const account = agents.includes('claude') ? claude.account : ({ kind: 'default' } as const);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (step === 'name' && name.trim()) setStep('account');
-    else if (step === 'account' && account) {
+    if (step === 'name' && name.trim()) setStep('agents');
+    else if (step === 'agents' && account && agents.length > 0) {
       create.mutate(
-        { name: name.trim(), color, account },
+        { name: name.trim(), color, agents, account },
         {
           onSuccess: (profile) => {
             setCreated(profile);
@@ -269,18 +169,21 @@ export function NewProfileWizard({
           },
         },
       );
-    } else if (step === 'check' && setupPassed(setup.data)) setStep('done');
+    } else if (step === 'check' && ready.length > 0) setStep('done');
     else if (step === 'done' && created) onOpen(created);
   };
 
   const stepIndex = STEPS.findIndex((s) => s.id === step);
   const primary: Record<Step, { label: string; disabled: boolean }> = {
     name: { label: 'Next', disabled: !name.trim() },
-    account: { label: 'Create profile', disabled: !account || create.isPending },
-    check: { label: 'Continue', disabled: !setupPassed(setup.data) },
+    agents: {
+      label: 'Create profile',
+      disabled: !account || agents.length === 0 || create.isPending,
+    },
+    check: { label: 'Continue', disabled: ready.length === 0 },
     done: { label: `Open ${created?.name ?? name}`, disabled: false },
   };
-  const error = (create.error ?? pickFolder.error ?? inspectFolder.error)?.message;
+  const error = create.error?.message ?? claude.error;
 
   return (
     <Modal
@@ -346,108 +249,28 @@ export function NewProfileWizard({
               </div>
             ) : null}
 
-            {step === 'account' ? (
-              <div role="radiogroup" aria-label="Claude account" className="flex flex-col gap-2">
-                <AccountCard
-                  checked={kind === 'default'}
-                  onSelect={() => setKind('default')}
-                  title="Use my default Claude login"
-                  folder={DEFAULT_ACCOUNT_FOLDER}
-                >
-                  <p className="text-sm text-fg-muted">
-                    The folder Claude Code uses when CLAUDE_CONFIG_DIR is not set.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="text-fg-muted">{STATE_TEXT[defaultFolder.state]}</span>
-                    {defaultFolder.email ? (
-                      <span className="font-mono text-fg-muted">{defaultFolder.email}</span>
-                    ) : null}
-                    <UsedBy ids={defaultFolder.usedBy} profiles={profiles} />
-                  </div>
-                </AccountCard>
-                <AccountCard
-                  checked={kind === 'existing'}
-                  onSelect={() => setKind('existing')}
-                  title="Use an existing login"
-                >
-                  {kind === 'existing' ? (
-                    <>
-                      <p className="text-sm text-fg-muted">
-                        Pick a Claude config folder found in your home folder.
-                      </p>
-                      <ul
-                        data-account-folders
-                        className="flex flex-col overflow-hidden rounded-md border border-line"
-                      >
-                        {folders.isPending ? (
-                          <li className="px-3 py-2 text-sm text-fg-subtle">Looking for folders…</li>
-                        ) : null}
-                        {listed.map((f) => (
-                          <li key={f.folder} className="border-line not-first:border-t">
-                            <label className="flex min-h-8 items-center gap-2 px-3 py-1.5 text-sm">
-                              <input
-                                type="radio"
-                                name="existing-folder"
-                                checked={existing === f.folder}
-                                onChange={() => setExisting(f.folder)}
-                              />
-                              <span className="font-mono">{f.folder}</span>
-                              <span
-                                data-folder-state={f.state}
-                                className={
-                                  f.state === 'signed-in' ? 'text-diff-add' : 'text-fg-muted'
-                                }
-                              >
-                                {STATE_TEXT[f.state]}
-                              </span>
-                              {f.email ? (
-                                <span className="truncate font-mono text-fg-muted">{f.email}</span>
-                              ) : null}
-                              <span className="ml-auto flex gap-1">
-                                <UsedBy ids={f.usedBy} profiles={profiles} />
-                              </span>
-                            </label>
-                          </li>
-                        ))}
-                        <li className="border-t border-line">
-                          <button
-                            type="button"
-                            className="flex h-8 w-full items-center gap-2 px-3 text-left text-sm text-fg-muted hover:bg-hover hover:text-fg"
-                            onClick={() => void browse()}
-                          >
-                            Choose another folder… <Kbd>{keyHint('browse')}</Kbd>
-                          </button>
-                        </li>
-                      </ul>
-                    </>
-                  ) : null}
-                </AccountCard>
-                <AccountCard
-                  checked={kind === 'new'}
-                  onSelect={() => setKind('new')}
-                  title="Sign in to a new account"
-                  folder={newFolder}
-                >
-                  <p className="text-sm text-fg-muted">
-                    Creates a new folder for a separate login. You sign in during the setup check.
-                  </p>
-                  {kind === 'new' && newFolderTaken ? (
-                    <p className="text-sm text-st-error">
-                      {newFolder} already exists. Choose it under "Use an existing login".
-                    </p>
-                  ) : null}
-                </AccountCard>
-                {shared.length > 0 ? (
-                  <div className="rounded-md border border-st-permission/40 bg-st-permission/10 px-3 py-2 text-sm">
-                    <p className="font-medium">
-                      {chosenFolder} is used by {shared.map((p) => p.name).join(' and ')}
-                    </p>
-                    <p className="mt-0.5 text-fg-muted">
-                      Both profiles share one login, settings, history and plan usage. Signing out
-                      in one signs out both.
-                    </p>
-                  </div>
-                ) : null}
+            {step === 'agents' ? (
+              <div className="flex flex-col gap-2.5">
+                <p className="text-md text-fg-muted">
+                  The coding agents this profile can use. You can change them later in Edit profile.
+                </p>
+                {AGENT_KINDS.map((agent) => (
+                  <AgentCard
+                    key={agent}
+                    agent={agent}
+                    checked={agents.includes(agent)}
+                    onChange={(on) => toggle(agent, on)}
+                    state={
+                      agent === 'claude'
+                        ? claude.signedInAs === null
+                          ? null
+                          : signedInText(claude.signedInAs)
+                        : computerState(antigravity.data)
+                    }
+                  >
+                    {agent === 'claude' ? claude.fields : <OneAccount />}
+                  </AgentCard>
+                ))}
               </div>
             ) : null}
 
@@ -463,16 +286,28 @@ export function NewProfileWizard({
                     <ProfileDot color={created.color} />
                     {created.name}
                   </dd>
-                  <dt className="text-fg-muted">Account</dt>
-                  <dd>
-                    {setup.data?.signedIn.state === 'passed'
-                      ? (setup.data.signedIn.value.email ?? 'Signed in')
-                      : 'Not signed in yet'}
-                  </dd>
-                  <dt className="text-fg-muted">Folder</dt>
-                  <dd className="font-mono">{setup.data?.folder ?? chosenFolder}</dd>
+                  {agentsOf(created).map((agent) => {
+                    const check = setup.data?.[agent];
+                    return (
+                      <Fragment key={agent}>
+                        <dt className="text-fg-muted">{AGENTS[agent].label}</dt>
+                        <dd>
+                          {check?.signedIn.state === 'passed'
+                            ? (check.signedIn.value.email ?? 'Signed in')
+                            : 'Not signed in yet'}
+                          {check?.folder ? (
+                            <span className="ml-2 font-mono text-sm text-fg-muted">
+                              {check.folder}
+                            </span>
+                          ) : null}
+                        </dd>
+                      </Fragment>
+                    );
+                  })}
                 </dl>
-                {created ? <TerminalShortcut profileId={created.id} /> : null}
+                {agentsOf(created).includes('claude') ? (
+                  <TerminalShortcut profileId={created.id} />
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -480,7 +315,7 @@ export function NewProfileWizard({
           {error ? <p className="mt-3 text-md text-st-error">{error}</p> : null}
         </ModalBody>
         <ModalFooter>
-          {step === 'account' ? (
+          {step === 'agents' ? (
             <button
               type="button"
               className={`${button('ghost')} mr-auto`}

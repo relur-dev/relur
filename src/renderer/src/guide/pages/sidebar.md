@@ -11,7 +11,7 @@ Right-click a project for **Remove from <profile>…**. Right-click a workspace 
 - **Copy path**: the worktree's full path;
 - **Copy branch name**;
 - **Flag…**, or **Edit Flag Note…** and **Unflag** once flagged: see [Flag a workspace](home#flag-a-workspace). A flagged row shows a small flag before its title, with the note in its tooltip;
-- **Keep Claude Running**: its Claude is never [suspended](suspend) when idle; a checkmark shows it's on;
+- **Keep Claude Running**: its agent is never [suspended](suspend) when idle; a checkmark shows it's on;
 - **Delete workspace…**: see [Deleting a workspace](delete-workspace).
 
 ## With the keyboard
@@ -32,9 +32,9 @@ Tab from a project row reaches its status glyph, when it shows one, then its **+
 
 Each workspace shows its [status glyph](status-glyphs), its title (or name), a **+n** when it spans other repositories, and on the right:
 
-- while Claude works, how long it has been working, or **2 in background** while it waits for its background agents;
+- while the agent works, how long it has been working, or **2 in background** while it waits for its background agents;
 - when it's done with commands still running, **1 running**, or **Done · 1 running** until you've opened it (see [Work in the background](status-glyphs#work-in-the-background));
-- when Claude is [suspended](suspend) to save memory, **Suspended**, next to the state's glyph;
+- when the agent is [suspended](suspend) to save memory, **Suspended**, next to the state's glyph;
 - otherwise, when it has a glyph, a short state in its color: **Permission**, **Input**, **Approve**, **Done**, **Exited**, **Error** or **Unfinished**; at a workflow gate, the gate's label instead of **Approve**;
 - with no glyph and a [workflow](workflows), the task's current status.
 

@@ -1,7 +1,6 @@
 import { BRAND } from '@shared/brand';
 import type { ProfileColor } from '@shared/profile-colors';
 import type { Profile } from '@shared/schemas';
-import { accountFolder, setupPassed, setupWarning } from '@shared/setup';
 import { SOUND_EVENTS } from '@shared/status';
 import {
   SUSPEND_CHOICES,
@@ -23,20 +22,20 @@ import { ColorPicker } from './NewProfileWizard';
 import { ProfileAgents } from './ProfileAgents';
 import { SkillSourcesEditor } from './SkillSources';
 import { ProfileLookupEditor } from './TaskLookupEditor';
-import { TerminalShortcut } from './TerminalShortcut';
 import { ProfileWorkflowEditor } from './WorkflowViews';
 
-type EditTab = 'general' | 'skills' | 'workflow' | 'lookup';
+type EditTab = 'general' | 'agents' | 'skills' | 'workflow' | 'lookup';
 const TABS: { id: EditTab; label: string }[] = [
   { id: 'general', label: 'General' },
+  { id: 'agents', label: 'Agents' },
   { id: 'skills', label: 'Skills' },
   { id: 'workflow', label: 'Workflow' },
   { id: 'lookup', label: 'Task lookup' },
 ];
 
 /**
- * Edit profile (spec §6.11): General has name and color, the read-only
- * account folder and Remove (only while the profile has no projects); Skills
+ * Edit profile (spec §6.11): General has name and color and Remove (only while
+ * the profile has no projects); Agents its agents and accounts (§22.1); Skills
  * has the profile's skill sources (§13.2), Workflow its workflow (§13.4) and
  * Task lookup how New workspace finds a task's title (§13.7).
  */
@@ -77,17 +76,9 @@ export function EditProfileDialog({
   const [prStatus, setPrStatus] = useState(profile.pr?.statusCommand ?? '');
   const [prMerge, setPrMerge] = useState(profile.pr?.mergeCommand ?? '');
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const setup = useQuery(trpc.setup.get.queryOptions({ profileId: profile.id }));
   const refusal = useQuery(trpc.profiles.removalRefusal.queryOptions({ profileId: profile.id }));
   const update = useMutation(trpc.profiles.update.mutationOptions({ onSuccess: onClose }));
   const remove = useMutation(trpc.profiles.remove.mutationOptions({ onSuccess: onClose }));
-  const folder = accountFolder(profile);
-
-  const state = setupPassed(setup.data)
-    ? setup.data?.signedIn.state === 'passed'
-      ? `✓ Signed in${setup.data.signedIn.value.email ? ` as ${setup.data.signedIn.value.email}` : ''}`
-      : '✓ Ready'
-    : (setupWarning(setup.data) ?? 'Checking…');
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -157,6 +148,22 @@ export function EditProfileDialog({
         />
       ) : tab === 'lookup' ? (
         <ProfileLookupEditor profile={profile} onSaved={onClose} />
+      ) : tab === 'agents' ? (
+        <>
+          <ModalBody>
+            <ProfileAgents
+              profile={profile}
+              profiles={profiles}
+              onGuide={onClose}
+              onCheckSetup={onCheckSetup}
+            />
+          </ModalBody>
+          <ModalFooter>
+            <button type="button" className={button('secondary')} onClick={onClose}>
+              Close
+            </button>
+          </ModalFooter>
+        </>
       ) : tab === 'skills' ? (
         <>
           <ModalBody>
@@ -196,34 +203,6 @@ export function EditProfileDialog({
                 others={profiles.filter((p) => p.id !== profile.id)}
               />
             </div>
-            <div>
-              <label className={labelClass} htmlFor="edit-profile-folder">
-                Claude account folder <span className="text-fg-subtle">· read-only</span>
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="edit-profile-folder"
-                  className={`${inputClass} font-mono`}
-                  value={folder}
-                  readOnly
-                  disabled
-                />
-                <button type="button" className={button('secondary', 'lg')} onClick={onCheckSetup}>
-                  Check setup
-                </button>
-              </div>
-              <p data-account-state className="mt-1.5 text-sm text-fg-muted">
-                {state}
-              </p>
-              <p className="mt-0.5 text-sm text-fg-subtle">
-                To use a different Claude account, create a new profile.
-              </p>
-            </div>
-
-            <ProfileAgents profile={profile} onGuide={onClose} />
-
-            <TerminalShortcut profileId={profile.id} />
-
             <div>
               <span className={labelClass}>
                 Commit identity <span className="text-fg-subtle">· optional</span>
@@ -294,7 +273,7 @@ export function EditProfileDialog({
                 onChange={(e) => setPrMerge(e.target.value)}
               />
               <p data-pr-hint className="mt-1 text-sm text-fg-subtle">
-                Leave them empty: Claude opens pull requests and git tells when they're merged. A
+                Leave them empty: the agent opens pull requests and git tells when they're merged. A
                 project's own commands override these; Use GitHub CLI in the project view sets them.
               </p>
             </fieldset>
@@ -362,8 +341,8 @@ export function EditProfileDialog({
                 onChange={(e) => setContinuePrompt(e.target.value)}
               />
               <p className="mt-1 text-sm text-fg-subtle">
-                Sent to each workspace where Claude was working when {BRAND.displayName} stopped, a
-                few seconds apart and never while plan usage is at its limit. Work you interrupted
+                Sent to each workspace where the agent was working when {BRAND.displayName} stopped,
+                a few seconds apart and never while plan usage is at its limit. Work you interrupted
                 with Esc, and permission requests, are never continued by themselves. Off: you're
                 asked when {BRAND.displayName} starts.
               </p>
@@ -393,8 +372,8 @@ export function EditProfileDialog({
                 <GuideLink to="suspend" label="Suspending idle sessions" before={onClose} />
               </div>
               <p className="mt-1 text-sm text-fg-subtle">
-                Stops Claude, and everything it started, in workspaces you aren't looking at once it
-                has been idle that long, to save memory. Opening the workspace resumes the
+                Stops the agent, and everything it started, in workspaces you aren't looking at once
+                it has been idle that long, to save memory. Opening the workspace resumes the
                 conversation.
               </p>
             </div>
@@ -420,17 +399,17 @@ export function EditProfileDialog({
                   checked={askBeforeLink}
                   onChange={(e) => setAskBeforeLink(e.target.checked)}
                 />
-                Ask before Claude links a repository
+                Ask before an agent links a repository
                 <GuideLink
-                  to="tasks-across-repositories#when-claude-links-one-itself"
+                  to="tasks-across-repositories#when-the-agent-links-one-itself"
                   label="Tasks across repositories"
                   before={onClose}
                 />
               </label>
               <p className="mt-1 text-sm text-fg-subtle">
-                Claude asks you before it runs{' '}
+                The agent asks you before it runs{' '}
                 <span className="font-mono">{BRAND.cliCommand} link</span>, even in auto mode.
-                Applies the next time Claude starts in a workspace.
+                Applies the next time the agent starts in a workspace.
               </p>
             </div>
             <div>
@@ -463,9 +442,8 @@ export function EditProfileDialog({
               {confirmRemove ? (
                 <div className="rounded-md border border-line bg-surface p-3">
                   <p className="text-md">
-                    Remove {profile.name} from {BRAND.displayName}? Nothing on disk is deleted:{' '}
-                    <span className="font-mono">{folder}</span> and its Claude login stay where they
-                    are.
+                    Remove {profile.name} from {BRAND.displayName}? Nothing on disk is deleted: its
+                    agents' logins and folders stay where they are.
                   </p>
                   <div className="mt-3 flex justify-end gap-2">
                     <button

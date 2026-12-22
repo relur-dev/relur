@@ -1,3 +1,4 @@
+import { AGENTS } from '@shared/agents';
 import type { Config, Profile, Project } from '@shared/schemas';
 import {
   backgroundNote,
@@ -130,7 +131,11 @@ export function Sidebar({
         { id: 'copyPath', label: 'Copy path' },
         { id: 'copyBranch', label: 'Copy branch name' },
         ...flagMenuItems(workspace),
-        { id: 'keepRunning', label: 'Keep Claude Running', checked: workspace.keepRunning },
+        {
+          id: 'keepRunning',
+          label: `Keep ${AGENTS[workspace.agent].short} Running`,
+          checked: workspace.keepRunning,
+        },
         { id: 'delete', label: 'Delete workspace…' },
       ],
     });

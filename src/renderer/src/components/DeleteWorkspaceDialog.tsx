@@ -13,6 +13,7 @@ import { useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { GuideLink } from '../guide/link';
 import { trpcClient, useTRPC } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { button, Kbd } from '../ui/controls';
 import { Modal, ModalBody, ModalFooter, modalForm } from './Modal';
 
@@ -20,13 +21,14 @@ export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' :
 
 /** Unsent notes go with the workspace (spec §6.15, §14.2): said, never blocking. */
 function NotesWarning({ w }: { w: Pick<Workspace, 'notes'> }) {
+  const agentName = useAgentName();
   const unsent = w.notes?.unsent ?? 0;
   if (unsent === 0) return null;
   return (
     <div data-delete-notes={unsent}>
       <Warning title={`${plural(unsent, 'unsent note')} will be deleted`}>
-        Claude never saw {unsent === 1 ? 'it' : 'them'}; copy what you want to keep from the Notes
-        panel first
+        {agentName} never saw {unsent === 1 ? 'it' : 'them'}; copy what you want to keep from the
+        Notes panel first
       </Warning>
     </div>
   );
@@ -116,9 +118,10 @@ export function CheckedOutWarning({
 
 /** The "primary" tag of a linked workspace's main repository (components.md). */
 export function PrimaryTag() {
+  const agentName = useAgentName();
   return (
     <span
-      title="Claude starts here"
+      title={`${agentName} starts here`}
       className="rounded-xs border border-line-strong bg-raised px-1 text-2xs text-fg-muted"
     >
       primary
@@ -319,6 +322,7 @@ export function UnlinkDialog({
   onClose: () => void;
   onDone: (result: { teardown: { ok: boolean; message: string; output: string } | null }) => void;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const check = useQuery(
     trpc.workspaces.unlinkCheck.queryOptions(
@@ -333,7 +337,7 @@ export function UnlinkDialog({
   return (
     <Modal
       title={`Unlink ${project.name} from ${workspace.task.id ?? workspace.name}?`}
-      description={`Deletes its worktree and closes its Setup and Shell tabs. Claude restarts in ${mainName} without it; the conversation continues.`}
+      description={`Deletes its worktree and closes its Setup and Shell tabs. ${agentName} restarts in ${mainName} without it; the conversation continues.`}
       onClose={onClose}
     >
       <form

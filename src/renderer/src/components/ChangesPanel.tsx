@@ -21,6 +21,7 @@ import {
   useState,
 } from 'react';
 import { type AppRouterOutputs, trpcClient, useTRPC } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { button, iconButton, inputClass, isMac, keyHint } from '../ui/controls';
 import { CaretIcon, CloseIcon } from '../ui/icons';
 import { takeRequest } from '../ui/open-requests';
@@ -307,6 +308,7 @@ function MergeLine({
   input: { workspaceId: string; projectId?: string };
   pushError: string | null;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const [sent, setSent] = useState<string | null>(null);
   const merge = useMutation(trpc.changes.askClaudeToMerge.mutationOptions());
@@ -316,7 +318,10 @@ function MergeLine({
   const ask = (from: 'base' | 'upstream', what: string) =>
     merge.mutate(
       { ...input, from },
-      { onSuccess: () => setSent(`Sent to Claude: it merges ${what} and resolves any conflicts.`) },
+      {
+        onSuccess: () =>
+          setSent(`Sent to ${agentName}: it merges ${what} and resolves any conflicts.`),
+      },
     );
   const base = baseName(state.baseRef, state.remote);
   return (
@@ -338,7 +343,7 @@ function MergeLine({
             disabled={merge.isPending}
             onClick={() => ask('base', base)}
           >
-            Ask Claude to merge {base}
+            Ask {agentName} to merge {base}
           </button>
         </div>
       ) : null}
@@ -350,7 +355,7 @@ function MergeLine({
           disabled={merge.isPending}
           onClick={() => ask('upstream', state.upstream ?? '')}
         >
-          Ask Claude to merge {state.upstream}
+          Ask {agentName} to merge {state.upstream}
         </button>
       ) : null}
       {sent ? <p className="text-fg-muted">{sent}</p> : null}
@@ -368,6 +373,7 @@ function MergeLine({
  * Projects without a remote only commit.
  */
 function FinishControls({ workspace }: { workspace: Workspace }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const state = useQuery(
@@ -393,14 +399,14 @@ function FinishControls({ workspace }: { workspace: Workspace }) {
   );
   const ask = useMutation(
     trpc.changes.askClaudeToCommit.mutationOptions({
-      onSuccess: done('Sent to Claude: it writes the message and commits.'),
+      onSuccess: done(`Sent to ${agentName}: it writes the message and commits.`),
     }),
   );
   const push = useMutation(trpc.changes.push.mutationOptions({ onSuccess: done(null) }));
   const createPr = useMutation(
     trpc.changes.createPr.mutationOptions({
       onSuccess: (result) => {
-        if (result.via === 'claude') setNote('Sent to Claude: it opens the pull request.');
+        if (result.via === 'claude') setNote(`Sent to ${agentName}: it opens the pull request.`);
         else if (result.result.ok)
           setNote(commandOutput(result.result.output) || 'Create PR finished.');
         else setNote(null);
@@ -455,7 +461,7 @@ function FinishControls({ workspace }: { workspace: Workspace }) {
               disabled={busy}
               onClick={() => ask.mutate({ workspaceId: workspace.id })}
             >
-              Ask Claude to write it
+              Ask {agentName} to write it
             </button>
           </div>
         </>
@@ -480,7 +486,7 @@ function FinishControls({ workspace }: { workspace: Workspace }) {
           title={
             s.createsWithCommand
               ? 'Runs the PR create command in the worktree'
-              : 'Sends the create prompt to the Claude tab'
+              : `Sends the create prompt to the ${agentName} tab`
           }
           onClick={() => createPr.mutate({ workspaceId: workspace.id })}
         >
@@ -488,7 +494,7 @@ function FinishControls({ workspace }: { workspace: Workspace }) {
             ? 'Creating…'
             : s.createsWithCommand
               ? 'Create PR'
-              : 'Create PR with Claude'}
+              : `Create PR with ${agentName}`}
         </button>
       ) : null}
       {s.hasRemote && (s.pr || s.pushed) ? (
@@ -567,6 +573,7 @@ function RepoControls({
   merge: MergeApi;
   mergeStatus: MergeStatus | null;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const input = repoInput(workspace.id, repo);
@@ -587,7 +594,7 @@ function RepoControls({
   const ask = useMutation(
     trpc.changes.askClaudeToCommit.mutationOptions({
       onSuccess: () => {
-        setNote('Sent to Claude: it writes the message and commits in this repository.');
+        setNote(`Sent to ${agentName}: it writes the message and commits in this repository.`);
         refresh();
       },
     }),
@@ -596,7 +603,7 @@ function RepoControls({
   const createPr = useMutation(
     trpc.changes.createPr.mutationOptions({
       onSuccess: (result) => {
-        if (result.via === 'claude') setNote('Sent to Claude: it opens the pull request.');
+        if (result.via === 'claude') setNote(`Sent to ${agentName}: it opens the pull request.`);
         else
           setNote(
             result.result.ok ? commandOutput(result.result.output) || 'Create PR finished.' : null,
@@ -633,10 +640,10 @@ function RepoControls({
             type="button"
             className={button('ghost', 'sm')}
             disabled={busy}
-            title={`Claude writes the message and commits in ${name} only`}
+            title={`${agentName} writes the message and commits in ${name} only`}
             onClick={() => ask.mutate(input)}
           >
-            Ask Claude to write it
+            Ask {agentName} to write it
           </button>
         </>
       ) : null}
@@ -694,7 +701,7 @@ function RepoControls({
                       ? 'Push first'
                       : s.createsWithCommand
                         ? 'Runs the PR create command in the worktree'
-                        : 'Sends the create prompt to the Claude tab'
+                        : `Sends the create prompt to the ${agentName} tab`
                 }
                 onClick={() => createPr.mutate(input)}
               >
@@ -788,6 +795,7 @@ function CreateAllNote({
   result: CreateAllOutcome;
   onDismiss: () => void;
 }) {
+  const agentName = useAgentName();
   const lines: { text: string; error?: boolean }[] = [];
   if (!outcome.ok) lines.push({ text: outcome.message, error: true });
   else {
@@ -802,7 +810,7 @@ function CreateAllNote({
     }
     if (r.claude.length > 0) {
       lines.push({
-        text: `Sent to Claude: it opens the pull request${r.claude.length === 1 ? '' : 's'} in ${r.claude.join(', ')} and links them to each other.`,
+        text: `Sent to ${agentName}: it opens the pull request${r.claude.length === 1 ? '' : 's'} in ${r.claude.join(', ')} and links them to each other.`,
       });
     }
     if (r.skipped.length > 0) {
@@ -1815,6 +1823,7 @@ function SingleChangesPanel({
   full: boolean;
   onToggleFull: () => void;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const changes = useQuery(
     trpc.changes.list.queryOptions(
@@ -1927,7 +1936,7 @@ function SingleChangesPanel({
         <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center">
           <div className="font-medium">No changes yet</div>
           <div className="max-w-[220px] text-sm text-fg-subtle">
-            Files that differ from {data.base} appear here as Claude edits the worktree.
+            Files that differ from {data.base} appear here as {agentName} edits the worktree.
           </div>
         </div>
       ) : null}

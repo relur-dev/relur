@@ -122,8 +122,8 @@ export function AdoptWorktreeDialog({
             </label>
           ) : null}
           <p className="text-sm text-fg-subtle">
-            Nothing is copied or written into the folder. Claude doesn't start by itself: start it
-            in the Claude tab.
+            Nothing is copied or written into the folder. The agent doesn't start by itself: start
+            it in its tab.
           </p>
           {adopt.error ? (
             <p role="alert" className="text-md text-st-error select-text">

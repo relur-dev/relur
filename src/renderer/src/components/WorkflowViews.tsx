@@ -1,3 +1,4 @@
+import { agentsOf } from '@shared/agents';
 import type { Proposal } from '@shared/proposal';
 import {
   DEFAULT_CONTINUE_PROMPT,
@@ -15,6 +16,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GuideLink, SetupGuideLink } from '../guide/link';
 import { useTRPC } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { button, inputClass, Kbd, keyHint, labelClass } from '../ui/controls';
 import { CheckIcon } from '../ui/icons';
 import { ModalBody, ModalFooter, modalForm } from './Modal';
@@ -201,6 +203,7 @@ export function WorkflowActions({
   /** At a gate: opens the spec view (spec §13.8). */
   onReview?: () => void;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const send = useMutation(trpc.workflow.continue.mutationOptions());
   const [answerError, setAnswerError] = useState<string | null>(null);
@@ -244,7 +247,7 @@ export function WorkflowActions({
           data-continue
           className={button('secondary', 'sm')}
           disabled={send.isPending}
-          title={`Type the Continue prompt into Claude (${keyHint('continueWorkflow')})`}
+          title={`Type the Continue prompt into ${agentName} (${keyHint('continueWorkflow')})`}
           onClick={() => send.mutate({ workspaceId })}
         >
           Continue <Kbd>{keyHint('continueWorkflow')}</Kbd>
@@ -275,6 +278,7 @@ export function GateAnswer({
   className: (primary: boolean) => string;
   onError: (message: string | null) => void;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const answer = useMutation(
     trpc.workflow.answer.mutationOptions({
@@ -293,10 +297,10 @@ export function GateAnswer({
       disabled={!idle || answer.isPending}
       title={
         idle
-          ? `Types into Claude: ${status.answer.prompt}`
+          ? `Types into ${agentName}: ${status.answer.prompt}`
           : claudeRunning
-            ? 'Claude is busy; answer when it stops'
-            : "Claude isn't running; start it first"
+            ? `${agentName} is busy; answer when it stops`
+            : `${agentName} isn't running; start it first`
       }
       onClick={(e) => {
         e.stopPropagation();
@@ -584,7 +588,7 @@ function WorkflowFields({
       <div>
         <label className={labelClass} htmlFor="wf-start">
           <span className="inline-flex items-center gap-1.5">
-            Start prompt · optional, Claude's first message in a new workspace with a task id
+            Start prompt · optional, the agent's first message in a new workspace with a task id
             <GuideLink to="workflows#the-start-prompt" label="Workflows" />
           </span>
         </label>
@@ -986,7 +990,9 @@ export function ProfileWorkflowEditor({
           you. Projects use this workflow unless they set their own.
         </p>
         <SetupGuideLink before={onGuide} />
-        <SetupFromSkills profile={profile} projectId={null} onProposal={fillProposal} />
+        {agentsOf(profile).includes('claude') ? (
+          <SetupFromSkills profile={profile} projectId={null} onProposal={fillProposal} />
+        ) : null}
         <WorkflowFileButtons draft={draft} canExport={on && complete(draft)} onImport={fill} />
         {source ? (
           <DraftNotice source={source} draft={draft}>
@@ -1104,17 +1110,19 @@ export function ProjectWorkflowEditor({
         Kept in the app's settings, never in the repository.
       </p>
       <SetupGuideLink />
-      <SetupFromSkills
-        profile={profile}
-        projectId={project.id}
-        onProposal={(proposal, from, workspaceId) =>
-          fill(proposal.workflow, from, {
-            undetermined: proposal.undetermined,
-            lookup: proposal.lookup,
-            workspaceId,
-          })
-        }
-      />
+      {agentsOf(profile).includes('claude') ? (
+        <SetupFromSkills
+          profile={profile}
+          projectId={project.id}
+          onProposal={(proposal, from, workspaceId) =>
+            fill(proposal.workflow, from, {
+              undetermined: proposal.undetermined,
+              lookup: proposal.lookup,
+              workspaceId,
+            })
+          }
+        />
+      ) : null}
       <WorkflowFileButtons
         draft={shown ?? draft}
         canExport={mode !== 'none' && !!shown && complete(shown)}

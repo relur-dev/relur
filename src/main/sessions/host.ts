@@ -177,7 +177,7 @@ export class SessionHost {
     if (this.closed) throw new Error('Quitting: no new terminal sessions start');
     const session = this.session(id);
     if (session.info.kind !== 'claude' || session.info.status !== 'exited') {
-      throw new Error('Only an exited Claude session starts again in place');
+      throw new Error('Only an exited agent session starts again in place');
     }
     this.restart(session, { launching: true, resuming: false, note: options.note ?? null });
     this.launch(session, options);

@@ -728,7 +728,7 @@ exec sleep 600
       'api-service',
       'PROJ-1-fix-login-timeout',
     );
-    // Ask before Claude links a repository is on by default (spec §21.9).
+    // Ask before an agent links a repository is on by default (spec §21.9).
     const settingsFile = path.join(path.dirname(configFile), 'claude', 'settings-ask-link.json');
     // A new conversation, with the session id the app chose (spec §9.4).
     const [firstRun, firstSession] = (await claudeRun(1)).split('\n--session-id\n');
@@ -1471,7 +1471,7 @@ exec sleep 600
     // Memory (spec §6.14), measured from the fake claude's processes: in the
     // cards' details with its split, the project's total and the status bar's.
     const size = String.raw`\d+(\.\d)? (MB|GB)`;
-    const memoryLine = new RegExp(`\nMemory: ${size} · Claude ${size}, other ${size}\n`);
+    const memoryLine = new RegExp(`\nMemory: ${size} · Agent ${size}, other ${size}\n`);
     const memoryEnd = Date.now() + 15_000;
     for (let found = false; !found; ) {
       for (const i of [0, 1])
@@ -1506,12 +1506,12 @@ exec sleep 600
     assert.equal(await page.eval(`${memoryButton}.getAttribute('aria-expanded')`), 'true');
     const memoryText = await page.eval<string>(`${memoryPanel}.innerText`);
     assert.match(memoryText, new RegExp(`^Memory\\n${size} of ${totalRam}\\n`));
-    assert.match(memoryText, new RegExp(`Claude sessions\\n${size}\\nThis app\\n${size}`));
+    assert.match(memoryText, new RegExp(`Agent sessions\\n${size}\\nThis app\\n${size}`));
     assert.match(
       memoryText,
-      new RegExp(`Largest workspaces\\n.+\\n${size}\\nClaude ${size}, other ${size}`),
+      new RegExp(`Largest workspaces\\n.+\\n${size}\\nAgent ${size}, other ${size}`),
     );
-    for (const term of ['Claude', 'Other', 'This app', 'Not counted']) {
+    for (const term of ['Agent', 'Other', 'This app', 'Not counted']) {
       assert.ok(
         await page.eval(
           `[...${memoryPanel}.querySelectorAll('[data-memory-terms] dt')].some((t) => t.textContent === ${JSON.stringify(term)})`,
@@ -2582,7 +2582,7 @@ exec sleep 600
     const trustNote = `document.querySelector('dialog[open] [data-trust-note]')?.textContent`;
     assert.equal(await page.eval(trustNote), LINK_TRUST_NOTE);
     await page.waitFor(
-      `document.querySelector('[data-also-in]').innerText.includes('One Claude works in all of them, starting in shop.')`,
+      `document.querySelector('[data-also-in]').innerText.includes('One agent works in all of them, starting in shop.')`,
       'the Also in note',
     );
     await typeInField(page, '#ws-task', 'PROJ-8 Linked cart', false);
@@ -2747,7 +2747,7 @@ exec sleep 600
     await page.waitFor(`document.querySelectorAll('[data-repo-chip]').length === 3`, 'three chips');
 
     // Spec §21.9: Claude gets the settings file with the ask rule for the
-    // link command; turning off Ask before Claude links a repository in Edit
+    // link command; turning off Ask before an agent links a repository in Edit
     // profile gives the next start the plain one (the Unlink restart below).
     // Both always ask before the merge command (§21.10).
     const settingsOf = (run: string[]) => run[run.indexOf('--settings') + 1] as string;
@@ -2770,7 +2770,7 @@ exec sleep 600
       'Edit profile',
     );
     await page.eval(
-      `[...document.querySelectorAll('dialog[open] label')].find((l) => l.textContent.includes('Ask before Claude links a repository')).querySelector('input').click()`,
+      `[...document.querySelectorAll('dialog[open] label')].find((l) => l.textContent.includes('Ask before an agent links a repository')).querySelector('input').click()`,
     );
     // Sounds per event, all off by default (spec §10.3); ticking one plays it.
     assert.deepEqual(

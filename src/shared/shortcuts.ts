@@ -18,7 +18,7 @@ export type ShortcutGroup =
   | 'Profiles and windows'
   | 'Workspaces'
   | 'Tabs and terminals'
-  | 'Claude'
+  | 'Agent'
   | 'Guide'
   | 'Dialogs';
 
@@ -138,12 +138,12 @@ export const SHORTCUTS = {
   },
   noteQueue: {
     group: 'Workspaces',
-    label: 'In a note or the Notes box: send it when Claude is done',
+    label: 'In a note or the Notes box: send it when the agent is done',
     chords: [{ alt: true, code: 'Enter' }],
   },
   addFiles: {
     group: 'Workspaces',
-    label: "Add files: their paths into Claude's prompt, the shell or the Notes box, not sent",
+    label: "Add files: their paths into the agent's prompt, the shell or the Notes box, not sent",
     // Ctrl+Shift+A on Linux and Windows: no shell or desktop key there.
     chords: [{ mod: true, shift: true, code: 'KeyA' }],
   },
@@ -163,7 +163,7 @@ export const SHORTCUTS = {
   },
   continueWorkflow: {
     group: 'Workspaces',
-    label: 'Continue the workflow; at a gate, go to Claude',
+    label: 'Continue the workflow; at a gate, go to the agent',
     chords: [{ mod: true, shift: true, code: 'Enter' }],
   },
   flag: {
@@ -222,7 +222,7 @@ export const SHORTCUTS = {
   },
   terminalNewline: {
     group: 'Tabs and terminals',
-    label: 'New line in a terminal (Claude takes it as a new line in the prompt)',
+    label: 'New line in a terminal (the agent takes it as a new line in the prompt)',
     chords: [{ shift: true, code: 'Enter' }],
   },
   terminalDeleteLine: {
@@ -233,7 +233,7 @@ export const SHORTCUTS = {
   },
 
   promptStep: {
-    group: 'Claude',
+    group: 'Agent',
     label: 'Previous / next prompt (classic mode)',
     chords: [
       { mod: true, code: 'ArrowUp' },
@@ -241,23 +241,23 @@ export const SHORTCUTS = {
     ],
   },
   copyResponse: {
-    group: 'Claude',
+    group: 'Agent',
     label: 'Copy the last response',
     chords: [{ alt: true, code: 'KeyC' }],
   },
   responses: {
-    group: 'Claude',
+    group: 'Agent',
     label: 'Show or hide the Responses panel',
     chords: [{ mod: true, shift: true, code: 'KeyR' }],
   },
   responsesFullView: {
-    group: 'Claude',
+    group: 'Agent',
     label: 'Responses panel: full view or back',
     chords: [{ mod: true, shift: true, code: 'KeyF' }],
   },
   restartClaude: {
-    group: 'Claude',
-    label: 'Restart Claude in an exited Claude tab',
+    group: 'Agent',
+    label: 'Restart the agent in its exited tab',
     chords: [{ code: 'Enter' }],
   },
 
@@ -290,7 +290,7 @@ export const GROUP_ORDER: ShortcutGroup[] = [
   'Profiles and windows',
   'Workspaces',
   'Tabs and terminals',
-  'Claude',
+  'Agent',
   'Guide',
   'Dialogs',
 ];

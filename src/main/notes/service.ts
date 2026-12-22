@@ -116,6 +116,7 @@ export class NotesService {
     if (!facts) return { send: false, waiting: 'This workspace no longer exists' };
     const w = facts.workspace;
     return heldSendDecision({
+      agent: w.agent,
       state: w.state,
       gate: w.workflow?.kind === 'gate' ? (w.workflow.label ?? null) : null,
       claude: facts.claude,

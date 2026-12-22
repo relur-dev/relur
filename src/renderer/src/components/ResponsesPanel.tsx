@@ -13,6 +13,7 @@ import {
 } from 'react';
 import type { ConversationAids } from '../terminal/conversation';
 import { trpcClient, useTRPC } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { keyHint } from '../ui/controls';
 import { CaretIcon, CloseIcon } from '../ui/icons';
 import { PANEL_MIN_WIDTH, usePanelWidth } from '../ui/panel-width';
@@ -134,6 +135,7 @@ const ResponseItem = memo(function ResponseItem({
   fromNotes: string[];
   onShowNotes: ((ids: string[]) => void) | null;
 }) {
+  const agentName = useAgentName();
   const [copied, copy] = useCopy();
   const [lastCopied, copyLast] = useCopy();
   const [missing, setMissing] = useState(false);
@@ -243,7 +245,7 @@ const ResponseItem = memo(function ResponseItem({
                     ? ''
                     : 'invisible group-focus-within/head:visible group-hover/head:visible'
                 }`}
-                title="Copy all of Claude's text for this prompt, as Markdown"
+                title={`Copy all of ${agentName}'s text for this prompt, as Markdown`}
                 onClick={(event) => {
                   event.stopPropagation();
                   copy(text);
@@ -273,8 +275,8 @@ const ResponseItem = memo(function ResponseItem({
                     }`}
                     title={
                       interrupted
-                        ? 'You interrupted Claude here; this is what it wrote before'
-                        : 'Claude is asking for permission in the terminal'
+                        ? `You interrupted ${agentName} here; this is what it wrote before`
+                        : `${agentName} is asking for permission in the terminal`
                     }
                   >
                     {pill}
@@ -286,7 +288,7 @@ const ResponseItem = memo(function ResponseItem({
                       data-response-empty
                       className="flex min-w-0 items-center gap-[7px] text-base text-fg-subtle"
                     >
-                      <StatusGlyph glyph="working" title="Claude is writing" />
+                      <StatusGlyph glyph="working" title={`${agentName} is writing`} />
                       Writing… · no text yet
                     </span>
                   ) : (
@@ -337,7 +339,7 @@ const ResponseItem = memo(function ResponseItem({
               const label = part.afterBackground
                 ? 'After background work'
                 : part.question
-                  ? 'Claude asked'
+                  ? `${agentName} asked`
                   : null;
               const marked = parts.length > 1 || label !== null;
               const last = parts.length > 1 && i === parts.length - 1;
@@ -369,7 +371,7 @@ const ResponseItem = memo(function ResponseItem({
                           type="button"
                           data-response-copy-last
                           className={`${quiet} h-5 rounded-sm px-1.5 text-xs`}
-                          title="Copy only Claude's last message for this prompt, as Markdown"
+                          title={`Copy only ${agentName}'s last message for this prompt, as Markdown`}
                           onClick={(event) => {
                             event.stopPropagation();
                             copyLast(part.text);
@@ -436,6 +438,7 @@ export function ResponsesPanel({
   /** Opens the Notes panel at these items: an entry's "from notes" label (spec §6.15). */
   onShowNotes?: ((ids: string[]) => void) | null;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const responses = useQuery(
@@ -602,7 +605,7 @@ export function ResponsesPanel({
         <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center">
           <div className="font-medium">No responses yet</div>
           <div className="max-w-[240px] text-sm text-fg-subtle">
-            Claude's responses in this conversation appear here as it writes them.
+            {agentName}'s responses in this conversation appear here as it writes them.
           </div>
         </div>
       ) : null}

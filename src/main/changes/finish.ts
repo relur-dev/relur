@@ -257,7 +257,7 @@ export function pushProblem(remote: string, stderr: string): string {
     return `git couldn't sign in to ${remote}. The app can't ask for a password, so push needs credentials git already has: a credential helper, an SSH key loaded in ssh-agent, or a CLI login such as gh auth login. Set them up and push once from a Shell tab, then try again.\n\n${detail}`;
   }
   if (/\[rejected\]|non-fast-forward|fetch first/i.test(detail)) {
-    return `${remote} ${PUSH_REJECTED}: its branch has commits this one doesn't (someone else pushed?). Merge them in first: ask Claude to, or pull in a Shell tab. Don't force-push a branch others use.\n\n${detail}`;
+    return `${remote} ${PUSH_REJECTED}: its branch has commits this one doesn't (someone else pushed?). Merge them in first: ask the agent to, or pull in a Shell tab. Don't force-push a branch others use.\n\n${detail}`;
   }
   return detail || 'git push failed';
 }

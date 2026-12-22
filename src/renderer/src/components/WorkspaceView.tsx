@@ -1,5 +1,6 @@
-import { AGENT_KINDS, AGENTS, type AgentKind } from '@shared/agents';
+import { AGENT_KINDS, AGENTS, type AgentKind, agentsOf } from '@shared/agents';
 import type { Profile, Project } from '@shared/schemas';
+import { setupPassed } from '@shared/setup';
 import { matchShortcut } from '@shared/shortcuts';
 import { atMenu, glyphFor } from '@shared/status';
 import type { SessionInfo } from '@shared/terminal-protocol';
@@ -25,6 +26,7 @@ import { useSubscription } from '@trpc/tanstack-react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ConversationAids, NavigatorState } from '../terminal/conversation';
 import { trpcClient, useTRPC } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { button, iconButton, isMac, Kbd, keyHint } from '../ui/controls';
 import {
   AttachIcon,
@@ -185,6 +187,7 @@ function ConflictMark({
   workspace: Workspace;
   onOpenChanges: () => void;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const conflicts = useQuery(
     trpc.changes.conflicts.queryOptions(
@@ -207,7 +210,7 @@ function ConflictMark({
       className="ml-3 inline-flex rounded-sm border border-st-permission/60 px-1.5 align-middle font-sans text-xs font-medium text-st-permission hover:bg-st-permission/10"
       title={`${found
         .map((f) => `${linked ? `${f.name}: ` : ''}${f.files.join(', ')}`)
-        .join('\n')}\nOpen Changes to ask Claude to merge`}
+        .join('\n')}\nOpen Changes to ask ${agentName} to merge`}
       onClick={onOpenChanges}
     >
       {label}
@@ -226,6 +229,7 @@ export function WorkspaceView({
   onDismissLinkNotice,
   onSelect: selectSession,
   onDelete,
+  onSetUp,
   changesOpen,
   onToggleChanges,
   notesOpen,
@@ -246,6 +250,8 @@ export function WorkspaceView({
   onDismissLinkNotice: () => void;
   onSelect: (session: SessionInfo) => void;
   onDelete: () => void;
+  /** Opens the profile's setup check, for an agent that isn't ready. */
+  onSetUp: () => void;
   /** The Changes panel (spec §6.4), toggled with ⌘⇧D. */
   changesOpen: boolean;
   onToggleChanges: () => void;
@@ -362,9 +368,10 @@ export function WorkspaceView({
   const [linking, setLinking] = useState(false);
   const [switchingTo, setSwitchingTo] = useState<AgentKind | null>(null);
   const agentName = AGENTS[workspace.agent].short;
-  // The profile's other agents (spec §22.4), and the way back from one it no longer has.
+  // The profile's other agents (spec §22.4); one that isn't ready opens its setup.
+  const agentSetup = useQuery(trpc.setup.get.queryOptions({ profileId: profile.id }));
   const otherAgents = AGENT_KINDS.filter(
-    (k) => k !== workspace.agent && (k === 'claude' || profile.agents[k]),
+    (k) => k !== workspace.agent && agentsOf(profile).includes(k),
   );
   const [mergingPrs, setMergingPrs] = useState(false);
   // A bridge merge waiting for its click opens the dialog (spec §21.10), once.
@@ -626,10 +633,16 @@ export function WorkspaceView({
           id: `unlink:${r.projectId}`,
           label: `Unlink ${projectName(r.projectId)}…`,
         })),
-        { id: 'mayLink', label: 'Let Claude Add Repositories', checked: workspace.claudeMayLink },
+        {
+          id: 'mayLink',
+          label: `Let ${agentName} Add Repositories`,
+          checked: workspace.claudeMayLink,
+        },
         ...otherAgents.map((k) => ({
           id: `agent:${k}`,
-          label: `Switch to ${AGENTS[k].short}…`,
+          label: setupPassed(agentSetup.data?.[k])
+            ? `Switch to ${AGENTS[k].short}…`
+            : `Set up ${AGENTS[k].short} to switch to it…`,
         })),
         ...flagMenuItems(workspace),
         { id: 'delete', label: 'Delete workspace…' },
@@ -644,7 +657,9 @@ export function WorkspaceView({
       });
     } else if (choice === 'link') setLinking(true);
     else if (choice?.startsWith('agent:')) {
-      setSwitchingTo(otherAgents.find((k) => choice === `agent:${k}`) ?? null);
+      const k = otherAgents.find((a) => choice === `agent:${a}`);
+      if (k && setupPassed(agentSetup.data?.[k])) setSwitchingTo(k);
+      else onSetUp();
     } else if (choice?.startsWith('unlink:')) {
       const project = projects.find((p) => p.id === choice.slice('unlink:'.length));
       if (project) setUnlinking(project);
@@ -760,7 +775,7 @@ export function WorkspaceView({
             <span className="text-fg-subtle">↗</span>
             <span className="min-w-0 flex-1 truncate select-text">
               {linkNotice.byClaude
-                ? `Claude added ${linkNotice.repoName}`
+                ? `${agentName} added ${linkNotice.repoName}`
                 : `${linkNotice.repoName} was linked from a terminal`}
               <span className="font-mono text-fg-muted"> · {linkNotice.worktreePath}</span>
             </span>
@@ -852,7 +867,7 @@ export function WorkspaceView({
               className={narrow ? iconButton : button('ghost', 'sm')}
               disabled={!canAddFiles}
               aria-label="Add files"
-              title={`Add files: their paths into ${active?.kind === 'claude' ? "Claude's prompt" : 'the shell'}, not sent; or drop them on the terminal (${keyHint('addFiles')})`}
+              title={`Add files: their paths into ${active?.kind === 'claude' ? `${agentName}'s prompt` : 'the shell'}, not sent; or drop them on the terminal (${keyHint('addFiles')})`}
               onClick={() => void addFiles()}
             >
               {narrow ? (
@@ -873,7 +888,7 @@ export function WorkspaceView({
               }
               aria-pressed={notesOpen}
               aria-label={`Notes${workspace.notes?.unsent ? `, ${workspace.notes.unsent} unsent` : ''}`}
-              title={`Notes: thoughts for Claude, sent when you're ready (${keyHint('notes')}; ${keyHint('addNote')} to write one)`}
+              title={`Notes: thoughts for ${agentName}, sent when you're ready (${keyHint('notes')}; ${keyHint('addNote')} to write one)`}
               onClick={toggleNotes}
             >
               {narrow ? <NotesIcon /> : 'Notes'}
@@ -1005,7 +1020,7 @@ export function WorkspaceView({
                         ', ',
                       )} ${workspace.repos.length - failedRepos.length === 1 ? 'is' : 'are'} ready; `
                   : ''}
-                Claude starts when every repository is.
+                {agentName} starts when every repository is.
               </span>
             ) : null}
           </span>
@@ -1179,14 +1194,14 @@ export function WorkspaceView({
 }
 
 /** The bar's text after "Claude didn't finish when … closed:" (spec §9.7). */
-function unfinishedBarText({ kind, stopped }: Unfinished): string {
+function unfinishedBarText({ kind, stopped }: Unfinished, agentName: string): string {
   switch (kind) {
     case 'working':
       return 'it was working.';
     case 'interrupted':
       return 'you had interrupted it with Esc.';
     case 'permission':
-      return 'it was asking for permission. Give it again in the Claude tab.';
+      return `it was asking for permission. Give it again in the ${agentName} tab.`;
     case 'question':
       return 'it was asking you a question.';
     case 'commands':
@@ -1208,6 +1223,7 @@ function UnfinishedBar({
   usageId: string;
   unfinished: Unfinished;
 }) {
+  const agentName = useAgentName();
   const { kind } = unfinished;
   const trpc = useTRPC();
   const usage = useQuery(trpc.usage.all.queryOptions());
@@ -1220,7 +1236,7 @@ function UnfinishedBar({
       className="flex items-center gap-2 border-b border-line bg-surface px-4 py-2 text-md"
     >
       <span className="min-w-0 flex-1 truncate text-fg-muted">
-        {UNFINISHED_TOOLTIP}: {unfinishedBarText(unfinished)}
+        {UNFINISHED_TOOLTIP}: {unfinishedBarText(unfinished, agentName)}
       </span>
       {canContinue(kind) ? (
         <button
@@ -1249,6 +1265,7 @@ function UnfinishedBar({
  * with other skills than it would get now. Restarting resumes the conversation.
  */
 function SkillsChanged({ workspaceId }: { workspaceId: string }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   useSkillsChanges();
   const changed = useQuery(trpc.skills.changedWorkspaces.queryOptions(undefined, { staleTime: 0 }));
@@ -1256,14 +1273,14 @@ function SkillsChanged({ workspaceId }: { workspaceId: string }) {
   if (!changed.data?.includes(workspaceId)) return null;
   return (
     <div data-skills-changed className="mt-2 flex items-center gap-2 text-sm">
-      <span className="text-fg-muted">Skills changed since Claude started.</span>
+      <span className="text-fg-muted">Skills changed since {agentName} started.</span>
       <button
         type="button"
         className={button('secondary', 'sm')}
         disabled={restart.isPending}
         onClick={() => restart.mutate({ workspaceId })}
       >
-        Restart Claude
+        Restart {agentName}
       </button>
       {restart.error ? <span className="text-st-error">✕ {restart.error.message}</span> : null}
     </div>

@@ -24,9 +24,9 @@ The quickest way to a workflow: let this profile's Claude read your skills. At t
 - **A task in progress:** a workspace whose worktree already has a status file. Only those are offered; if there's none, start one task with your skills first, until the file exists.
 - **Model:** optional, like `haiku` for a quicker answer; empty uses the profile's default.
 
-**Propose a workflow** runs Claude in the background. It reads the skill source and that worktree and nothing else: it can't change files, run commands, reach the web or use your connectors (it only looks up which of them could read an issue, for a task lookup). It takes a minute or two; **Stop** ends it.
+**Propose a workflow** runs the agent in the background. It reads the skill source and that worktree and nothing else: it can't change files, run commands, reach the web or use your connectors (it only looks up which of them could read an issue, for a task lookup). It takes a minute or two; **Stop** ends it.
 
-The proposal fills in the form below, and the preview switches to that task. Nothing is saved until you save. The note above the form lists what saving would change, and under **Couldn't determine** what Claude couldn't work out from the files, such as which status is final, or a pattern that matches every task's file; fill those in yourself. If it found a task lookup, **Also set up the task lookup** saves it with the workflow: ticked when the profile has no task lookup yet, unticked when it would replace yours. In a project's Workflow tab it only names the tool, since the task lookup belongs to the profile.
+The proposal fills in the form below, and the preview switches to that task. Nothing is saved until you save. The note above the form lists what saving would change, and under **Couldn't determine** what the agent couldn't work out from the files, such as which status is final, or a pattern that matches every task's file; fill those in yourself. If it found a task lookup, **Also set up the task lookup** saves it with the workflow: ticked when the profile has no task lookup yet, unticked when it would replace yours. In a project's Workflow tab it only names the tool, since the task lookup belongs to the profile.
 
 ## Setting it up
 
@@ -39,8 +39,8 @@ In **Edit profile › Workflow**, tick **Read a workflow status in this profile'
 | Document label (Advanced) | Optional. The name of the workspace tab that shows the status file; without one it's the file's name |
 | Status field (Advanced) | The field holding the status, usually `status` |
 | Task id field, Title field (Advanced) | Optional. Used when you [adopt a worktree](adopting-worktrees) a skill created. Without a title field, the file's first `#` heading is the title |
-| Statuses, in order | Every status in order (**+ Add status**, and arrows to move one), with the value in the file, the label {{app}} shows, and its kind. Under each, an optional **hint**, shown next to the stepper at that status, and for a gate an optional **answer button**: its label and the text it types into Claude |
-| Continue prompt | What **Continue** types into Claude at a step |
+| Statuses, in order | Every status in order (**+ Add status**, and arrows to move one), with the value in the file, the label {{app}} shows, and its kind. Under each, an optional **hint**, shown next to the stepper at that status, and for a gate an optional **answer button**: its label and the text it types into the agent |
+| Continue prompt | What **Continue** types into the agent at a step |
 
 Each status has a kind:
 
@@ -58,11 +58,11 @@ The **title field** names the task. A workspace you created with a key alone, wi
 
 ## In the workspace
 
-- The header shows the statuses as a stepper, every one by name and in order: finished ones greyed with ✓, upcoming ones greyed, the current one highlighted. Gates have a small diamond ◆ next to their name, so you can see where Claude will stop. When the names don't fit the window, the others shrink to ✓ or their number while the current one keeps its name; hover one to see its name.
+- The header shows the statuses as a stepper, every one by name and in order: finished ones greyed with ✓, upcoming ones greyed, the current one highlighted. Gates have a small diamond ◆ next to their name, so you can see where the agent will stop. When the names don't fit the window, the others shrink to ✓ or their number while the current one keeps its name; hover one to see its name.
 - The sidebar row shows the status's label, and so do the details behind the **ⓘ** on the workspace's card on the Board.
 - Next to the stepper: the status's hint, if it has one, like "Review and approve the spec".
-- At a step, **Continue** <kbd>{{key:continueWorkflow}}</kbd> types the Continue prompt into Claude and presses Enter. It shows only while Claude is idle.
-- At a gate there's no Continue: the skill waits for your own decision. **Review** opens the status file, and the gate's answer button, like **Approve spec**, types its text into Claude, like "I approve the spec." Without an answer button, answer in Claude's tab: <kbd>{{key:continueWorkflow}}</kbd> at a gate takes you there, with the terminal in focus.
+- At a step, **Continue** <kbd>{{key:continueWorkflow}}</kbd> types the Continue prompt into the agent and presses Enter. It shows only while the agent is idle.
+- At a gate there's no Continue: the skill waits for your own decision. **Review** opens the status file, and the gate's answer button, like **Approve spec**, types its text into the agent, like "I approve the spec." Without an answer button, answer in the agent's tab: <kbd>{{key:continueWorkflow}}</kbd> at a gate takes you there, with the terminal in focus.
 
 ![A workspace's header at a gate: the stepper from Draft to Done with Spec review highlighted, the gate's hint, and Review and Approve spec on the right.](images/workflow-gate.webp)
 
@@ -79,11 +79,11 @@ In a [linked workspace](tasks-across-repositories) it shows the file in the prim
 
 ## When the skills wait for you
 
-When the status is a gate and Claude isn't working, the workspace shows **Awaiting approval**, the purple diamond, with the gate's label. It counts as needing you: the profile tab and the app's badge count it, Home lists it under **Needs you**, and <kbd>{{key:nextNeedingYou}}</kbd> jumps to it.
+When the status is a gate and the agent isn't working, the workspace shows **Awaiting approval**, the purple diamond, with the gate's label. It counts as needing you: the profile tab and the app's badge count it, Home lists it under **Needs you**, and <kbd>{{key:nextNeedingYou}}</kbd> jumps to it.
 
-You also get one notification, "ABC-123 waits for you: Review and approve the spec": the gate's hint, or its label without one. When Claude stops at a gate, that is the only notification: no separate "is done".
+You also get one notification, "ABC-123 waits for you: Review and approve the spec": the gate's hint, or its label without one. When the agent stops at a gate, that is the only notification: no separate "is done".
 
-It ends when the status moves on, or when Claude starts working again, for example after you answer.
+It ends when the status moves on, or when the agent starts working again, for example after you answer.
 
 ## Per project
 
@@ -93,10 +93,10 @@ A project's **Workflow** tab chooses **Use <profile>'s workflow**, **Override fo
 
 With a task lookup, New workspace finds a task's title from its id: type `ABC-123` alone and the title fills in (see [New workspace](new-workspace#looking-up-the-title)). Set it up in **Edit profile › Task lookup**, and save it there with **Save task lookup**. It belongs to the profile, so it works in every project of the profile, with or without a workflow. Choose **None**, or:
 
-- **Ask Claude** runs a prompt with this profile's Claude in the background, with the profile's account, settings, skills and model. To use a faster one for the lookup, type it under **Model**, like `haiku`; left empty, it's the profile's default. `{id}` is the task id. Claude gets no tools except the ones under **Tools it may use**: list your tracker connector's tool that reads a ticket, like `mcp__tracker__get_issue`, or `mcp__tracker` for the whole connector. Claude Code loads connector tools on demand through its ToolSearch tool, which the lookup keeps: it only finds tools. Tools that read or change files, run commands, reach the web or start other agents (Bash, Read, Edit, WebFetch, Skill and the like) are denied unless you list them; anything else Claude tries is refused without asking. The lookup reads tickets other people write, so list read tools only; the settings warn about a name that looks like it changes things.
+- **Ask Claude** runs a prompt with this profile's Claude in the background, with the profile's account, settings, skills and model. To use a faster one for the lookup, type it under **Model**, like `haiku`; left empty, it's the profile's default. `{id}` is the task id. The agent gets no tools except the ones under **Tools it may use**: list your tracker connector's tool that reads a ticket, like `mcp__tracker__get_issue`, or `mcp__tracker` for the whole connector. Claude Code loads connector tools on demand through its ToolSearch tool, which the lookup keeps: it only finds tools. Tools that read or change files, run commands, reach the web or start other agents (Bash, Read, Edit, WebFetch, Skill and the like) are denied unless you list them; anything else the agent tries is refused without asking. The lookup reads tickets other people write, so list read tools only; the settings warn about a name that looks like it changes things.
 - **Run a command** runs a command with the profile's environment that prints the title, like a tracker's command line tool: `tracker issue view {id} --field title`.
 
-**Timeout** is how long it may take: 60 seconds to begin with for Ask Claude, 20 for a command. Type an id next to **Test** to try it. If Claude wasn't allowed a tool it needed, the result names it, with **Allow this tool** to add it to the list (**Allow anyway** when the tool looks like it changes things). If it found no title for another reason, its own explanation shows under the error. For **Bash** that would allow every command: edit the entry down to the one command the lookup runs, like `Bash(tracker issue view:*)`. The first line of the output is the title; a lookup that takes longer than its timeout, fails or prints nothing leaves the title for you to type.
+**Timeout** is how long it may take: 60 seconds to begin with for Ask the agent, 20 for a command. Type an id next to **Test** to try it. If the agent wasn't allowed a tool it needed, the result names it, with **Allow this tool** to add it to the list (**Allow anyway** when the tool looks like it changes things). If it found no title for another reason, its own explanation shows under the error. For **Bash** that would allow every command: edit the entry down to the one command the lookup runs, like `Bash(tracker issue view:*)`. The first line of the output is the title; a lookup that takes longer than its timeout, fails or prints nothing leaves the title for you to type.
 
 ## Sharing a workflow
 
@@ -108,8 +108,8 @@ The easiest way to hand it to the team is in your skills: put `{{workflowFile}}`
 
 ## The Start prompt
 
-**Edit profile › Workflow** has an optional **Start prompt**, next to the Continue prompt: Claude's first message when it first starts in a workspace you create with New workspace, for example `/team-skills:plan-task {id} {title}`. A project that works differently sets its own in its Workflow tab, which then replaces the profile's.
+**Edit profile › Workflow** has an optional **Start prompt**, next to the Continue prompt: the agent's first message when it first starts in a workspace you create with New workspace, for example `/team-skills:plan-task {id} {title}`. A project that works differently sets its own in its Workflow tab, which then replaces the profile's.
 
-It's sent only for a task with an id, like `ABC-123 Fix the login`: a workspace without one starts Claude plainly, with no first message. It's sent once. Resuming, restarting Claude and adopted worktrees never send it.
+It's sent only for a task with an id, like `ABC-123 Fix the login`: a workspace without one starts the agent plainly, with no first message. It's sent once. Resuming, restarting the agent and adopted worktrees never send it.
 
-Claude is also told, at every start, that its folder is the task's worktree and which branch it's on, so a workflow skill works there instead of creating another worktree.
+The agent is also told, at every start, that its folder is the task's worktree and which branch it's on, so a workflow skill works there instead of creating another worktree.

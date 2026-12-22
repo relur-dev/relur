@@ -1573,7 +1573,7 @@ exec sleep 600
     // switching back, never in another column on its way, and nothing animates.
     // The start's overview of what Claude didn't finish: Not now.
     await page.waitFor(
-      `${dialogText}.includes("Claude didn't finish")`,
+      `${dialogText}.includes("Agents didn't finish")`,
       'the overview at start',
       30_000,
     );

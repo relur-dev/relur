@@ -3,7 +3,7 @@ import { glyphFor, type StatusGlyph, type WorkspaceState } from './status';
 import type { UsageSnapshot } from './usage';
 
 /**
- * Why Claude didn't finish when the app stopped (spec §9.7): it was working
+ * Why The agent didn't finish when the app stopped (spec §9.7): it was working
  * (also while waiting for its own background agents), the user had pressed
  * Esc, it was asking for permission or asking a question, or it was Done
  * while commands it started in the background still ran, which the stop ended.
@@ -50,7 +50,7 @@ export const stoppedNote = (n: number) =>
 export const DEFAULT_RESUME_PROMPT = `${BRAND.displayName} was closed while you were working, which stopped any commands or background agents you had running. Continue where you left off.`;
 
 /** The marker's tooltip (spec §9.7). */
-export const UNFINISHED_TOOLTIP = `Claude didn't finish when ${BRAND.displayName} closed`;
+export const UNFINISHED_TOOLTIP = `The agent didn't finish when ${BRAND.displayName} closed`;
 
 /** What a marker means, in the overview (spec §9.7). */
 export function unfinishedReason(u: Pick<Unfinished, 'kind' | 'stopped'>): string {

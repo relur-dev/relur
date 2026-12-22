@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Common problems and what to do about them: the app or Claude not found or not starting, the wrong account, missing notifications, slow workspaces and more.
+Common problems and what to do about them: the app or the agent not found or not starting, the wrong account, missing notifications, slow workspaces and more.
 
 {{mac}}## macOS won't open the app
 
@@ -16,7 +16,7 @@ The installer changes your shell's startup files. Click **Check again** in the [
 ## A warning in the status bar
 
 - **git not found on PATH:** {{app}} needs git for worktrees. Install it, check that `git --version` works in a new terminal, then restart {{app}}.
-- **Couldn't read your login shell's environment:** {{app}} starts your login shell once to read your PATH and other variables, and that shell failed or took longer than ten seconds. Hover the warning for the reason. Until it's fixed, terminals and Claude get {{app}}'s own environment, so commands from your startup files may be missing. Check that a new terminal opens without errors or prompts, then restart {{app}}.
+- **Couldn't read your login shell's environment:** {{app}} starts your login shell once to read your PATH and other variables, and that shell failed or took longer than ten seconds. Hover the warning for the reason. Until it's fixed, terminals and the agent get {{app}}'s own environment, so commands from your startup files may be missing. Check that a new terminal opens without errors or prompts, then restart {{app}}.
 
 ## Signed in to the wrong account
 
@@ -28,19 +28,19 @@ Open a new terminal, or run `source ~/.zshrc` (`source ~/.bashrc` in bash). See 
 
 ## No notifications
 
-{{mac}}Allow them in System Settings › Notifications{{/mac}}{{other}}Check your desktop's notification settings{{/other}}, and check that **Do Not Disturb** is off in [Edit profile](edit-profile). None appear while you look at that Claude tab.
+{{mac}}Allow them in System Settings › Notifications{{/mac}}{{other}}Check your desktop's notification settings{{/other}}, and check that **Do Not Disturb** is off in [Edit profile](edit-profile). None appear while you look at that agent's tab.
 
-## Claude asks whether you trust the folder
+## The agent asks whether you trust the folder
 
-{{app}} marks a workspace's repositories as trusted before Claude starts, so Claude normally doesn't ask. It still can for an account Claude hasn't been used with yet, or for a `claude` you type in a shell yourself. Choose **Yes, I trust this folder**; the default answer is **No, exit**.
+{{app}} marks a workspace's repositories as trusted before the agent starts, so the agent normally doesn't ask. It still can for an account the agent hasn't been used with yet, or for a `claude` you type in a shell yourself. Choose **Yes, I trust this folder**; the default answer is **No, exit**.
 
 ## Usage shows n/a or Stale
 
-Usage comes from Claude's status line, so it updates while Claude runs and answers. See [Plan usage](plan-usage).
+Usage comes from the agent's status line, so it updates while the agent runs and answers. See [Plan usage](plan-usage).
 
 ## Workspaces marked Unfinished after a restart
 
-{{app}} stopped Claude there while it worked, or stopped the commands it had left running. Open the workspace and choose **Continue** or **Dismiss** in the bar under the tabs. See [Work that was cut off](resume#work-that-was-cut-off).
+{{app}} stopped the agent there while it worked, or stopped the commands it had left running. Open the workspace and choose **Continue** or **Dismiss** in the bar under the tabs. See [Work that was cut off](resume#work-that-was-cut-off).
 
 ## Couldn't check for updates
 
@@ -60,7 +60,7 @@ Each setup line runs on its own. Write `cd app && npm install` on one line. See 
 
 ## Creating a workspace takes long
 
-{{app}} times each step of Create and of the task lookup in `app.log` in its settings folder, `{{configDir}}/app.log`. Each line names the step and its milliseconds, for example `git fetch origin main 1914 ms` or `lookup ABC-123 (work): claude -p 18450 ms`, and a Claude lookup adds how many turns Claude took. The lines end with `Claude's session started` and `total since Create`. A call to a remote that failed, in the background too, has a line of its own with git's reason, for example `git fetch --quiet --prune origin in ~/code/shop: timed out after 30 s`.
+{{app}} times each step of Create and of the task lookup in `app.log` in its settings folder, `{{configDir}}/app.log`. Each line names the step and its milliseconds, for example `git fetch origin main 1914 ms` or `lookup ABC-123 (work): claude -p 18450 ms`, and an agent lookup adds how many turns the agent took. The lines end with `Claude's session started` and `total since Create`. A call to a remote that failed, in the background too, has a line of its own with git's reason, for example `git fetch --quiet --prune origin in ~/code/shop: timed out after 30 s`.
 
 ## Where are my worktrees?
 
@@ -74,7 +74,7 @@ Profiles, projects and their settings are kept in `config.json`. Most of it has 
 
 {{app}} was called {{oldApp}} before. Installing {{app}} quits and removes {{oldApp}}, after asking, and replaces its `{{oldCli}}` command with `{{cli}}`; run the installer from Terminal, not from a terminal inside {{oldApp}}. Its first start copies {{oldApp}}'s settings folder (profiles, projects, workspaces, skill sources and the window's preferences) and says once where the old folder is: it stays as it was, as a backup, and you can delete it once everything works. If {{oldApp}} is still running, {{app}} asks you to quit it first and copies on its next start. macOS asks again whether {{app}} may send notifications, as it's a new app to macOS.
 
-Workspaces made by {{oldApp}} stay where they are, in `~/{{oldHomeDir}}/worktrees` with their task file in `{{oldRepoDir}}/task.md`: git records a worktree's full path, so moving them would break them. Their Claude conversations, terminals and editors carry on. New workspaces go to `~/{{homeDir}}/worktrees`, with `{{repoDir}}/task.md`.
+Workspaces made by {{oldApp}} stay where they are, in `~/{{oldHomeDir}}/worktrees` with their task file in `{{oldRepoDir}}/task.md`: git records a worktree's full path, so moving them would break them. Their agent conversations, terminals and editors carry on. New workspaces go to `~/{{homeDir}}/worktrees`, with `{{repoDir}}/task.md`.
 
 ## Report a bug or request a feature
 

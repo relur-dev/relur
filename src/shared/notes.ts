@@ -1,3 +1,4 @@
+import { type AgentKind, forAgent } from './agents';
 import type { WorkspaceState } from './status';
 
 /**
@@ -55,6 +56,8 @@ export function composePrompt(texts: readonly string[]): string {
 
 /** What a held send waits on, or that it can go (spec §6.15). */
 export interface HeldSendFacts {
+  /** The workspace's agent, named in what it waits on. */
+  agent?: AgentKind;
   /** The workspace's state as shown: Awaiting approval at a gate. */
   state: WorkspaceState;
   /** The gate's label at a gate. */
@@ -84,7 +87,10 @@ export const QUEUED = 'Queued · sends when Claude is done';
  * what they wait on: Claude's turn, its question, a gate, an interrupt.
  */
 export function heldSendDecision(f: HeldSendFacts): HeldSendDecision {
-  const wait = (waiting: string): HeldSendDecision => ({ send: false, waiting });
+  const wait = (waiting: string): HeldSendDecision => ({
+    send: false,
+    waiting: forAgent(waiting, f.agent),
+  });
   if (!f.claude || f.claude.status === 'exited') return wait("Waiting: Claude isn't running");
   if (f.question) return wait('Waiting: Claude asked a question');
   switch (f.state) {

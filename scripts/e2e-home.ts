@@ -433,7 +433,7 @@ exec sleep 600
     await waitForCardDetails(
       page,
       `[...document.querySelectorAll('[data-board-column=working] [data-board-card]')].find((c) => c.querySelector('[data-home-memory]'))`,
-      /\nMemory: \d+(\.\d)? (MB|GB) · Claude /,
+      /\nMemory: \d+(\.\d)? (MB|GB) · Agent /,
       'the memory in the details',
       30_000,
     );

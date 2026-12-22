@@ -149,7 +149,7 @@ export async function insertFiles(
     await deps.wake(session);
     session = find();
     if (session?.status !== 'running' || session.resuming) {
-      throw new Error("Claude didn't resume; try again");
+      throw new Error("The agent didn't resume; try again");
     }
   }
   const id = session.id;

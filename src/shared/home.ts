@@ -1,3 +1,4 @@
+import { type AgentKind, forAgent } from './agents';
 import { atMenu, needsYou, type WorkspaceState } from './status';
 import { SUSPENDED_TOOLTIP } from './suspend';
 import { unfinishedTooltip } from './unfinished';
@@ -380,7 +381,7 @@ export const DRAFT_NOTE = 'Has an unsent prompt; open it';
  * when it can. Each names its real reason.
  */
 export function replyRefusal(
-  w: Pick<Workspace, 'state' | 'unfinished'>,
+  w: Pick<Workspace, 'state' | 'unfinished'> & { agent?: AgentKind },
   column: BoardColumn,
   facts: QuickReplyFacts,
 ): string | null {
@@ -388,19 +389,28 @@ export function replyRefusal(
     case 'field':
       return null;
     case 'open':
-      return 'Claude is asking for permission; answer it in the Claude tab';
+      return forAgent('Claude is asking for permission; answer it in the Claude tab', w.agent);
     case 'question':
-      return 'Claude is asking a question; pick an answer on the card or in the Claude tab';
+      return forAgent(
+        'Claude is asking a question; pick an answer on the card or in the Claude tab',
+        w.agent,
+      );
     case 'draft':
-      return "There may be text in Claude's prompt: send it or clear it with Ctrl+C";
+      return forAgent(
+        "There may be text in Claude's prompt: send it or clear it with Ctrl+C",
+        w.agent,
+      );
   }
   const { claude } = facts;
   if (column === 'merged') return 'This workspace is merged';
-  if (!claude || claude.status === 'exited') return "Claude isn't running in this workspace";
-  if (claude.resuming) return 'Claude is resuming; try again in a moment';
-  if (w.state === 'starting') return "Claude is starting and doesn't show its prompt yet";
-  if (w.state === 'error') return 'Claude stopped with an error; look in the Claude tab';
-  return "Claude isn't waiting for a message in this workspace";
+  if (!claude || claude.status === 'exited')
+    return forAgent("Claude isn't running in this workspace", w.agent);
+  if (claude.resuming) return forAgent('Claude is resuming; try again in a moment', w.agent);
+  if (w.state === 'starting')
+    return forAgent("Claude is starting and doesn't show its prompt yet", w.agent);
+  if (w.state === 'error')
+    return forAgent('Claude stopped with an error; look in the Claude tab', w.agent);
+  return forAgent("Claude isn't waiting for a message in this workspace", w.agent);
 }
 
 /**
@@ -409,7 +419,7 @@ export function replyRefusal(
  * the cursor, so a draft doesn't stop them, nor does a merged workspace.
  */
 export function insertRefusal(
-  w: Pick<Workspace, 'state' | 'unfinished'>,
+  w: Pick<Workspace, 'state' | 'unfinished'> & { agent?: AgentKind },
   facts: QuickReplyFacts,
 ): string | null {
   const asIf = { ...facts, draft: false };
@@ -417,9 +427,9 @@ export function insertRefusal(
     case 'field':
       return null;
     case 'open':
-      return 'Claude is asking for permission: answer it, then add the files';
+      return forAgent('Claude is asking for permission: answer it, then add the files', w.agent);
     case 'question':
-      return 'Claude is asking a question: answer it, then add the files';
+      return forAgent('Claude is asking a question: answer it, then add the files', w.agent);
   }
   return replyRefusal(w, 'idle', asIf);
 }

@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { useFileDrop } from '../terminal/file-drop';
 import { trpcClient, useTRPC } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { button, isMac, Kbd, keyHint } from '../ui/controls';
 import { AttachIcon, CaretIcon, CheckIcon, CloseIcon, TrashIcon } from '../ui/icons';
 import { PANEL_MIN_WIDTH, usePanelWidth } from '../ui/panel-width';
@@ -206,6 +207,7 @@ const OpenNote = memo(function OpenNote({
   /** Esc in the field: the focus goes to the panel, so a second Esc closes it. */
   onLeave: () => void;
 }) {
+  const agentName = useAgentName();
   const [text, setText] = useState(note.text);
   const [editing, setEditing] = useState(false);
   // The text typed and not saved yet; the saved one comes back from the list.
@@ -351,7 +353,7 @@ const OpenNote = memo(function OpenNote({
             value={text}
             maxLength={NOTE_MAX}
             rows={1}
-            placeholder="A thought for Claude…"
+            placeholder={`A thought for ${agentName}…`}
             aria-label="Note"
             className="max-h-[50cqh] min-h-[30px] w-full resize-none rounded-md border border-transparent bg-transparent px-2 py-[5px] text-base leading-[19px] text-fg outline-none [field-sizing:content] placeholder:text-fg-subtle focus:border-focus focus:bg-term"
             onChange={(event) => {
@@ -376,7 +378,7 @@ const OpenNote = memo(function OpenNote({
               type="button"
               data-note-queue-instead
               className={`shrink-0 rounded-xs px-0.5 text-sm font-medium text-fg underline underline-offset-2 ${ringIn}`}
-              title="Send it when Claude is done instead"
+              title={`Send it when ${agentName} is done instead`}
               onClick={() => onHold(shown.ids)}
             >
               Queue instead
@@ -393,7 +395,7 @@ const OpenNote = memo(function OpenNote({
               type="button"
               data-note-send-now
               className={`${button('secondary', 'sm')} rounded-md ${ringOut}`}
-              title={`Type it into Claude now, as a quick reply (${keyHint('noteSendNow')})`}
+              title={`Type it into ${agentName} now, as a quick reply (${keyHint('noteSendNow')})`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={sendNow}
             >
@@ -404,7 +406,7 @@ const OpenNote = memo(function OpenNote({
               type="button"
               data-note-hold
               className={quiet}
-              title={`Hold it and send it when Claude finishes its turn (${keyHint('noteQueue')})`}
+              title={`Hold it and send it when ${agentName} finishes its turn (${keyHint('noteQueue')})`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={hold}
             >
@@ -452,7 +454,8 @@ const HeldNote = memo(function HeldNote({
   onSendNow: (ids: string[]) => void;
   onCancel: (ids: string[]) => void;
 }) {
-  const gate = waiting?.startsWith('Waiting: Claude is at ') ?? false;
+  const agentName = useAgentName();
+  const gate = waiting?.startsWith(`Waiting: ${agentName} is at `) ?? false;
   const clamp = useClamp<HTMLParagraphElement>(note.text);
   return (
     <li
@@ -475,7 +478,7 @@ const HeldNote = memo(function HeldNote({
         <div
           data-note-queued
           className="flex min-w-0 items-center gap-[7px] text-[11.5px] text-fg-muted"
-          title="Sent when Claude finishes its turn"
+          title={`Sent when ${agentName} finishes its turn`}
         >
           <span className="flex h-[17px] shrink-0 items-center gap-1 rounded-full border border-line-strong px-1.5 font-medium text-fg">
             <span className="box-border size-[7px] rounded-full border-[1.3px] border-current" />
@@ -542,6 +545,7 @@ const SentNote = memo(function SentNote({
   onReopen: (ids: string[]) => void;
   onDelete: (ids: string[]) => void;
 }) {
+  const agentName = useAgentName();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -578,7 +582,7 @@ const SentNote = memo(function SentNote({
         </span>
         {elsewhere ? (
           <span className="min-w-0 truncate text-[11.5px] text-fg-subtle">
-            · Not in Claude's current conversation
+            · Not in {agentName}'s current conversation
           </span>
         ) : null}
         <span className="flex-1" />
@@ -671,6 +675,7 @@ function Composer({
   onHold: (ids: string[]) => void;
   onLeave: () => void;
 }) {
+  const agentName = useAgentName();
   const [text, setText] = useState(() => draftOf(workspaceId));
   const [error, setError] = useState<string | null>(null);
   // The text typed and not kept yet.
@@ -805,7 +810,7 @@ function Composer({
           value={text}
           maxLength={NOTE_MAX}
           rows={1}
-          placeholder="A thought for Claude…"
+          placeholder={`A thought for ${agentName}…`}
           aria-label="New note"
           className="max-h-[40cqh] min-h-[30px] w-full resize-none bg-transparent px-2.5 pt-[7px] pb-1 text-base leading-[19px] text-fg outline-none [field-sizing:content] placeholder:text-fg-subtle"
           onChange={(event) => change(event.target.value)}
@@ -830,7 +835,7 @@ function Composer({
             data-notes-box-hold
             className={quiet}
             disabled={!filled}
-            title={`Add it and send it when Claude finishes its turn (${keyHint('noteQueue')})`}
+            title={`Add it and send it when ${agentName} finishes its turn (${keyHint('noteQueue')})`}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => submit('hold')}
           >
@@ -841,7 +846,7 @@ function Composer({
             data-notes-box-send
             className={quiet}
             disabled={!filled}
-            title={`Add it and type it into Claude now, as a quick reply (${keyHint('noteSendNow')})`}
+            title={`Add it and type it into ${agentName} now, as a quick reply (${keyHint('noteSendNow')})`}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => submit('send')}
           >
@@ -905,6 +910,7 @@ export function NotesPanel({
   onViewResponse: (entry: number) => void;
   onClose: () => void;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const view = useQuery(trpc.notes.list.queryOptions({ workspaceId }, { staleTime: 0 }));
@@ -1185,8 +1191,8 @@ export function NotesPanel({
             className="flex flex-1 flex-col items-start justify-center px-7 pt-6 pb-10"
           >
             <p className="text-md leading-[1.55] text-pretty text-fg-muted">
-              Jot down thoughts while Claude works. They stay private until you send them, one at a
-              time or together as one prompt.
+              Jot down thoughts while {agentName} works. They stay private until you send them, one
+              at a time or together as one prompt.
             </p>
           </div>
         ) : null}
@@ -1315,7 +1321,7 @@ export function NotesPanel({
             type="button"
             data-notes-hold-selected
             className={`${button('secondary', 'md')} h-[26px] rounded-md ${ringOut}`}
-            title="Send them as one prompt when Claude finishes its turn"
+            title={`Send them as one prompt when ${agentName} finishes its turn`}
             onClick={() => onHold(selecting ? chosen : filled)}
           >
             {compact ? 'When done' : 'Send when done'}

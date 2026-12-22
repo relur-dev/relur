@@ -15,7 +15,7 @@ import {
   antigravitySettings,
   writeContextFolder,
 } from '../agents/antigravity/launch';
-import { type AgentCheck, checkAntigravity, ownSettings } from '../agents/antigravity/setup';
+import { checkAntigravity, ownSettings, withoutApiKeys } from '../agents/antigravity/setup';
 import { ensureClaudeCodeReady, IGNORE_PERSISTED_TRUST } from '../claude/trust';
 import type { ConfigStore } from '../config/store';
 import { buildProcessEnv } from '../env/build-env';
@@ -95,9 +95,10 @@ export function newConversationArgs(args: readonly string[]): string[] | null {
 /** Whether Claude may start in a profile: its setup check passed (spec §6.11). */
 export interface ClaudeGate {
   /** Why Claude can't start in the profile, or null; waits for a running check. */
-  refusal(profileId: string): Promise<string | null>;
+  /** `fresh` checks again instead of trusting the last result. */
+  refusal(profileId: string, agent?: AgentKind, fresh?: boolean): Promise<string | null>;
   /** Starting Claude failed or it exited right away: the setup may have changed. */
-  startFailed(profileId: string): void;
+  startFailed(profileId: string, agent?: AgentKind): void;
 }
 
 /**
@@ -121,9 +122,6 @@ export interface SessionAdditions {
   env: Record<string, string>;
   pathDirs: string[];
 }
-
-/** Rule R4 for Antigravity: an API key in the shell must not replace the account's plan. */
-const ANTIGRAVITY_KEYS = ['GEMINI_API_KEY', 'GOOGLE_API_KEY'];
 
 /** Where an agent without per-session files gets them (spec §22.3, §22.5); set by the app. */
 export interface AgentFiles {
@@ -208,7 +206,7 @@ export class TerminalService {
       claude = find();
     }
     if (claude?.status !== 'running') {
-      throw new Error("Claude isn't running in this workspace; start it first");
+      throw new Error("The agent isn't running in this workspace; start it first");
     }
     this.host.write(claude.id, `\x1b[200~${prompt}\x1b[201~`);
     setTimeout(() => {
@@ -226,7 +224,7 @@ export class TerminalService {
       .list()
       .find((s) => s.workspaceId === workspaceId && s.kind === 'claude' && s.status !== 'exited');
     if (claude?.status !== 'running' || claude.resuming) {
-      throw new Error("Claude isn't running in this workspace");
+      throw new Error("The agent isn't running in this workspace");
     }
     this.host.write(claude.id, keys);
   }
@@ -354,24 +352,14 @@ export class TerminalService {
     });
   }
 
-  /** The agent of a profile and its environment: Antigravity without API keys (rule R4). */
-  private async antigravity(profile: Profile, env: Record<string, string>) {
+  /** Antigravity's settings in a profile and its environment, without API keys (as rule R4). */
+  private antigravity(profile: Profile, full: Record<string, string>) {
     const settings = profile.agents.antigravity;
     if (!settings) throw new Error(`Add ${AGENTS.antigravity.label} to ${profile.name} first`);
-    for (const key of ANTIGRAVITY_KEYS) if (!(key in profile.env)) delete env[key];
+    const env = withoutApiKeys(full, profile.env) as Record<string, string>;
     delete env[PLUGIN_DIRS_VAR];
     const file = resolveExecutable(settings.command, env);
-    return { settings, file };
-  }
-
-  /** Whether a profile's other agent is installed and signed in (spec §22.2). */
-  async checkAgent(profileId: string, kind: AgentKind): Promise<AgentCheck | null> {
-    if (kind !== 'antigravity') return null;
-    const profile = this.env.profile(profileId);
-    const env = await this.processEnv(profile);
-    const command = profile.agents.antigravity?.command ?? AGENTS.antigravity.command;
-    for (const key of ANTIGRAVITY_KEYS) if (!(key in profile.env)) delete env[key];
-    return checkAntigravity(command, resolveExecutable(command, env), env);
+    return { settings, file, env };
   }
 
   /** Deletes the folder generated for a deleted workspace's agent (spec §22.5). */
@@ -391,10 +379,13 @@ export class TerminalService {
   ): Promise<SessionInfo> {
     const profile = this.env.profile(workspace.profileId);
     const project = this.project(workspace.projectId);
-    const env = await this.processEnv(profile, project, workspace);
-    const { settings, file } = await this.antigravity(profile, env);
+    const { settings, file, env } = this.antigravity(
+      profile,
+      await this.processEnv(profile, project, workspace),
+    );
     const check = await checkAntigravity(settings.command, file, env);
     if (check.state !== 'ready' || !file) {
+      this.claudeGate?.startFailed(profile.id, 'antigravity');
       throw new Error(check.state === 'ready' ? `${settings.command} was not found` : check.reason);
     }
     const id = options.into ?? randomUUID();

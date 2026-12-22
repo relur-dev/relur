@@ -192,7 +192,7 @@ function Diagram() {
           Work
         </span>
         <span className={caption}>
-          One Claude account
+          Its agents and accounts
           <br />
           <span className="font-mono text-[11px]">~/.claude-work</span>
         </span>
@@ -214,7 +214,7 @@ function Diagram() {
         <span className={caption}>
           One task: a worktree, a branch,
           <br />
-          Claude and terminals
+          Agent and terminals
         </span>
       </div>
     </div>

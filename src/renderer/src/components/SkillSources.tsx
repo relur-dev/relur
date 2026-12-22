@@ -156,7 +156,7 @@ function AppliesTo({
 
 /**
  * The open workspaces whose running Claude started with other skills (spec
- * §13.3), with Restart Claude in all of them (`--resume`).
+ * §13.3), with Restart the agent in all of them (`--resume`).
  */
 export function RestartChangedClaudes({ profileId }: { profileId: string }) {
   const trpc = useTRPC();
@@ -173,7 +173,7 @@ export function RestartChangedClaudes({ profileId }: { profileId: string }) {
       className="flex items-center gap-3 rounded-md border border-line bg-surface px-3 py-2 text-md"
     >
       <span className="min-w-0 flex-1">
-        Claude runs with the old skills in {ids.length}{' '}
+        The agent runs with the old skills in {ids.length}{' '}
         {ids.length === 1 ? 'workspace' : 'workspaces'}. Restarting continues each conversation.
       </span>
       <button
@@ -184,7 +184,7 @@ export function RestartChangedClaudes({ profileId }: { profileId: string }) {
           for (const workspaceId of ids) restart.mutate({ workspaceId });
         }}
       >
-        Restart Claude in {ids.length}
+        Restart the agent in {ids.length}
       </button>
     </div>
   );
@@ -483,7 +483,7 @@ function SourceCard({
       {confirmRemove ? (
         <div className="space-y-2 border-t border-line pt-2 text-md">
           <p>
-            Remove {source.name}? Claude stops getting its skills from the next start.
+            Remove {source.name}? The agents stop getting its skills from the next start.
             {source.kind === 'folder' ? ' The folder itself stays.' : ''}
           </p>
           {source.kind === 'git' ? (
@@ -662,9 +662,9 @@ export function SkillSourcesEditor({
         <span className="float-right ml-2">
           <GuideLink to="skills#skill-sources" label="Skills" before={onGuide} />
         </span>
-        Claude gets these skills in this profile's sessions, for the session only: nothing is
-        written into repositories or Claude's folders. Changes are saved at once and apply when
-        Claude starts next.
+        The agents get these skills in this profile's sessions, for the session only: nothing is
+        written into repositories or the agents' folders. Changes are saved at once and apply when
+        an agent starts next.
       </p>
       <SetupGuideLink before={onGuide} />
       <RestartChangedClaudes profileId={profileId} />
@@ -712,7 +712,7 @@ export function ProjectSkills({ project }: { project: Project }) {
         <span className="float-right ml-2">
           <GuideLink to="skills#per-project" label="Skills" />
         </span>
-        The profile's skill sources. Claude in this project's workspaces, and a{' '}
+        The profile's skill sources. The agents in this project's workspaces, and a{' '}
         <span className="font-mono">claude</span> typed in its shells, get the ones switched on. Add
         or change sources in Edit profile › Skills.
       </p>

@@ -50,5 +50,5 @@ export function lastWordsOf(w: Workspace, file: string | null): LastWords | null
     w.state === 'awaiting-approval' && w.workflow?.kind === 'gate'
       ? { label: w.workflow.label ?? 'the gate', hint: w.workflow.hint ?? null }
       : null;
-  return chooseLastWords(responses, { pending, gate });
+  return chooseLastWords(responses, { pending, gate, agent: w.agent });
 }

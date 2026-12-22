@@ -4,20 +4,20 @@ The header shows what the workspace is: the task id and title, `branch ← base`
 
 The flag after the trash icon (or <kbd>{{key:flag}}</kbd>) [flags the workspace](home#flag-a-workspace) to come back to later, with an optional line on what to continue. A flagged workspace shows the flag in blue and its line next to it: click the line to change it, the flag to clear it (**Undo** brings it back for 5 seconds).
 
-A line separates the header from the tabs, whose bar holds the workspace's views at its right: **Add files** <kbd>{{key:addFiles}}</kbd>, which puts files' paths into the terminal shown, as dropping them on it does ([Add files](add-files)), **Notes** <kbd>{{key:notes}}</kbd>, a scratchpad for thoughts you send to Claude when ready ([Notes](notes)), **Responses** <kbd>{{key:responses}}</kbd> on a Claude tab ([Copy responses](copy-response)), **Open in editor** <kbd>{{key:openInEditor}}</kbd>, which opens the worktree in your [editor](open-in-editor), and **Changes** <kbd>{{key:changes}}</kbd>, which opens the [Changes panel](finishing-work). The number on **Changes** counts the changed files and updates within a second or two of a change in the workspace's folders, also one made in a shell or an editor. In a narrow window these show as icons; hover one for its name and shortcut. A workspace across several repositories shows its repositories as chips instead: the primary one with `branch ← base`, the linked ones by name on one line, with **+n more** when they don't fit. Hover a chip for its details, click it for Open in editor, New shell, {{reveal}}, Show in Changes and Unlink; see [Tasks across repositories](tasks-across-repositories#the-workspace-view).
+A line separates the header from the tabs, whose bar holds the workspace's views at its right: **Add files** <kbd>{{key:addFiles}}</kbd>, which puts files' paths into the terminal shown, as dropping them on it does ([Add files](add-files)), **Notes** <kbd>{{key:notes}}</kbd>, a scratchpad for thoughts you send to the agent when ready ([Notes](notes)), **Responses** <kbd>{{key:responses}}</kbd> on an agent tab ([Copy responses](copy-response)), **Open in editor** <kbd>{{key:openInEditor}}</kbd>, which opens the worktree in your [editor](open-in-editor), and **Changes** <kbd>{{key:changes}}</kbd>, which opens the [Changes panel](finishing-work). The number on **Changes** counts the changed files and updates within a second or two of a change in the workspace's folders, also one made in a shell or an editor. In a narrow window these show as icons; hover one for its name and shortcut. A workspace across several repositories shows its repositories as chips instead: the primary one with `branch ← base`, the linked ones by name on one line, with **+n more** when they don't fit. Hover a chip for its details, click it for Open in editor, New shell, {{reveal}}, Show in Changes and Unlink; see [Tasks across repositories](tasks-across-repositories#the-workspace-view).
 
 ## Tabs
 
 | Tab | What it shows |
 | --- | --- |
-| Claude | The Claude Code session for this task. Always first |
+| The agent | The Claude Code session for this task. Always first |
 | Setup | The setup commands' output, when the project has setup |
 | Shell | A terminal in the worktree, with the workspace's environment. **+** after the tabs or <kbd>{{key:newShell}}</kbd> opens another. Across several repositories, shells are named after their repository |
 | A page icon and the document label, for example Spec | With a [workflow](workflows#the-status-file-in-the-workspace): the task's status file, read-only, after the terminals |
 
-Switch to the next or previous tab with <kbd>{{keys:cycleTabs}}</kbd>. <kbd>{{key:closeTab}}</kbd> closes a tab; closing a running Claude asks first. When Claude has exited, <kbd>{{key:restartClaude}}</kbd> in its tab starts it again, continuing the same conversation.
+Switch to the next or previous tab with <kbd>{{keys:cycleTabs}}</kbd>. <kbd>{{key:closeTab}}</kbd> closes a tab; closing a running agent asks first. When the agent has exited, <kbd>{{key:restartClaude}}</kbd> in its tab starts it again, continuing the same conversation.
 
-A click into a terminal that doesn't have the focus only gives it the focus: the click doesn't reach Claude, so it doesn't move the cursor in a prompt you've started typing. Click again to place the cursor.
+A click into a terminal that doesn't have the focus only gives it the focus: the click doesn't reach the agent, so it doesn't move the cursor in a prompt you've started typing. Click again to place the cursor.
 
 ## Under the tabs
 
@@ -25,7 +25,7 @@ A bar under the tabs says when something needs doing:
 
 - **Running setup. Claude starts when it finishes.** while setup runs.
 - When setup failed, the error with **Retry**, **Start Claude anyway** and **Delete…**; see [Setup for new workspaces](workspace-setup#when-setup-fails).
-- **Claude isn't running in this workspace.** with **Start Claude**, once Claude has exited or was never started; Claude starts again in its own tab. When there was no conversation to resume, a note says Claude started a new one; see [Quitting and resuming](resume#when-there-is-nothing-to-resume).
+- **Claude isn't running in this workspace.** with **Start Claude**, once the agent has exited or was never started; the agent starts again in its own tab. When there was no conversation to resume, a note says the agent started a new one; see [Quitting and resuming](resume#when-there-is-nothing-to-resume).
 - **Claude didn't finish when {{app}} closed:** and why, with **Continue** and **Dismiss**, when the workspace is unfinished; see [The Unfinished marker](resume#the-unfinished-marker).
 - When the branch is merged, **Delete workspace?** with **Delete…**; see [Finishing work](finishing-work#the-pr-badge). To keep working in the workspace, dismiss it with **×**: it stays away for that workspace, also after a restart, until the branch is merged again after new commits. The workspace stays under Merged on Home's Board.
 
@@ -37,7 +37,7 @@ A bar under the tabs says when something needs doing:
 
 ## The environment
 
-Claude, setup and every shell of a workspace get these variables, besides the profile's account:
+The agent, setup and every shell of a workspace get these variables, besides the profile's account:
 
 | Variable | Value |
 | --- | --- |

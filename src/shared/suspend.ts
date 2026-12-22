@@ -33,7 +33,7 @@ export function suspendDelay(profile: {
  * (spec §9.8), naming the profiles it changed when there are several.
  */
 export function suspendDefaultNotice(profiles: readonly string[]): string {
-  const text = `${BRAND.displayName} now suspends Claude sessions you haven't used for ${DEFAULT_SUSPEND_MIN} minutes, to save memory. They resume when you open them.`;
+  const text = `${BRAND.displayName} now suspends sessions you haven't used for ${DEFAULT_SUSPEND_MIN} minutes, to save memory. They resume when you open them.`;
   return profiles.length > 1 ? `${text} Profiles: ${listOf(profiles)}.` : text;
 }
 
@@ -48,7 +48,7 @@ export const SUSPENDED_TOOLTIP = 'Suspended to save memory; resumes when you ope
  * none saved to resume (spec §9.8).
  */
 export const NEW_CONVERSATION_NOTE =
-  'There was no saved conversation to resume, so Claude started a new one.';
+  'There was no saved conversation to resume, so a new one was started.';
 
 /** How long a resume waits for Claude's SessionStart before it counts as ready (spec §9.8). */
 export const RESUME_READY_MS = 20_000;
@@ -127,9 +127,9 @@ export function suspendDue(
 export const BLOCKER_TEXT: Record<SuspendBlocker, string> = {
   off: 'suspension is off',
   resuming: 'resuming',
-  kept: 'Keep Claude Running is on',
+  kept: 'Keep Running is on',
   shown: 'shown in a window',
-  busy: "Claude isn't idle",
+  busy: "the agent isn't idle",
   background: 'background work running',
   draft: 'a draft in the prompt',
   'no-conversation': 'no conversation yet',

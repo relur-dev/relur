@@ -1,6 +1,7 @@
+import { AGENTS, agentsOf, forAgent } from '@shared/agents';
 import { BRAND } from '@shared/brand';
 import type { Profile, Project } from '@shared/schemas';
-import { accountFolder, setupPassed, setupWarning } from '@shared/setup';
+import { profileWarning, readyAgents } from '@shared/setup';
 import { matchShortcut, type ShortcutId } from '@shared/shortcuts';
 import { needsYou, soundKey } from '@shared/status';
 import type { SessionInfo } from '@shared/terminal-protocol';
@@ -41,6 +42,7 @@ import { type GuideTarget, GuideView, target } from './guide/GuideView';
 import { GuideContext } from './guide/link';
 import { LAST_SHOWN_KEY, type LastShown, parseLastShown, resolveLastShown } from './last-shown';
 import { trpcClient, useTRPC } from './trpc';
+import { AgentNameContext } from './ui/agent-name';
 import { button, iconButton, isMac, Kbd } from './ui/controls';
 import { requestOnOpen } from './ui/open-requests';
 import { useProjectDisclosure } from './ui/project-disclosure';
@@ -244,6 +246,8 @@ export function App() {
   );
   // Opens a workspace's Claude tab (⌘J, Home, a clicked notification).
   const openRequest = useRef<(workspaceId: string) => void>(() => {});
+  // A workspace's agent by name, for notices from a subscription.
+  const agentOf = useRef<(workspaceId: string) => string>(() => AGENTS.claude.short);
   // A clicked notification (spec §10.3), until the workspaces and sessions
   // are loaded: a window just opened for the click has none yet.
   const [notificationClick, setNotificationClick] = useState<string | null>(null);
@@ -326,7 +330,7 @@ export function App() {
         }
         setAppNotice({
           text: byClaude
-            ? `Claude linked ${repoName} to ${workspaceName}`
+            ? `${agentOf.current(workspaceId)} linked ${repoName} to ${workspaceName}`
             : `${repoName} was linked to ${workspaceName} from a terminal`,
           info: true,
         });
@@ -348,13 +352,18 @@ export function App() {
   const profile = profiles.find((p) => p.id === selectedProfile) ?? profiles[0] ?? null;
   const profileId = profile?.id ?? null;
   const profileProjects = (currentConfig?.projects ?? []).filter((p) => p.profileId === profileId);
+  agentOf.current = (id) =>
+    AGENTS[workspaces.data?.find((w) => w.id === id)?.agent ?? 'claude'].short;
   const profileWorkspaces = (workspaces.data ?? []).filter((w) => w.profileId === profileId);
 
   // The profile's setup check (spec §6.11); until it passes, projects and Claude are gated.
   // All profiles at once, so switching profiles never waits for a result.
   const setupChecks = useQuery(trpc.setup.all.queryOptions());
+  const currentProfile = profiles.find((p) => p.id === profileId) ?? null;
   const setupCheck = profileId ? (setupChecks.data?.[profileId] ?? null) : null;
-  const setupOk = setupPassed(setupCheck);
+  // One agent that is ready is enough (spec §22.2).
+  const setupOk = Boolean(currentProfile && readyAgents(currentProfile, setupCheck).length > 0);
+  const hasClaude = !currentProfile || agentsOf(currentProfile).includes('claude');
 
   const chosen = (profileId && views[profileId]) || HOME;
   // A removed project falls back to the home terminal, a deleted workspace to its project.
@@ -751,7 +760,7 @@ export function App() {
     // In the Guide, the keys below belong to the profile's views.
     if (guideOpen) return false;
     if (is('startClaude') !== -1) {
-      if (view.kind === 'workspace' || view.kind === 'setup') return false;
+      if (view.kind === 'workspace' || view.kind === 'setup' || !hasClaude) return false;
       if (!setupOk) openSetup({ open: 'startClaude', from: view });
       else startClaudeIn(view);
       return true;
@@ -1055,44 +1064,49 @@ export function App() {
                             view.kind === 'setup' && view.then
                               ? {
                                   title: `Finish setting up ${profile.name} to ${view.then.open === 'newWorkspace' ? 'open New workspace' : 'start Claude'}`,
-                                  subtitle: `It opens as soon as all three checks pass. The Home terminal of ${profile.name} still works.`,
+                                  subtitle: `It opens as soon as an agent is ready. The Home terminal of ${profile.name} still works.`,
                                 }
                               : view.kind === 'setup' || !project
                                 ? {
                                     title: `Set up ${profile.name}`,
-                                    subtitle: `Claude Code for ${profile.name} uses ${accountFolder(profile)}.`,
+                                    subtitle: `The agents of ${profile.name}, and whether they can start.`,
                                   }
                                 : {
                                     title: `Finish setting up ${profile.name} to open ${workspace ? (workspace.task.id ?? workspace.name) : project.name}`,
-                                    subtitle: `It opens as soon as all three checks pass. The Home terminal of ${profile.name} still works.`,
+                                    subtitle: `It opens as soon as an agent is ready. The Home terminal of ${profile.name} still works.`,
                                   }
                           }
                         />
                       </div>
                     </div>
                   ) : profile && workspace ? (
-                    <WorkspaceView
-                      key={tabKey}
-                      profile={profile}
-                      projects={(currentConfig?.projects ?? []).filter(
-                        (p) => p.profileId === profile.id,
-                      )}
-                      workspace={workspace}
-                      sessions={viewSessions}
-                      activeId={selectedTab[tabKey] ?? null}
-                      notice={claudeNotices[workspace.id] ?? workspaceShell.error?.message ?? null}
-                      linkNotice={linkNotices[workspace.id] ?? null}
-                      onDismissLinkNotice={() =>
-                        setLinkNotices(({ [workspace.id]: _gone, ...rest }) => rest)
-                      }
-                      onSelect={showSession}
-                      onDelete={() => setDeleting(workspace)}
-                      changesOpen={changesOpen.has(workspace.id)}
-                      onToggleChanges={() => toggleChanges(workspace.id)}
-                      notesOpen={notesOpen.has(workspace.id)}
-                      onNotesOpen={showNotes}
-                      onPanels={onPanels}
-                    />
+                    <AgentNameContext value={AGENTS[workspace.agent].short}>
+                      <WorkspaceView
+                        key={tabKey}
+                        profile={profile}
+                        projects={(currentConfig?.projects ?? []).filter(
+                          (p) => p.profileId === profile.id,
+                        )}
+                        workspace={workspace}
+                        sessions={viewSessions}
+                        activeId={selectedTab[tabKey] ?? null}
+                        notice={
+                          claudeNotices[workspace.id] ?? workspaceShell.error?.message ?? null
+                        }
+                        linkNotice={linkNotices[workspace.id] ?? null}
+                        onDismissLinkNotice={() =>
+                          setLinkNotices(({ [workspace.id]: _gone, ...rest }) => rest)
+                        }
+                        onSelect={showSession}
+                        onDelete={() => setDeleting(workspace)}
+                        onSetUp={() => openSetup()}
+                        changesOpen={changesOpen.has(workspace.id)}
+                        onToggleChanges={() => toggleChanges(workspace.id)}
+                        notesOpen={notesOpen.has(workspace.id)}
+                        onNotesOpen={showNotes}
+                        onPanels={onPanels}
+                      />
+                    </AgentNameContext>
                   ) : profile && project ? (
                     <ProjectView
                       key={tabKey}
@@ -1138,7 +1152,9 @@ export function App() {
           <StatusBar
             profile={profile}
             location={location}
-            setupWarning={setupWarning(setupCheck)}
+            setupWarning={
+              currentProfile ? profileWarning(currentProfile, setupCheck, workspace?.agent) : null
+            }
             onOpenSetup={() => openSetup()}
             usage={{
               snapshot: (profileId && usage.data?.[usageKey(profileId, workspace?.agent)]) || null,
@@ -1185,8 +1201,11 @@ export function App() {
           ) : null}
           {closingClaude ? (
             <Modal
-              title="Close Claude?"
-              description="Closing the tab stops this Claude session. Its conversation can be resumed with Start Claude."
+              title={`Close ${AGENTS[closingClaude.agent ?? 'claude'].short}?`}
+              description={forAgent(
+                'Closing the tab stops this Claude session. Its conversation can be resumed with Start Claude.',
+                closingClaude.agent,
+              )}
               onClose={() => setClosingClaude(null)}
             >
               <form
@@ -1206,7 +1225,7 @@ export function App() {
                     Cancel <Kbd>Esc</Kbd>
                   </button>
                   <button type="submit" className={button('danger', 'lg')}>
-                    Close Claude
+                    Close {AGENTS[closingClaude.agent ?? 'claude'].short}
                   </button>
                 </ModalFooter>
               </form>
@@ -1277,6 +1296,10 @@ export function App() {
               projects={profileProjects}
               initialProject={newWorkspace.project}
               onClose={() => setNewWorkspace(null)}
+              onSetUp={() => {
+                setNewWorkspace(null);
+                openSetup();
+              }}
               onOpenElsewhere={(at, project) => {
                 // Spec §7.6: the branch's workspace, Open as workspace for its
                 // worktree, or the project for its main checkout.
@@ -1317,26 +1340,28 @@ export function App() {
             />
           ) : null}
           {deleting ? (
-            <DeleteWorkspaceDialog
-              workspace={deleting}
-              projects={currentConfig?.projects ?? []}
-              remote={
-                currentConfig?.projects.find((p) => p.id === deleting.projectId)?.remote ?? null
-              }
-              onClose={() => setDeleting(null)}
-              onCommitFirst={() => {
-                toggleChanges(deleting.id, true);
-                setDeleting(null);
-              }}
-              onDeleted={({ teardown }) => {
-                setDeleting(null);
-                if (teardown && !teardown.ok) {
-                  setAppNotice({
-                    text: `${deleting.name} was deleted, but its teardown didn't finish: ${teardown.message}.${teardown.output ? `\n${teardown.output}` : ''}`,
-                  });
+            <AgentNameContext value={AGENTS[deleting.agent].short}>
+              <DeleteWorkspaceDialog
+                workspace={deleting}
+                projects={currentConfig?.projects ?? []}
+                remote={
+                  currentConfig?.projects.find((p) => p.id === deleting.projectId)?.remote ?? null
                 }
-              }}
-            />
+                onClose={() => setDeleting(null)}
+                onCommitFirst={() => {
+                  toggleChanges(deleting.id, true);
+                  setDeleting(null);
+                }}
+                onDeleted={({ teardown }) => {
+                  setDeleting(null);
+                  if (teardown && !teardown.ok) {
+                    setAppNotice({
+                      text: `${deleting.name} was deleted, but its teardown didn't finish: ${teardown.message}.${teardown.output ? `\n${teardown.output}` : ''}`,
+                    });
+                  }
+                }}
+              />
+            </AgentNameContext>
           ) : null}
           {deletingMerged ? (
             <DeleteWorkspacesDialog

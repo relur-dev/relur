@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { agentsOf, defaultAgent } from '@shared/agents';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ConfigStore } from '../config/store';
 import { EnvService } from '../env/service';
@@ -350,5 +351,34 @@ describe('alias helpers', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('creates a profile without Claude Code, and adds it later with an account (spec §22.1)', async () => {
+    const solo = await profiles.create({
+      name: 'Solo',
+      color: 'blue',
+      agents: ['antigravity'],
+      account: { kind: 'new' },
+    });
+    expect(agentsOf(solo)).toEqual(['antigravity']);
+    expect(defaultAgent(solo)).toBe('antigravity');
+    expect(fs.existsSync(path.join(home, '.claude-solo')), 'no Claude folder').toBe(false);
+    await profiles.setAgents('solo', {
+      agents: ['claude', 'antigravity'],
+      default: 'claude',
+      account: { kind: 'new' },
+    });
+    const written = () => JSON.parse(fs.readFileSync(file, 'utf8')).profiles[0];
+    expect(written()).toMatchObject({
+      agents: { default: 'claude', antigravity: {} },
+      env: { CLAUDE_CONFIG_DIR: '~/.claude-solo' },
+    });
+    expect(fs.existsSync(path.join(home, '.claude-solo'))).toBe(true);
+    // Claude Code alone isn't written.
+    await profiles.setAgents('solo', { agents: ['claude'], default: 'antigravity' });
+    expect(written()).not.toHaveProperty('agents');
+    await expect(profiles.setAgents('solo', { agents: [], default: 'claude' })).rejects.toThrow(
+      /at least one/,
+    );
   });
 });

@@ -1,6 +1,6 @@
 # Finishing work
 
-{{app}} helps you commit, push and open a pull request, then shows when it's merged. If you merge locally instead, **Merge into main** fast-forwards your local base branch to the workspace's branch, after bringing your local main up to date with the remote's, and with Claude rebasing it first when main has moved on. It never pushes.
+{{app}} helps you commit, push and open a pull request, then shows when it's merged. If you merge locally instead, **Merge into main** fast-forwards your local base branch to the workspace's branch, after bringing your local main up to date with the remote's, and with the agent rebasing it first when main has moved on. It never pushes.
 
 ## The Changes panel
 
@@ -11,7 +11,7 @@
 
 Pick a file to see its diff, read-only. **Unified** and **Side by side** above the diff choose how it's shown; the choice stays for every workspace, also after a restart. Side by side needs room: in a narrow panel the diff stays unified and says so, until you widen the panel or use Full view. <kbd>↑</kbd> <kbd>↓</kbd> move between files; <kbd>Esc</kbd> goes back to the terminal.
 
-![The Changes panel beside the Claude terminal: three uncommitted files, the diff of src/routes/login.ts with its added and removed lines, and the commit message with Commit 3 files below.](images/changes-panel.webp)
+![The Changes panel beside the agent's terminal: three uncommitted files, the diff of src/routes/login.ts with its added and removed lines, and the commit message with Commit 3 files below.](images/changes-panel.webp)
 
 Drag the panel's left edge to make it wider or narrower; double-click the edge for the default width. The width stays after a restart. **Full view** in the panel's header, or <kbd>{{key:changesFullView}}</kbd>, gives it the whole workspace area, with the terminal hidden for the moment; **Side panel**, <kbd>{{key:changesFullView}}</kbd> or <kbd>Esc</kbd> puts it back.
 
@@ -27,15 +27,15 @@ To change a file, open it in your editor: **Open**, on a file's row when you hov
 
 When the base branch has commits your branch doesn't, the panel says so above Commit: **↓12 behind origin/main**. If merging them would conflict, it adds **conflicts in 3 files** in amber (hover it for the files), and the workspace's header shows **Conflicts with main** until it's resolved; click it to open the Changes panel. This is common for a branch that has been open a while, such as a colleague's pull request.
 
-**Ask Claude to merge main** asks Claude in the Claude tab to fetch the base, merge it into the branch, resolve the conflicts so both sides' changes keep working, run the project's checks and commit the merge. Claude is told not to rebase or force-push: others may have the branch, and its pull request would lose its history. {{app}} fetches the base by itself about once a minute while you look at the panel. Seeing the conflicts needs git 2.38 or newer; with an older git, only how far behind the branch is shows.
+**Ask Claude to merge main** asks the agent in the agent's tab to fetch the base, merge it into the branch, resolve the conflicts so both sides' changes keep working, run the project's checks and commit the merge. The agent is told not to rebase or force-push: others may have the branch, and its pull request would lose its history. {{app}} fetches the base by itself about once a minute while you look at the panel. Seeing the conflicts needs git 2.38 or newer; with an older git, only how far behind the branch is shows.
 
 ## Commit, Push, Create PR
 
 The panel's bottom shows one step at a time:
 
-1. **Commit**, while there are uncommitted files: the message starts as `ID: title` (the title alone without an id). **Commit n files** commits everything. **Ask Claude to write it** asks Claude in the Claude tab to write the message and commit.
-2. **Push**, while there are unpushed commits: **Push n commits to <remote>** sends the branch to the remote; a branch that tracks one on the remote, like one from [an existing branch](new-workspace#from-an-existing-branch), goes to that one. If the remote's branch has commits yours doesn't (someone else pushed), the push is refused and the panel offers **Ask Claude to merge origin/<branch>**: Claude merges them in and pushes. If git has no credentials for the remote, you get an explanation instead of a password prompt: set up a credential helper, an SSH key or a CLI login like `gh auth login`, and push once from a Shell tab. A push that gets no answer gives up after 2 minutes.
-3. **Create PR**, once the branch is pushed and no pull request is known: **Create PR** runs your [PR create command](#pr-commands); without one, **Create PR with Claude** asks Claude in the Claude tab to open the pull request. For a branch that was there before the workspace, Claude is told it may have a pull request already, and to tell you its URL rather than open another.
+1. **Commit**, while there are uncommitted files: the message starts as `ID: title` (the title alone without an id). **Commit n files** commits everything. **Ask Claude to write it** asks the agent in the agent's tab to write the message and commit.
+2. **Push**, while there are unpushed commits: **Push n commits to <remote>** sends the branch to the remote; a branch that tracks one on the remote, like one from [an existing branch](new-workspace#from-an-existing-branch), goes to that one. If the remote's branch has commits yours doesn't (someone else pushed), the push is refused and the panel offers **Ask Claude to merge origin/<branch>**: the agent merges them in and pushes. If git has no credentials for the remote, you get an explanation instead of a password prompt: set up a credential helper, an SSH key or a CLI login like `gh auth login`, and push once from a Shell tab. A push that gets no answer gives up after 2 minutes.
+3. **Create PR**, once the branch is pushed and no pull request is known: **Create PR** runs your [PR create command](#pr-commands); without one, **Create PR with Claude** asks the agent in the agent's tab to open the pull request. For a branch that was there before the workspace, the agent is told it may have a pull request already, and to tell you its URL rather than open another.
 
 Then the panel shows the PR badge. Projects without a remote show only Commit, with a note on adding one: `git remote add origin <url>` in a Shell tab, which {{app}} picks up by itself. See [A new repository](add-project#a-new-repository).
 
@@ -48,10 +48,10 @@ If you merge locally rather than through a pull request, **Merge into main** doe
 - **Your local main is brought up to date first**, so the result can be pushed. When main tracks a branch on the remote (as it does in a clone, `origin/main`), {{app}} fetches it first, giving up after 30 seconds. If your local main is behind it, main is fast-forwarded to `origin/main` before the merge, under the same rules as the merge itself; the panel says so beforehand, "main is 3 behind origin/main; it's updated first", and afterwards under the outcome. If your main and `origin/main` have both moved on, {{app}} stops and changes nothing: "main and origin/main have both moved on: update main first" (pull in your main checkout, then merge again). If the fetch fails, say you're offline, the merge goes ahead with your local main as it is and says so. When main tracks nothing, or the project has no remote, nothing is fetched.
 
 - **Your main checkout** is only fast-forwarded, and only while main is checked out there with no changed files. New files that git doesn't track yet don't count, but git won't overwrite one, and then you see git's message. {{app}} never switches the branch there. If your main checkout is on another branch, main is moved without touching any files. If main is checked out in some other worktree, {{app}} leaves it alone and tells you where.
-- **When main has moved on**, a fast-forward isn't possible. {{app}} then asks Claude in the Claude tab to rebase the branch onto your local main (already up to date with the remote's), resolve any conflicts, run the project's checks as its `CLAUDE.md` says, and commit. Claude ends with **Ready to merge.** or **Not ready to merge:** and the reason. The workspace shows **Rebasing for merge…**. When Claude's turn ends, {{app}} tries once more. If it works, the workspace moves to Merged; if not, the panel says why (conflicts left, the checks failed, main moved again) and stops. It doesn't ask Claude again. **Cancel** stops waiting; Claude finishes its turn anyway, and nothing is merged.
-- **A branch you've already pushed**, or one with a pull request, would need a force-push after a rebase, which {{app}} never does. So it asks first. **Merge main into the branch** (the default) has Claude merge main in instead, which keeps the branch's history and its pull request as they are. **Rebase anyway** leaves the branch on the remote behind; force-push it yourself, or delete it.
+- **When main has moved on**, a fast-forward isn't possible. {{app}} then asks the agent in the agent's tab to rebase the branch onto your local main (already up to date with the remote's), resolve any conflicts, run the project's checks as its `CLAUDE.md` says, and commit. The agent ends with **Ready to merge.** or **Not ready to merge:** and the reason. The workspace shows **Rebasing for merge…**. When the agent's turn ends, {{app}} tries once more. If it works, the workspace moves to Merged; if not, the panel says why (conflicts left, the checks failed, main moved again) and stops. It doesn't ask the agent again. **Cancel** stops waiting; the agent finishes its turn anyway, and nothing is merged.
+- **A branch you've already pushed**, or one with a pull request, would need a force-push after a rebase, which {{app}} never does. So it asks first. **Merge main into the branch** (the default) has the agent merge main in instead, which keeps the branch's history and its pull request as they are. **Rebase anyway** leaves the branch on the remote behind; force-push it yourself, or delete it.
 
-Merge doesn't start while Claude is working, or while it waits for you to answer a permission request or a question. If you quit {{app}} while Claude rebases, the wait is forgotten: press Merge again. Across several repositories, each one merges into its own base; see [Tasks across repositories](tasks-across-repositories#finishing).
+Merge doesn't start while the agent is working, or while it waits for you to answer a permission request or a question. If you quit {{app}} while the agent rebases, the wait is forgotten: press Merge again. Across several repositories, each one merges into its own base; see [Tasks across repositories](tasks-across-repositories#finishing).
 
 ## The PR badge
 
@@ -67,7 +67,7 @@ When it's merged, the workspace offers **Delete…**, in a bar you can dismiss w
 
 ## PR commands
 
-By default {{app}} needs no setup for pull requests: Claude opens them, and git tells when they're merged. To use your own commands instead, set them in [Edit profile](edit-profile) › General under **Pull request commands**. A project's own commands go in {{app}}'s `config.json` (in `{{configDir}}`), in the same shape:
+By default {{app}} needs no setup for pull requests: the agent opens them, and git tells when they're merged. To use your own commands instead, set them in [Edit profile](edit-profile) › General under **Pull request commands**. A project's own commands go in {{app}}'s `config.json` (in `{{configDir}}`), in the same shape:
 
 ```json
 "pr": {
@@ -87,4 +87,4 @@ A project's `pr` fields override the profile's. With either command set, [Home](
 
 ## Commit identity
 
-The commit name and email in [Edit profile](edit-profile) are used for commits in that profile's terminals and Claude, and for the commits {{app}} makes. Leave them empty to use your git config.
+The commit name and email in [Edit profile](edit-profile) are used for commits in that profile's terminals and the agent, and for the commits {{app}} makes. Leave them empty to use your git config.

@@ -342,7 +342,7 @@ export const setupFailed = (w: Pick<Workspace, 'state' | 'stateMessage'>) =>
  * trust only the folder it starts in, not linked ones.
  */
 export const LINK_TRUST_NOTE =
-  "Claude loads this repository's CLAUDE.md and skills without asking; only link repositories you trust.";
+  "The agent loads this repository's instructions (CLAUDE.md, AGENTS.md) and skills without asking; only link repositories you trust.";
 
 /**
  * A git worktree of a project that no workspace uses (spec §13.6), with the

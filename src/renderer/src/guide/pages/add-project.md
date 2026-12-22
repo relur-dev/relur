@@ -51,7 +51,7 @@ Under **Worktrees**, choose **Default** or **Choose folder…**. See [Where work
 Click a project's name in the sidebar to open its view; it also opens after you add one. Its header has:
 
 - **New workspace** <kbd>{{key:newWorkspace}}</kbd>, **Open shell** <kbd>{{key:newShell}}</kbd>, **Start Claude here** <kbd>{{key:startClaude}}</kbd> and **Open in editor** <kbd>{{key:openInEditor}}</kbd>. All but the first run in the main checkout; see [Start Claude here](start-claude-here).
-- **Path**, **Base branch**, **Remote** and **Worktrees**, and **Memory** while any of the project's Claude sessions runs ([Memory](memory)). **Remote** has **Change…**: choose one of the repository's remotes, or none. **Worktrees** has **Change…** (and **Use default** once you chose a folder).
+- **Path**, **Base branch**, **Remote** and **Worktrees**, and **Memory** while any of the project's agent sessions runs ([Memory](memory)). **Remote** has **Change…**: choose one of the repository's remotes, or none. **Worktrees** has **Change…** (and **Use default** once you chose a folder).
 - **Remove…**; see [Removing a project](remove-project).
 
 Below are its tabs:
@@ -71,7 +71,7 @@ The Workspaces tab shows the project's workspaces on the same [Board](home#overv
 - Workspaces of other projects that are [linked into this one](tasks-across-repositories) show too, marked **↗** and the project they belong to. The tab counts them apart: **Workspaces 2 + 1 linked**.
 - **Columns** is at the right of the tabs. Your columns are the same as on Home: hide or move one here and it changes there too. The Board isn't grouped by project here.
 
-Hover over a card for its [memory](memory), how long ago it was last active, its [workflow](workflows) status and whether its Claude will be [suspended](suspend#why-one-isn-t-suspended).
+Hover over a card for its [memory](memory), how long ago it was last active, its [workflow](workflows) status and whether its agent will be [suspended](suspend#why-one-isn-t-suspended).
 
 ![The project view of api-service: its header with New workspace, Open shell, Start Claude here and Open in editor, its path, base branch, remote, worktrees and memory, then the Workspaces tab, "2 + 1 linked", with Columns at the right and the Board: Needs you with a workspace linked in from web-app at Spec review, Working with a workspace and its memory, and Ready to ship with a suspended one; each card shows its branch.](images/project-board.webp)
 

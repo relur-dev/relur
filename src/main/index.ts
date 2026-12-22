@@ -926,7 +926,7 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
           message: `Stop ${sessions}?`,
           detail: `Quitting stops ${busy === 1 ? 'it' : 'them'}. ${
             unfinished?.quitNote(claudeWorkspaces(busySessions)) ??
-            'Claude conversations can be resumed later.'
+            'Conversations can be resumed later.'
           }`,
           buttons: ['Quit', 'Cancel'],
           defaultId: 0,

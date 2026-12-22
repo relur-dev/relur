@@ -3,7 +3,7 @@ import appIcon from '../../../../build/icon.svg';
 import { button, Kbd } from '../ui/controls';
 
 /** Shown next to every account action: the app never handles the Claude login (spec D12). */
-export const LOGIN_PROMISE = `${BRAND.displayName} never handles your Claude login. It runs Claude Code's own commands in a terminal you can see, and sign-in finishes in your browser.`;
+export const LOGIN_PROMISE = `${BRAND.displayName} never handles your logins. It runs each agent's own commands in a terminal you can see, and sign-in finishes in your browser.`;
 
 /** The main area while there are no profiles (spec §6.11, first launch). */
 export function FirstLaunch({ onCreateProfile }: { onCreateProfile: (() => void) | null }) {
@@ -16,8 +16,9 @@ export function FirstLaunch({ onCreateProfile }: { onCreateProfile: (() => void)
             Welcome to {BRAND.displayName}
           </h1>
           <p className="text-[13.5px] leading-normal text-pretty text-fg-muted">
-            Run Claude Code sessions side by side, one worktree per task. A profile pairs one Claude
-            account with its projects, so work and personal stay apart.
+            Run coding agents side by side, one worktree per task: Claude Code and Antigravity CLI.
+            A profile pairs your agents and accounts with their projects, so work and personal stay
+            apart.
           </p>
         </div>
         <button

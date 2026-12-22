@@ -263,9 +263,9 @@ describe('SuspendService (spec §9.8)', () => {
     delay = null;
     pass(1);
     expect(logged).toEqual([
-      "suspend a: not suspended: Claude isn't idle",
+      "suspend a: not suspended: the agent isn't idle",
       'suspend a: not suspended: background work running',
-      'suspend a: not suspended: Keep Claude Running is on',
+      'suspend a: not suspended: Keep Running is on',
       'suspend a: not suspended: suspension is off',
     ]);
   });

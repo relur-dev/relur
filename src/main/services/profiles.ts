@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
-import type { AgentKind } from '@shared/agents';
+import { type AgentKind, agentsOf } from '@shared/agents';
 import { isProfileColor } from '@shared/profile-colors';
 import {
   type AccountChoice,
@@ -20,6 +20,20 @@ import { inspectAccountFolder, isDefaultFolder, listAccountFolders } from '../pr
 import { aliasLine, appendLineOnce, hasLine, shellKind, shellRcFile } from '../profiles/alias';
 
 type RawProfile = Record<string, unknown> & { id?: unknown };
+
+/** `agents` as written in config.json; null for Claude Code alone, which isn't written. */
+function agentsEntry(
+  agents: AgentKind[],
+  first: AgentKind,
+  antigravity: unknown = {},
+): Record<string, unknown> | null {
+  if (agents.length === 1 && agents[0] === 'claude') return null;
+  return {
+    default: agents.includes(first) ? first : agents[0],
+    ...(agents.includes('claude') ? {} : { claude: false }),
+    ...(agents.includes('antigravity') ? { antigravity: antigravity ?? {} } : {}),
+  };
+}
 
 /** Creating, editing and removing profiles in the app (spec §6.11). */
 export class ProfileService {
@@ -75,7 +89,14 @@ export class ProfileService {
    * Adds a profile to config.json, keeping fields the app doesn't know. A new
    * account gets an empty `~/.claude-<id>`; an existing one isn't touched.
    */
-  async create(input: { name: string; color: string; account: AccountChoice }): Promise<Profile> {
+  async create(input: {
+    name: string;
+    color: string;
+    /** Its agents (spec §22.1); Claude Code alone when not given. */
+    agents?: AgentKind[];
+    /** Claude Code's account; not used without it. */
+    account: AccountChoice;
+  }): Promise<Profile> {
     const name = input.name.trim();
     if (!name) throw new Error('Give the profile a name');
     if (!isProfileColor(input.color)) throw new Error(`Unknown color "${input.color}"`);
@@ -85,21 +106,10 @@ export class ProfileService {
       this.profiles().map((p) => p.id),
     );
 
-    let folder: string | null = null;
-    if (input.account.kind === 'existing') {
-      const absolute = expandHome(input.account.folder, homeDir);
-      if (!fs.existsSync(absolute) || !fs.statSync(absolute).isDirectory()) {
-        throw new Error(`${input.account.folder} is not a folder`);
-      }
-      folder = isDefaultFolder(absolute, homeDir) ? null : contractHome(absolute, homeDir);
-    } else if (input.account.kind === 'new') {
-      folder = newAccountFolder(id);
-      const absolute = expandHome(folder, homeDir);
-      if (fs.existsSync(absolute)) {
-        throw new Error(`${folder} already exists. Choose it under "Use an existing login".`);
-      }
-      fs.mkdirSync(absolute, { mode: 0o700 });
-    }
+    const agents = input.agents ?? ['claude'];
+    if (agents.length === 0) throw new Error('Choose at least one agent');
+    const folder = agents.includes('claude') ? this.accountFor(id, input.account, homeDir) : null;
+    const written = agentsEntry(agents, agents[0] as AgentKind);
 
     const config = this.config.update((raw) => {
       if (!Array.isArray(raw.profiles)) raw.profiles = [];
@@ -107,12 +117,36 @@ export class ProfileService {
         id,
         name,
         color: input.color,
+        ...(written ? { agents: written } : {}),
         env: folder ? { CLAUDE_CONFIG_DIR: folder } : {},
         // Written, so the start never counts it as a profile from before (spec §9.8).
         suspendIdleMin: DEFAULT_SUSPEND_MIN,
       });
     });
     return config.profiles.find((p) => p.id === id) as Profile;
+  }
+
+  /**
+   * The folder of an account choice as written in config.json, null for the
+   * default one. A new account's folder is created, empty.
+   */
+  private accountFor(id: string, account: AccountChoice, homeDir: string): string | null {
+    let folder: string | null = null;
+    if (account.kind === 'existing') {
+      const absolute = expandHome(account.folder, homeDir);
+      if (!fs.existsSync(absolute) || !fs.statSync(absolute).isDirectory()) {
+        throw new Error(`${account.folder} is not a folder`);
+      }
+      folder = isDefaultFolder(absolute, homeDir) ? null : contractHome(absolute, homeDir);
+    } else if (account.kind === 'new') {
+      folder = newAccountFolder(id);
+      const absolute = expandHome(folder, homeDir);
+      if (fs.existsSync(absolute)) {
+        throw new Error(`${folder} already exists. Choose it under "Use an existing login".`);
+      }
+      fs.mkdirSync(absolute, { mode: 0o700 });
+    }
+    return folder;
   }
 
   /**
@@ -241,14 +275,30 @@ export class ProfileService {
     return config.profiles.find((p) => p.id === profileId) as Profile;
   }
 
-  /** Adds or removes Antigravity and sets the default agent (spec §22.1). */
-  setAgents(profileId: string, agents: { antigravity: boolean; default: AgentKind }): void {
+  /**
+   * The profile's agents and its default one (spec §22.1). Claude Code added
+   * to a profile without it gets the account chosen here.
+   */
+  async setAgents(
+    profileId: string,
+    change: { agents: AgentKind[]; default: AgentKind; account?: AccountChoice },
+  ): Promise<void> {
+    if (change.agents.length === 0) throw new Error('A profile needs at least one agent');
+    const adds =
+      change.agents.includes('claude') && !agentsOf(this.env.profile(profileId)).includes('claude');
+    const homeDir = await this.homeDir();
+    const folder =
+      adds && change.account ? this.accountFor(profileId, change.account, homeDir) : undefined;
     this.config.update((raw) => {
       const entry = this.rawProfile(raw.profiles, profileId);
       const kept = entry.agents as { antigravity?: unknown } | undefined;
-      // Claude Code alone is the default, so nothing is written for it.
-      if (!agents.antigravity) delete entry.agents;
-      else entry.agents = { default: agents.default, antigravity: kept?.antigravity ?? {} };
+      const agents = agentsEntry(change.agents, change.default, kept?.antigravity);
+      if (agents) entry.agents = agents;
+      else delete entry.agents;
+      if (folder !== undefined) {
+        const { CLAUDE_CONFIG_DIR: _old, ...env } = (entry.env as Record<string, string>) ?? {};
+        entry.env = folder ? { ...env, CLAUDE_CONFIG_DIR: folder } : env;
+      }
     });
   }
 

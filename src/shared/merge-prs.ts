@@ -143,7 +143,7 @@ export interface MergePrsConfirmation {
   order: string[];
   methods: Record<string, MergeMethod>;
   deleteBranch: boolean;
-  /** "Requested from the command line", with "by Claude in <workspace>" when Claude ran it. */
+  /** "Requested from the command line", with "by the agent in <workspace>" when Claude ran it. */
   requestedBy: string;
   expiresAt: string;
   state: 'pending' | 'expired';
@@ -152,7 +152,7 @@ export interface MergePrsConfirmation {
 /** Who asked for a bridge merge, as the dialog says it (spec §21.10). */
 export const requestedByText = (byClaude: boolean, workspaceName: string) =>
   byClaude
-    ? `Requested from the command line by Claude in ${workspaceName}`
+    ? `Requested from the command line by the agent in ${workspaceName}`
     : 'Requested from the command line';
 
 /** What Merge all PRs is asked to do. */

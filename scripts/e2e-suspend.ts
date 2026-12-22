@@ -358,8 +358,8 @@ done
     );
     assert.equal(await suspendNote('Golf'), 'Not suspended: a draft in the prompt');
     assert.equal(await suspendNote('Charlie'), 'Not suspended: background work running');
-    assert.equal(await suspendNote('Delta'), 'Not suspended: Keep Claude Running is on');
-    assert.equal(await suspendNote('Bravo'), "Not suspended: Claude isn't idle");
+    assert.equal(await suspendNote('Delta'), 'Not suspended: Keep Running is on');
+    assert.equal(await suspendNote('Bravo'), "Not suspended: the agent isn't idle");
     assert.equal(await suspendNote('Foxtrot'), 'Not suspended: no conversation yet');
     // Echo's clock runs once the window no longer shows it (read again every 15 s).
     await page.waitFor(
@@ -399,7 +399,7 @@ done
       'suspend Alpha (Work): suspended after 5 min idle',
       'suspend Golf (Work): not suspended: a draft in the prompt',
       'suspend Charlie (Work): not suspended: background work running',
-      'suspend Delta (Work): not suspended: Keep Claude Running is on',
+      'suspend Delta (Work): not suspended: Keep Running is on',
       'suspend Echo (Work): not suspended: shown in a window',
       'suspend Foxtrot (Work): not suspended: no conversation yet',
     ]) {

@@ -1,12 +1,12 @@
 # Skills
 
-Your team's Claude Code skills can live in their own folder or git repository. {{app}} loads them into every Claude session of a profile, for that session only: nothing is copied into your repositories or written into Claude's own folders.
+Your team's Claude Code skills can live in their own folder or git repository. {{app}} loads them into every agent session of a profile, for that session only: nothing is copied into your repositories or written into the agent's own folders.
 
 ## Skill sources
 
 A profile's skills come from its **skill sources**, in **Edit profile › Skills** (right-click the profile tab, **Edit profile…**). Under **Add a source**, choose one of these, give it a name if you like (otherwise it's named after the folder or URL), choose where it applies, and click **Add source**:
 
-- **Folder:** a folder on this computer, for example your clone of the skills repository. {{app}} reads it where it is, so your edits show up the next time Claude starts.
+- **Folder:** a folder on this computer, for example your clone of the skills repository. {{app}} reads it where it is, so your edits show up the next time the agent starts.
 - **Git URL:** {{app}} clones the repository into its own settings folder, with your own git login: a credential helper, an SSH key in ssh-agent, or a CLI login. It can't ask for a password, so if cloning fails, clone it once in a terminal to check your access.
 
 Each source shows what it holds, the commit it's on, and its skills with their descriptions. **Update** on a git source runs `git pull --ff-only` and shows the result. **Remove…** stops loading it; for a git source you choose whether {{app}}'s clone is deleted too. A folder of yours is never deleted.
@@ -33,7 +33,7 @@ A source applies to **all projects of this profile** or to **selected projects**
 
 Each project's **Skills** tab lists the profile's sources with a switch. Switching one off there leaves it on for the other projects; switching on a source made for selected projects adds this project to its list.
 
-## How Claude gets them
+## How the agent gets them
 
 - **Claude started by {{app}}**, in a workspace or with Start Claude here, gets each source that applies with `--plugin-dir`.
 - **Shells** get the same sources in `CLAUDE_CODE_PLUGIN_DIRS`, so a `claude` you type in a workspace or project shell has them too. The home terminal gets the sources for all projects.
@@ -42,7 +42,7 @@ Each project's **Skills** tab lists the profile's sources with a switch. Switchi
 Your repositories stay as they are. If a repository enables your team's installed plugin in its `.claude/settings.json`, the session uses the copy from your source.
 
 :::note
-Claude Code reads skills when it starts. A change to a source reaches Claude the next time it starts.
+Claude Code reads skills when it starts. A change to a source reaches the agent the next time it starts.
 :::
 
 :::tip Scripts in a skill
@@ -51,6 +51,6 @@ Write `${CLAUDE_PLUGIN_ROOT}` in `SKILL.md`, as in `bash "${CLAUDE_PLUGIN_ROOT}/
 
 ## When sources change
 
-When you add, edit, update or switch a source, Claude sessions already running keep the skills they started with. The workspace header then says **Skills changed since Claude started**, with **Restart Claude**: Claude restarts and continues the same conversation. Edit profile › Skills and the project's **Skills** tab say how many workspaces still run with the old skills, with **Restart Claude in n** to restart them all, each continuing its conversation.
+When you add, edit, update or switch a source, agent sessions already running keep the skills they started with. The workspace header then says **Skills changed since Claude started**, with **Restart Claude**: the agent restarts and continues the same conversation. Edit profile › Skills and the project's **Skills** tab say how many workspaces still run with the old skills, with **Restart the agent in n** to restart them all, each continuing its conversation.
 
 Shells pick up the change when you open a new one.

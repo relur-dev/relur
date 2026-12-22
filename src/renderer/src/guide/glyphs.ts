@@ -3,19 +3,29 @@ import type { StatusGlyph as Glyph } from '@shared/status';
 
 /** The status glyph legend (`:::glyphs`): glyph, name, shape and meaning. */
 export const GLYPHS: [Glyph, string, string, string][] = [
-  ['working', 'Working', 'Spinner', 'Claude is working, or setup is running. Nothing to do yet.'],
+  [
+    'working',
+    'Working',
+    'Spinner',
+    'The agent is working, or setup is running. Nothing to do yet.',
+  ],
   [
     'permission',
     'Needs permission',
     'Amber triangle',
-    'Claude wants to run a command or edit a file and waits for your OK.',
+    'The agent wants to run a command or edit a file and waits for your OK.',
   ],
-  ['input', 'Waiting for input', 'Pink ring', 'Claude finished its turn and waits for your reply.'],
+  [
+    'input',
+    'Waiting for input',
+    'Pink ring',
+    'The agent finished its turn and waits for your reply.',
+  ],
   [
     'question',
     'Asked a question',
     'Pink ?',
-    'Claude asks you to choose in its question menu. On the Board, its card shows the options.',
+    'The agent asks you to choose in its question menu. On the Board, its card shows the options.',
   ],
   [
     'approval',
@@ -27,14 +37,19 @@ export const GLYPHS: [Glyph, string, string, string][] = [
     'done',
     'Done, not looked at yet',
     'Filled dot',
-    'Claude finished its turn. The dot clears when you open the workspace.',
+    'The agent finished its turn. The dot clears when you open the workspace.',
   ],
-  ['exited', 'Exited', 'Hollow square', 'The Claude process has ended. Start it again in its tab.'],
-  ['error', 'Error', '✕', 'Something failed: setup, or Claude could not start.'],
+  [
+    'exited',
+    'Exited',
+    'Hollow square',
+    "The agent's process has ended. Start it again in its tab.",
+  ],
+  ['error', 'Error', '✕', 'Something failed: setup, or the agent could not start.'],
   [
     'unfinished',
     'Unfinished',
     'Two bars',
-    `${BRAND.displayName} closed while Claude was at work there. Open it to continue or dismiss.`,
+    `${BRAND.displayName} closed while the agent was at work there. Open it to continue or dismiss.`,
   ],
 ];

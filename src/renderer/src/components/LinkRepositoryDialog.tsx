@@ -6,6 +6,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { GuideLink } from '../guide/link';
 import { useTRPC } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { button, Kbd, keyHint } from '../ui/controls';
 import { showAppNotice } from './EditorPicker';
 import { Modal, ModalBody, ModalFooter, modalForm } from './Modal';
@@ -33,6 +34,7 @@ export function LinkRepositoryDialog({
   /** The new Setup tab or restarted Claude, to show. */
   onLinked: (session: SessionInfo | null) => void;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const inWorkspace = new Set(workspace.repos.map((r) => r.projectId));
   const others = projects.filter((p) => p.id !== workspace.projectId);
@@ -135,7 +137,7 @@ export function LinkRepositoryDialog({
             {LINK_TRUST_NOTE}
           </p>
 
-          <div role="radiogroup" aria-label="Claude" className="grid gap-2">
+          <div role="radiogroup" aria-label={`${agentName}`} className="grid gap-2">
             <label
               className={`flex gap-2.5 rounded-lg border px-3 py-2.5 ${restart ? 'border-line-strong bg-raised' : 'border-line'}`}
             >
@@ -147,9 +149,9 @@ export function LinkRepositoryDialog({
                 onChange={() => setRestart(true)}
               />
               <span>
-                <span className="font-medium">Link and restart Claude</span>
+                <span className="font-medium">Link and restart {agentName}</span>
                 <span className="block text-sm text-fg-muted">
-                  Claude restarts in {mainName} with all {total} folders. The conversation
+                  {agentName} restarts in {mainName} with all {total} folders. The conversation
                   continues.
                 </span>
               </span>
@@ -167,7 +169,7 @@ export function LinkRepositoryDialog({
               <span className="min-w-0 flex-1">
                 <span className="font-medium">Link only</span>
                 <span className="block text-sm text-fg-muted">
-                  Claude keeps running and works in the new folder too, without being asked.
+                  {agentName} keeps running and works in the new folder too, without being asked.
                 </span>
               </span>
             </label>
@@ -203,7 +205,8 @@ export function LinkRepositoryDialog({
             className={button('primary', 'lg')}
             disabled={!project || link.isPending}
           >
-            {restart ? 'Link and restart Claude' : 'Link only'} <Kbd onFg>{keyHint('confirm')}</Kbd>
+            {restart ? `Link and restart ${agentName}` : 'Link only'}{' '}
+            <Kbd onFg>{keyHint('confirm')}</Kbd>
           </button>
         </ModalFooter>
       </form>

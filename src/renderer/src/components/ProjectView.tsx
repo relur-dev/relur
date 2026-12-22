@@ -1,3 +1,4 @@
+import { agentsOf } from '@shared/agents';
 import { flaggedOnly, projectWorkspaces } from '@shared/home';
 import { formatBytes, type MemorySnapshot, projectMemory } from '@shared/memory';
 import { githubPreset } from '@shared/merge-prs';
@@ -227,14 +228,16 @@ export function ProjectView({
           >
             Open shell <Kbd>{keyHint('newShell')}</Kbd>
           </button>
-          <button
-            type="button"
-            className={button('secondary', 'lg')}
-            disabled={startClaude.isPending}
-            onClick={() => startClaude.mutate({ projectId: project.id })}
-          >
-            Start Claude here <Kbd>{keyHint('startClaude')}</Kbd>
-          </button>
+          {agentsOf(profile).includes('claude') ? (
+            <button
+              type="button"
+              className={button('secondary', 'lg')}
+              disabled={startClaude.isPending}
+              onClick={() => startClaude.mutate({ projectId: project.id })}
+            >
+              Start Claude here <Kbd>{keyHint('startClaude')}</Kbd>
+            </button>
+          ) : null}
           <button
             type="button"
             data-open-editor

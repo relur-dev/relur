@@ -1,3 +1,4 @@
+import { AGENTS, forAgent } from '@shared/agents';
 import { type BoardGroup, boardLanes } from '@shared/board-group';
 import {
   type BoardLayout,
@@ -304,7 +305,9 @@ export function Board({
           setReplies((r) => ({ ...r, [w.id]: '' }));
           showSent(
             w.id,
-            column === 'working' ? 'Sent · Claude reads it after this step' : 'Sent to Claude',
+            column === 'working'
+              ? forAgent('Sent · Claude reads it after this step', w.agent)
+              : forAgent('Sent to Claude', w.agent),
           );
         },
         onError: (e) => {
@@ -650,7 +653,7 @@ export function Board({
           kind="secondary"
           data="open"
           title={
-            suspended.has(w.id) ? 'Open the workspace; its Claude resumes' : 'Open the workspace'
+            suspended.has(w.id) ? 'Open the workspace; its agent resumes' : 'Open the workspace'
           }
           onClick={() => actions.open(w)}
         >
@@ -784,7 +787,7 @@ export function Board({
                       key={o.label}
                       type="button"
                       data-question-option={i}
-                      title={`${o.description ? `${o.description} · ` : ''}Answer "${o.label}" (${i + 1} in the Claude tab)`}
+                      title={`${o.description ? `${o.description} · ` : ''}Answer "${o.label}" (${i + 1} in the ${AGENTS[w.agent].short} tab)`}
                       disabled={answer.isPending && answer.variables?.workspaceId === w.id}
                       className={`${actionClass('secondary')} max-w-full truncate`}
                       onPointerDown={(e) => e.stopPropagation()}
@@ -799,7 +802,7 @@ export function Board({
                   <Action
                     kind="ghost"
                     data="other"
-                    title="Open the Claude tab to type your own answer"
+                    title={`Open the ${AGENTS[w.agent].short} tab to type your own answer`}
                     onClick={() => actions.open(w)}
                   >
                     Other…
@@ -810,15 +813,15 @@ export function Board({
                   <Action
                     kind="secondary"
                     data="open"
-                    title="Open the Claude tab to answer"
+                    title={`Open the ${AGENTS[w.agent].short} tab to answer`}
                     onClick={() => actions.open(w)}
                   >
                     Open
                   </Action>
                   <span className="min-w-0 truncate">
                     {words.question.questions.length > 1
-                      ? 'Several questions; answer them in the Claude tab'
-                      : 'Pick any of them in the Claude tab'}
+                      ? `Several questions; answer them in the ${AGENTS[w.agent].short} tab`
+                      : `Pick any of them in the ${AGENTS[w.agent].short} tab`}
                   </span>
                 </div>
               )}
@@ -833,7 +836,7 @@ export function Board({
                       data-quick-reply
                       value={text}
                       placeholder={placeholder(column, w, suspended.has(w.id))}
-                      aria-label={`Message Claude in ${cardLabel(w)}`}
+                      aria-label={`Message ${AGENTS[w.agent].short} in ${cardLabel(w)}`}
                       disabled={send.isPending && send.variables?.workspaceId === w.id}
                       className="box-border h-7 w-full rounded-md border border-line bg-term pr-7 pl-2 text-sm text-ellipsis text-fg outline-none placeholder:text-fg-subtle focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus)]"
                       onClick={(e) => e.stopPropagation()}
@@ -876,12 +879,12 @@ export function Board({
               <Action
                 kind="secondary"
                 data="open"
-                title="Open the Claude tab to allow or deny"
+                title={`Open the ${AGENTS[w.agent].short} tab to allow or deny`}
                 onClick={() => actions.open(w)}
               >
                 Open
               </Action>
-              <span className="min-w-0 truncate">Answer it in the Claude tab</span>
+              <span className="min-w-0 truncate">Answer it in the {AGENTS[w.agent].short} tab</span>
             </div>
           ) : null}
           {offer === 'draft' && !lifted
@@ -890,7 +893,7 @@ export function Board({
                   type="button"
                   data-quick-reply-draft
                   className="mt-[3px] flex h-7 items-center self-start rounded-md text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline outline-none focus-visible:shadow-[0_0_0_2px_var(--color-raised),0_0_0_3.5px_var(--color-focus)]"
-                  title="Its Claude tab has text you typed and didn't send"
+                  title={`Its ${AGENTS[w.agent].short} tab has text you typed and didn't send`}
                   onClick={(e) => {
                     e.stopPropagation();
                     actions.open(w);
@@ -1310,11 +1313,11 @@ function Unfold({ shown = false, children }: { shown?: boolean; children: ReactN
 function placeholder(column: BoardColumn, w: Workspace, suspended: boolean): string {
   if (w.state === 'awaiting-approval') return 'Feedback on this step…';
   if (w.unfinished) return 'Continue with a note…';
-  if (column === 'needs') return 'Reply to Claude…';
+  if (column === 'needs') return `Reply to ${AGENTS[w.agent].short}…`;
   if (column === 'ship') return 'Ask for a change…';
   if (column === 'idle' && (suspended || w.state === 'interrupted'))
     return 'Resume with a message…';
-  return 'Message Claude…';
+  return `Message ${AGENTS[w.agent].short}…`;
 }
 
 /** A card's glyph, id, project or branch, title and status line (components.md, Board). */
@@ -1466,7 +1469,7 @@ export function BoardEmpty({
             <span className="text-base leading-normal text-pretty text-fg-muted">
               {kind === 'no-projects'
                 ? 'A project is a git repository on disk. Add one, then start a workspace for each task: its own worktree, branch and terminals.'
-                : 'A workspace is one task in its own worktree and branch, with Claude and shells running there. Its card shows here, in the column of what it’s doing.'}
+                : 'A workspace is one task in its own worktree and branch, with an agent and shells running there. Its card shows here, in the column of what it’s doing.'}
             </span>
           </div>
           {kind === 'no-projects' ? (

@@ -4,7 +4,7 @@
 
 # Relur
 
-**Run many Claude Code sessions side by side, each in its own worktree,<br>and know exactly when one needs you.**
+**Run many coding agents side by side, each in its own worktree,<br>and know exactly when one needs you.**
 
 [**Download**](https://github.com/relur-dev/relur/releases/latest) · [Install](#install) · [Quick start](#quick-start) · [FAQ](#faq)
 
@@ -20,13 +20,14 @@
 
 ## Why Relur
 
-Claude Code is great at one task at a time. Run three, and you're juggling terminal tabs, branches and the question of which session is waiting for you. Relur gives every task its own git worktree, branch and Claude Code session, and shows you at a glance which one needs you.
+A coding agent is great at one task at a time. Run three, and you're juggling terminal tabs, branches and the question of which session is waiting for you. Relur gives every task its own git worktree, branch and agent session, with **Claude Code** or **Antigravity CLI**, and shows you at a glance which one needs you.
 
 - **One task, one worktree.** Sessions never step on each other's files or branches.
-- **Know when Claude needs you.** Working, needs permission, waiting or done: on the Board, in the sidebar, the Dock badge and a notification.
+- **Know when an agent needs you.** Working, needs permission, waiting or done: on the Board, in the sidebar, the Dock badge and a notification.
 - **Review and ship.** See the diff, then commit, push and open a pull request, or merge into main, without leaving the app.
-- **Work and personal, apart.** Profiles keep separate Claude accounts, settings and projects.
-- **The real Claude Code.** The official `claude`, unmodified, in a terminal you can see. Runs locally, no telemetry; its only requests of its own are an opt-in daily check for new versions, and the download when you click Update.
+- **Work and personal, apart.** Profiles keep separate agents, Claude accounts, settings and projects.
+- **Your choice of agent.** Pick one per workspace, and switch in the middle of a task: the next one gets a handoff.
+- **The real thing.** The official `claude` and `agy`, unmodified, in a terminal you can see. Runs locally, no telemetry; its only requests of its own are an opt-in daily check for new versions, and the download when you click Update.
 
 ## Install
 
@@ -43,7 +44,7 @@ Or download the app directly:
 | **macOS** 13 or later | [Apple Silicon](https://github.com/relur-dev/relur/releases/latest/download/Relur-mac-arm64.dmg) · [Intel](https://github.com/relur-dev/relur/releases/latest/download/Relur-mac-x64.dmg) |
 | **Linux** x64 and arm64 | `.deb` [x64](https://github.com/relur-dev/relur/releases/latest/download/Relur-linux-x64.deb) · [arm64](https://github.com/relur-dev/relur/releases/latest/download/Relur-linux-arm64.deb) · AppImage [x64](https://github.com/relur-dev/relur/releases/latest/download/Relur-linux-x64.AppImage) · [arm64](https://github.com/relur-dev/relur/releases/latest/download/Relur-linux-arm64.AppImage) |
 
-You also need [Claude Code](https://code.claude.com) (Relur offers to install it), a Claude plan and git.
+You also need git and an agent: [Claude Code](https://code.claude.com) with a Claude plan, or [Antigravity CLI](https://www.antigravity.google/docs/cli/install) with its account. Relur offers to install either.
 
 <details>
 <summary><b>Linux</b></summary>
@@ -68,40 +69,42 @@ Relur is signed ad hoc, not with an Apple Developer ID. A `.dmg` downloaded with
 
 <br>
 
-Relur can tell you when a new version is out: on its first start it asks whether to check GitHub once a day (**Check for Updates Automatically** in the app menu changes it later). **Update** in its notice downloads the new version from the release, checks it against the release's `SHA256SUMS`, and then offers **Restart now** or **Later** (installed when you next quit). It replaces Relur where it is, in `/Applications`, `~/Applications` or your AppImage's folder, never with `sudo`; if that fails, the old version stays and Relur says why. **Update in terminal** runs the install command in your terminal instead. To update by hand, run the install command again; for the `.deb`, install the new one with `apt`. To uninstall, use `sh -s -- --uninstall` at its end. Your settings stay in `~/Library/Application Support/Relur` (Linux: `~/.config/relur`) until you delete them; Claude logins, repositories and worktrees are never touched.
+Relur can tell you when a new version is out: on its first start it asks whether to check GitHub once a day (**Check for Updates Automatically** in the app menu changes it later). **Update** in its notice downloads the new version from the release, checks it against the release's `SHA256SUMS`, and then offers **Restart now** or **Later** (installed when you next quit). It replaces Relur where it is, in `/Applications`, `~/Applications` or your AppImage's folder, never with `sudo`; if that fails, the old version stays and Relur says why. **Update in terminal** runs the install command in your terminal instead. To update by hand, run the install command again; for the `.deb`, install the new one with `apt`. To uninstall, use `sh -s -- --uninstall` at its end. Your settings stay in `~/Library/Application Support/Relur` (Linux: `~/.config/relur`) until you delete them; your agents' logins, repositories and worktrees are never touched.
 
 </details>
 
 ## Quick start
 
-1. **Open Relur and create a profile.** Pick its Claude account. Relur checks for git and Claude Code, and signs you in with Claude Code's own command if needed.
+1. **Open Relur and create a profile.** Pick its agents: Claude Code, Antigravity or both. Relur checks that they're installed and signed in, and runs their own install and sign-in commands if needed.
 2. **Add a project** (⌘O, on Linux Ctrl+Shift+O): a git repository.
-3. **Create a workspace** (⌘N, on Linux Ctrl+Shift+N): type the task, like `ABC-142 Rate limit the login endpoint`. Relur makes the worktree and branch and starts Claude.
+3. **Create a workspace** (⌘N, on Linux Ctrl+Shift+N): type the task, like `ABC-142 Rate limit the login endpoint`. Relur makes the worktree and branch and starts the agent.
 4. **Start the next one** while it works. Home's Board shows which one needs you.
 
 The in-app **Guide** (⇧⌘/, on Linux Ctrl+Shift+/) explains everything else; it's also [on the web](https://relur.dev/guide). Every key for macOS and Linux: [Keyboard shortcuts](https://relur.dev/guide/shortcuts).
 
 ## Features
 
-**The Board.** Home shows every workspace in five columns, Needs you first, then Working, Idle, Ready to ship and Merged, grouped by project if you like. Cards move by themselves as Claude works. [Home](https://relur.dev/guide/home)
+**The Board.** Home shows every workspace in five columns, Needs you first, then Working, Idle, Ready to ship and Merged, grouped by project if you like. Cards move by themselves as the agents work. [Home](https://relur.dev/guide/home)
 
-**Answer from the Board.** Reply to a waiting Claude on its card, or click one of the options when it asks you a question, without opening the workspace. [Quick reply](https://relur.dev/guide/home#quick-reply)
+**Answer from the Board.** Reply to a waiting agent on its card, or click one of the options when it asks you a question, without opening the workspace. [Quick reply](https://relur.dev/guide/home#quick-reply)
 
-**Notes.** Jot down thoughts while Claude works, private until you send them: now, or when Claude is done (⌥↵, on Linux Alt+Enter), and they go out by themselves. [Notes](https://relur.dev/guide/notes)
+**Two agents.** Claude Code and Antigravity CLI, per profile and per workspace, with your skills loaded in both. **Switch to…** hands the task over with the latest exchanges, the full history or a summary. [Agents](https://relur.dev/guide/agents)
 
-**Drop files into Claude's prompt.** Drag files onto the Claude tab, or pick them with **Add files** (⇧⌘A, on Linux Ctrl+Shift+A). A file in the workspace goes in as `@path`, a screenshot as an attached image; nothing is sent until you press Enter. [Add files](https://relur.dev/guide/add-files)
+**Notes.** Jot down thoughts while the agent works, private until you send them: now, or when it is done (⌥↵, on Linux Alt+Enter), and they go out by themselves. [Notes](https://relur.dev/guide/notes)
 
-**Merge into main.** For when you merge locally instead of through a pull request: Relur brings your main up to date first, and has Claude rebase the branch when main has moved on. It never pushes. [Merge into your local base](https://relur.dev/guide/finishing-work#merge-into-your-local-base)
+**Drop files into the prompt.** Drag files onto the agent's tab, or pick them with **Add files** (⇧⌘A, on Linux Ctrl+Shift+A). A file in the workspace goes in as `@path`, a screenshot as an attached image; nothing is sent until you press Enter. [Add files](https://relur.dev/guide/add-files)
+
+**Merge into main.** For when you merge locally instead of through a pull request: Relur brings your main up to date first, and has the agent rebase the branch when main has moved on. It never pushes. [Merge into your local base](https://relur.dev/guide/finishing-work#merge-into-your-local-base)
 
 **From an existing branch or pull request.** Work on a colleague's pull request or an older branch: pick it from the list or paste its URL from GitHub, GitLab or Bitbucket, and **Push** updates the pull request. [From an existing branch](https://relur.dev/guide/new-workspace#from-an-existing-branch)
 
-**Tasks across repositories.** One workspace, several repositories, one Claude. **Create n PRs** opens a pull request in each repository with work of its own, each linking to the others. [Tasks across repositories](https://relur.dev/guide/tasks-across-repositories)
+**Tasks across repositories.** One workspace, several repositories, one agent. **Create n PRs** opens a pull request in each repository with work of its own, each linking to the others. [Tasks across repositories](https://relur.dev/guide/tasks-across-repositories)
 
 And more:
 
 - **Your team's skills and workflow:** load [skills](https://relur.dev/guide/skills) per profile or project, follow a task's status as a stepper, and approve at [gates](https://relur.dev/guide/workflows#when-the-skills-wait-for-you).
 - **Start from a ticket id:** type `ABC-142` alone, and its title is [looked up](https://relur.dev/guide/new-workspace#looking-up-the-title) through your connectors.
-- **Readable answers:** Claude's [responses](https://relur.dev/guide/copy-response) as Markdown, one click to copy.
+- **Readable answers:** the agent's [responses](https://relur.dev/guide/copy-response) as Markdown, one click to copy.
 - **Open in your editor:** VS Code, Cursor, JetBrains, Zed or [your own](https://relur.dev/guide/open-in-editor).
 - **A command line tool:** [`relur add`](https://relur.dev/guide/cli) from any terminal.
 
@@ -110,7 +113,7 @@ And more:
 
 <br>
 
-**Know when Claude needs you:** every workspace with its status in the sidebar, Claude Code working in the selected one.
+**Know when an agent needs you:** every workspace with its status in the sidebar, Claude Code working in the selected one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/workspace-working-dark.png">
@@ -143,11 +146,11 @@ And more:
 ## FAQ
 
 <details>
-<summary><b>How is this different from running <code>claude</code> in a terminal?</b></summary>
+<summary><b>How is this different from running <code>claude</code> or <code>agy</code> in a terminal?</b></summary>
 
 <br>
 
-It *is* `claude` in a terminal, unmodified. Relur adds what's around it: a worktree per task, a status for every session, separate accounts per profile, and a panel to review and ship.
+It *is* `claude` or `agy` in a terminal, unmodified. Relur adds what's around it: a worktree per task, a status for every session, separate accounts per profile, and a panel to review and ship.
 
 </details>
 
@@ -156,7 +159,7 @@ It *is* `claude` in a terminal, unmodified. Relur adds what's around it: a workt
 
 <br>
 
-Not through Relur. It runs locally, with no telemetry, analytics or accounts, and stores no credentials. Its only requests of its own are the check for new versions, if you allow it: once a day it asks GitHub's API for Relur's latest release, without cookies or identifiers, sending nothing about you or your work; and, when you click **Update**, the download of the new version and its checksums from that release. Your code reaches Anthropic the way it always does with Claude Code, and your git host when you push.
+Not through Relur. It runs locally, with no telemetry, analytics or accounts, and stores no credentials. Its only requests of its own are the check for new versions, if you allow it: once a day it asks GitHub's API for Relur's latest release, without cookies or identifiers, sending nothing about you or your work; and, when you click **Update**, the download of the new version and its checksums from that release. Your code reaches Anthropic or Google the way it always does with their agent, and your git host when you push.
 
 </details>
 

@@ -104,7 +104,7 @@ describe('runSetupCheck', () => {
     });
     expect(result.signedIn.state).toBe('action');
     expect(result.ready.state).toBe('waiting');
-    expect(setupWarning(result)).toBe('not signed in');
+    expect(setupWarning(result)).toBe('Claude not signed in');
     expect(calls()).toEqual(['--version', 'auth status --json']);
   });
 

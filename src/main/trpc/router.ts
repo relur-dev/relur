@@ -1,7 +1,7 @@
 import type { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
-import { AgentKindSchema } from '@shared/agents';
+import { AGENT_KINDS, AGENTS, AgentKindSchema } from '@shared/agents';
 import { editorFor } from '@shared/editor';
 import { HANDOFF_MODES } from '@shared/handoff';
 import type { LastWords } from '@shared/last-words';
@@ -131,6 +131,13 @@ const windowOf = (windowId: number) => {
   return contents ? BrowserWindow.fromWebContents(contents) : null;
 };
 
+/** Which Claude account a profile gets (spec §6.11). */
+const AccountChoiceSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('default') }),
+  z.object({ kind: z.literal('existing'), folder: z.string().min(1) }),
+  z.object({ kind: z.literal('new') }),
+]);
+
 export function createAppRouter({
   config,
   workspaceRecords,
@@ -251,27 +258,39 @@ export function createAppRouter({
     setup: router({
       /** Every profile's last result, by profile id. */
       all: publicProcedure.query(() => setup.all()),
-      /** The last result; the first call starts a check. Null until it has progress. */
+      /** One profile's last results by agent; the first call starts its checks. */
       get: publicProcedure
         .input(z.object({ profileId: IdSchema }))
-        .query(({ input }) => setup.get(input.profileId)),
-      /** Checks again now (Check again, ⌘R). */
+        .query(({ input }) => setup.ofProfile(input.profileId)),
+      /** Checks all of its agents again now (Check again, ⌘R). */
       check: publicProcedure
         .input(z.object({ profileId: IdSchema }))
-        .mutation(({ input }) => setup.check(input.profileId)),
-      /** Emits the profile id whenever its result changes. */
+        .mutation(({ input }) => setup.checkAgents(input.profileId)),
+      /** Emits the profile id whenever a result of its changes. */
       changes: publicProcedure.subscription(({ signal }) =>
         fromListener<string>((listener) => setup.onChange(listener), signal),
       ),
-      installMethods: publicProcedure.query(() => setup.installMethods()),
+      /** An agent on this computer, before a profile has it (New profile). */
+      onThisComputer: publicProcedure
+        .input(z.object({ agent: AgentKindSchema }))
+        .query(({ input }) => setup.onThisComputer(input.agent)),
+      installMethods: publicProcedure
+        .input(z.object({ agent: AgentKindSchema }))
+        .query(({ input }) => setup.installMethods(input.agent)),
       /** Starts an official installer in a terminal session (only from the Install button). */
       install: publicProcedure
-        .input(z.object({ profileId: IdSchema, method: z.enum(['native', 'brew']) }))
-        .mutation(({ input }) => setup.install(input.profileId, input.method)),
-      /** Starts `claude auth login` in a terminal session (only from the Sign in button). */
+        .input(
+          z.object({
+            profileId: IdSchema,
+            agent: AgentKindSchema,
+            method: z.enum(['native', 'brew']),
+          }),
+        )
+        .mutation(({ input }) => setup.install(input.profileId, input.method, input.agent)),
+      /** Starts the agent's own sign-in in a terminal session (only from the Sign in button). */
       signIn: publicProcedure
-        .input(z.object({ profileId: IdSchema }))
-        .mutation(({ input }) => setup.signIn(input.profileId)),
+        .input(z.object({ profileId: IdSchema, agent: AgentKindSchema }))
+        .mutation(({ input }) => setup.signIn(input.profileId, input.agent)),
     }),
 
     /** New profile wizard and Edit profile (spec §6.11). */
@@ -525,11 +544,8 @@ export function createAppRouter({
           z.object({
             name: z.string().min(1).max(100),
             color: z.string(),
-            account: z.discriminatedUnion('kind', [
-              z.object({ kind: z.literal('default') }),
-              z.object({ kind: z.literal('existing'), folder: z.string().min(1) }),
-              z.object({ kind: z.literal('new') }),
-            ]),
+            agents: z.array(AgentKindSchema).min(1),
+            account: AccountChoiceSchema,
           }),
         )
         .mutation(({ input }) => profiles.create(input)),
@@ -565,25 +581,30 @@ export function createAppRouter({
           }),
         )
         .mutation(({ input }) => profiles.update(input.profileId, input)),
-      /** The profile's agents (spec §22.1), and whether one is installed and signed in. */
+      /** The profile's agents and the default one (spec §22.1); one in use stays. */
       setAgents: publicProcedure
         .input(
-          z.object({ profileId: IdSchema, antigravity: z.boolean(), default: AgentKindSchema }),
+          z.object({
+            profileId: IdSchema,
+            agents: z.array(AgentKindSchema).min(1),
+            default: AgentKindSchema,
+            account: AccountChoiceSchema.optional(),
+          }),
         )
         .mutation(({ input }) => {
-          const using = workspaceRecords
-            .list()
-            .filter((w) => w.profileId === input.profileId && w.agent === 'antigravity').length;
-          if (!input.antigravity && using > 0) {
-            throw new Error(
-              `${using} ${using === 1 ? 'workspace uses' : 'workspaces use'} Antigravity. Switch to Claude there first.`,
-            );
+          for (const agent of AGENT_KINDS) {
+            if (input.agents.includes(agent)) continue;
+            const using = workspaceRecords
+              .list()
+              .filter((w) => w.profileId === input.profileId && w.agent === agent).length;
+            if (using > 0) {
+              throw new Error(
+                `${using} ${using === 1 ? 'workspace uses' : 'workspaces use'} ${AGENTS[agent].short}. Switch to another agent there first.`,
+              );
+            }
           }
-          profiles.setAgents(input.profileId, input);
+          return profiles.setAgents(input.profileId, input);
         }),
-      checkAgent: publicProcedure
-        .input(z.object({ profileId: IdSchema, agent: AgentKindSchema }))
-        .query(({ input }) => terminals.checkAgent(input.profileId, input.agent)),
       /** Reorders the profile tabs: moves one to a position (spec §6). */
       move: publicProcedure
         .input(z.object({ profileId: IdSchema, index: z.number().int().min(0) }))
@@ -888,10 +909,10 @@ export function createAppRouter({
             workspaceRecords.transcriptPath(input.workspaceId),
           );
           if (pending?.id !== input.questionId) {
-            throw new Error('Claude is no longer asking this question');
+            throw new Error('This question is no longer asked');
           }
           if (!answerable(pending) || input.option >= (pending.questions[0]?.options.length ?? 0)) {
-            throw new Error('Answer this question in the Claude tab');
+            throw new Error("Answer this question in the agent's tab");
           }
           terminals.pressInClaude(input.workspaceId, optionKey(input.option));
         }),

@@ -1,3 +1,4 @@
+import { AGENTS, forAgent } from '@shared/agents';
 import {
   type HomeSection,
   mergedLabel,
@@ -136,7 +137,7 @@ export function NotesMark({ w }: { w: Pick<Workspace, 'notes'> }): ReactNode {
   const counts = w.notes;
   if (!counts || counts.unsent === 0) return null;
   const title = `${counts.unsent} unsent ${counts.unsent === 1 ? 'note' : 'notes'}${
-    counts.held > 0 ? `, ${counts.held} queued for when Claude is done` : ''
+    counts.held > 0 ? `, ${counts.held} queued for when the agent is done` : ''
   }`;
   return (
     <span
@@ -328,7 +329,7 @@ export function useHomeItems({
         key="open"
         kind="secondary"
         data="open"
-        title="Open the Claude tab"
+        title={`Open the ${AGENTS[w.agent].short} tab`}
         onClick={() => actions.open(w)}
       >
         Open
@@ -419,7 +420,7 @@ export function useHomeItems({
             key="cancel-merge"
             kind="ghost"
             data="cancel-merge"
-            title="Stop waiting for Claude; Claude goes on with its turn"
+            title={forAgent('Stop waiting for Claude; Claude goes on with its turn', w.agent)}
             onClick={() => merge.cancel(w.id)}
           >
             Cancel

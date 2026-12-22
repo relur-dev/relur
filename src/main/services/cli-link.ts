@@ -29,9 +29,9 @@ export interface CliLinkEvent {
 }
 
 const OUTSIDE =
-  'This only works inside a workspace: in its Claude, or in one of its shells or Setup tabs';
+  'This only works inside a workspace: in its agent, or in one of its shells or Setup tabs';
 const NOT_ALLOWED =
-  'Claude may not add repositories to this workspace (Let Claude add others when needed is off). Ask the user to link it: Link another repository… in the workspace’s ⋯ menu';
+  'The agent may not add repositories to this workspace (Let the agent add others when needed is off). Ask the user to link it: Link another repository… in the workspace’s ⋯ menu';
 
 /**
  * `<slug> link` and `<slug> projects` (spec §21.9): Claude, or a workspace's
@@ -198,7 +198,7 @@ export class CliLinkService {
     }
     if (!mayAdd) {
       throw new Error(
-        `${given} isn't a project of this profile, and Claude can only link the profile's projects (\`${BRAND.cliCommand} projects\` lists them). Ask the user to add it first`,
+        `${given} isn't a project of this profile, and an agent can only link the profile's projects (\`${BRAND.cliCommand} projects\` lists them). Ask the user to add it first`,
       );
     }
     const project = await this.projects.add({

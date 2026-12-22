@@ -56,7 +56,7 @@ export function QuitDialog({
   return (
     <Modal
       title={`Stop ${plural(sessionIds.length, 'running session')}?`}
-      description={`Quitting ${BRAND.displayName} stops ${sessionIds.length === 1 ? 'it' : 'them'}. ${next ?? 'Claude conversations resume on the next launch.'}`}
+      description={`Quitting ${BRAND.displayName} stops ${sessionIds.length === 1 ? 'it' : 'them'}. ${next ?? 'Conversations resume on the next launch.'}`}
       onClose={() => onAnswer(false)}
     >
       <form className={modalForm} onSubmit={submit}>
@@ -76,7 +76,7 @@ export function QuitDialog({
                 session.kind === 'claude'
                   ? glyph
                     ? GLYPH_LABEL[glyph]
-                    : 'Claude is running'
+                    : 'An agent is running'
                   : session.kind === 'setup'
                     ? 'Setup command running'
                     : 'A command is running';

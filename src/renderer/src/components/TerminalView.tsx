@@ -4,6 +4,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { type ITheme, Terminal } from '@xterm/xterm';
+import { useAgentName } from '../ui/agent-name';
 import '@xterm/xterm/css/xterm.css';
 import type {
   TerminalClientMessage,
@@ -93,6 +94,7 @@ export function TerminalView({
     onAids?: (aids: ConversationAids | null) => void;
   };
 }) {
+  const agentName = useAgentName();
   const containerRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const aidsRef = useRef<ConversationAids | null>(null);
@@ -464,7 +466,7 @@ export function TerminalView({
           className="pointer-events-none absolute inset-0 z-20 flex items-end justify-center bg-focus/5 pb-6 ring-2 ring-focus ring-inset"
         >
           <span className="rounded-full border border-line-strong bg-raised px-3 py-1 text-md text-fg shadow-overlay">
-            {files === 'claude' ? "Add to Claude's prompt" : 'Insert the paths'}
+            {files === 'claude' ? `Add to ${agentName}'s prompt` : 'Insert the paths'}
           </span>
         </div>
       ) : null}
@@ -498,7 +500,7 @@ export function TerminalView({
           <span>Resuming…</span>
           {blocked ? (
             <span data-resuming-blocked className="text-sm text-fg-subtle">
-              Keys you type now aren't sent. Type again once Claude is ready.
+              Keys you type now aren't sent. Type again once {agentName} is ready.
             </span>
           ) : null}
         </div>

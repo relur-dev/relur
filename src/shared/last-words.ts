@@ -1,3 +1,4 @@
+import { AGENTS, type AgentKind, forAgent } from './agents';
 import type { PendingQuestion } from './question';
 
 /**
@@ -26,6 +27,8 @@ export interface LastWordsEntry {
 }
 
 export interface LastWordsContext {
+  /** Who said them; Claude Code when unset. */
+  agent?: AgentKind;
   /** The question Claude waits on, from the transcript. */
   pending: PendingQuestion | null;
   /** At a workflow gate (spec §13.5): its label and hint. */
@@ -72,14 +75,14 @@ export function lastParagraph(markdown: string): string {
  */
 export function chooseLastWords(
   entries: readonly LastWordsEntry[],
-  { pending, gate }: LastWordsContext,
+  { pending, gate, agent }: LastWordsContext,
 ): LastWords | null {
   if (pending) {
     const [first] = pending.questions;
     const more = pending.questions.length - 1;
     return {
       kind: 'question',
-      lead: 'Claude asked:',
+      lead: forAgent('Claude asked:', agent),
       text: `${first?.question ?? ''}${more > 0 ? ` (+${more} more)` : ''}`,
       entry: entries.length > 0 ? entries.length - 1 : null,
       question: pending,
@@ -99,7 +102,13 @@ export function chooseLastWords(
     }
   }
   if (gate) {
-    if (said) return { kind: 'gate', lead: `At ${gate.label}, Claude:`, ...said, question: null };
+    if (said)
+      return {
+        kind: 'gate',
+        lead: `At ${gate.label}, ${AGENTS[agent ?? 'claude'].short}:`,
+        ...said,
+        question: null,
+      };
     if (gate.hint) {
       return {
         kind: 'gate',
@@ -114,7 +123,7 @@ export function chooseLastWords(
   if (!said) return null;
   return {
     kind: 'said',
-    lead: said.text.endsWith('?') ? 'Claude asked:' : 'Claude:',
+    lead: forAgent(said.text.endsWith('?') ? 'Claude asked:' : 'Claude:', agent),
     ...said,
     question: null,
   };

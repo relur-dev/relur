@@ -459,7 +459,7 @@ export class MergePrsService {
     if (!request.workspaceId) {
       return {
         ok: false,
-        error: `${BRAND.cliCommand} merge runs in a workspace: in its Claude or a terminal of it`,
+        error: `${BRAND.cliCommand} merge runs in a workspace: in its agent or a terminal of it`,
       };
     }
     const workspace = this.require(request.workspaceId);

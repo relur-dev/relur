@@ -1,5 +1,5 @@
 /**
- * End-to-end test of Let Claude add others when needed (spec §21.9): on by
+ * End-to-end test of Let the agent add others when needed (spec §21.9): on by
  * default in New workspace, Claude is told about the profile's other projects
  * at SessionStart, and the fake claude links them with the command line tool
  * as Claude's Bash tool would. The new repository shows as a chip ("Added by
@@ -151,11 +151,11 @@ exec sleep 600
 
     // 1. New workspace: the choice under Also in, on by default, nothing ticked.
     await clickLabel(page, 'New workspace in shop');
-    await page.waitFor(`!!${mayLinkBox}`, 'Let Claude add others when needed');
+    await page.waitFor(`!!${mayLinkBox}`, 'Let the agent add others when needed');
     assert.equal(await page.eval(`${mayLinkBox}.checked`), true, 'on by default');
     assert.match(
       await page.eval<string>(`document.querySelector('[data-claude-may-link]').innerText`),
-      /Let Claude add others when needed/,
+      /Let the agent add others when needed/,
     );
     await typeInField(page, '#ws-task', 'PROJ-1 Claude links', false);
     await sleep(600);
@@ -276,7 +276,7 @@ exec sleep 600
     await sleep(300);
     const off = await claudeTypes('link cartdocs');
     const offOutput = await linkOutput(off);
-    assert.match(offOutput, /Claude may not add repositories to this workspace/);
+    assert.match(offOutput, /The agent may not add repositories to this workspace/);
     assert.match(offOutput, /^exit 1$/m);
     assert.equal(await page.eval(chips), 3);
 

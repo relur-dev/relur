@@ -270,7 +270,7 @@ exec sleep 600
       null,
       'the notice is gone',
     );
-    assert.match(await page.eval<string>(dialogText), /Claude didn't finish in 3 workspaces/);
+    assert.match(await page.eval<string>(dialogText), /Agents didn't finish in 3 workspaces/);
     const rows = await page.eval<{ id: string; kind: string; box: boolean | null }[]>(
       `[...document.querySelectorAll('[data-unfinished-row]')].map((r) => ({
         id: r.dataset.unfinishedRow, kind: r.dataset.kind,
@@ -305,7 +305,7 @@ exec sleep 600
     assert.equal(await page.eval(marker('Charlie')), 'permission');
     assert.equal(
       await page.eval(`(${row('Alpha two')}).querySelector('[role=img]')?.getAttribute('title')`),
-      `Claude didn't finish when ${BRAND.displayName} closed`,
+      `The agent didn't finish when ${BRAND.displayName} closed`,
     );
     // Delta in Personal: under the Board's Needs you (spec §6.7), with Continue
     // and Dismiss and why in its tooltip; Dismiss drops the marker and sends
@@ -325,7 +325,7 @@ exec sleep 600
     );
     assert.match(
       await readCardDetails(page, homeDelta),
-      new RegExp(`\\nClaude didn't finish when ${BRAND.displayName} closed`),
+      new RegExp(`\\nThe agent didn't finish when ${BRAND.displayName} closed`),
     );
     await page.eval(`${homeDelta}.querySelector('[data-home-action=dismiss]').click()`);
     await page.waitFor(`${deltaColumn} === 'idle'`, 'Delta dismissed, in Idle');

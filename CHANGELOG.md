@@ -6,7 +6,13 @@ All notable changes to Relur. The format follows [Keep a Changelog](https://keep
 
 ### Added
 
-- **Antigravity CLI as a second agent:** turn it on in Edit profile, choose the agent in New workspace, and switch a workspace between Claude and Antigravity from its menu. The next agent gets a handoff: the latest exchanges, the full history, a summary, or nothing. Status, notifications, resuming, Responses, plan usage and your skill sources work with both.
+- **Antigravity CLI beside Claude Code:** a profile can use either or both, choose the agent in New workspace, and switch a workspace from one to the other from its menu. The next agent gets a handoff: the latest exchanges, the full history, a summary, or nothing. Status, notifications, resuming, Responses, plan usage and your skill sources work with both.
+- **Agents in New profile and Edit profile:** a card for each agent shows whether it's installed and signed in, with those you're signed in to already ticked. The setup check has a block per agent with its own Install and Sign in, and a profile is ready once one is. Existing profiles keep working as they are; add an agent in **Edit profile › Agents**.
+
+### Changed
+
+- **Texts name the agent at work** instead of always saying Claude, and the app speaks of agents where none is meant in particular.
+- **The account folder and the terminal shortcut** moved from Edit profile › General to its new **Agents** tab.
 
 ## [0.9.0] - 2026-12-18
 

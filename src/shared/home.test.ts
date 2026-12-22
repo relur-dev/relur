@@ -424,7 +424,7 @@ describe('cardDetails', () => {
     const text = texts(
       cardDetails(w, { ...base, suspended: true, suspendNote: 'Not suspended: shown' }),
     ).join('\n');
-    expect(text).toContain("Claude didn't finish");
+    expect(text).toContain("The agent didn't finish");
     expect(text).toContain('Suspended to save memory; resumes when you open it');
     expect(text).not.toContain('Not suspended');
   });

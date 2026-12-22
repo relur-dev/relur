@@ -121,7 +121,7 @@ export function describeSplit(g: Pick<MemoryGroup, 'claude' | 'other' | 'otherPa
   const labels = g.otherParts.slice(0, 3).map((p) => p.label);
   const more = g.otherParts.length - labels.length;
   const names = labels.length > 0 ? `: ${labels.join(', ')}${more > 0 ? ` +${more}` : ''}` : '';
-  return `Claude ${formatBytes(g.claude)}, other ${formatBytes(g.other)}${names}`;
+  return `Agent ${formatBytes(g.claude)}, other ${formatBytes(g.other)}${names}`;
 }
 
 /** The machine's RAM, in whole gigabytes: "16 GB" (spec §6.14). */

@@ -94,7 +94,7 @@ describe('sums', () => {
 describe('describeSplit', () => {
   it('splits a workspace into Claude and what it started', () => {
     expect(describeSplit(memoryGroups(SNAPSHOT.sessions)[0] as never)).toBe(
-      'Claude 300 MB, other 1.2 GB: node dev server',
+      'Agent 300 MB, other 1.2 GB: node dev server',
     );
   });
 });

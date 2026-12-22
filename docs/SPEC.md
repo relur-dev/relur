@@ -38,23 +38,23 @@
 
 ## 1. Overview
 
-Relur is a desktop app, inspired by Superset, for running many Claude Code sessions at once. Every task gets its own git worktree and branch, its own terminals and a live status, so several tasks can run in parallel and you only get pulled in when a session needs you.
+Relur is a desktop app, inspired by Superset, for running many coding agent sessions at once, with Claude Code and Antigravity CLI (§22). Every task gets its own git worktree and branch, its own terminals and a live status, so several tasks can run in parallel and you only get pulled in when a session needs you.
 
 What makes it different from existing tools:
 
-- **Profiles are the top-level unit.** Separate Claude Code accounts (for example a work and a personal subscription) run side by side and never mix.
+- **Profiles are the top-level unit.** Each has its agents and accounts; separate Claude Code accounts (for example a work and a personal subscription) run side by side and never mix.
 - **The team's own skills and workflow, per profile:** skill sources loaded into every session for that session only, and the status the skills keep in a file in the worktree, shown as a stepper with gates (§13).
 - **A per-profile plan usage bar.**
-- **No built-in integrations.** Relur talks only to git and Claude Code. Issue trackers and git hosts are reached the way the user already reaches them: through Claude inside sessions (connectors, CLIs, skills), or through optional user-defined commands (§12). Relur stores no third-party credentials.
+- **No built-in integrations.** Relur talks only to git and the agents. Issue trackers and git hosts are reached the way the user already reaches them: through the agent inside sessions (connectors, CLIs, skills), or through optional user-defined commands (§12). Relur stores no third-party credentials.
 
 ### 1.1 Goals
 
-- **G1** Run many Claude Code sessions in parallel, across repositories, without them interfering.
+- **G1** Run many agent sessions in parallel, across repositories, without them interfering.
 - **G2** Never mix accounts: every session runs under exactly one profile, determined by where it was created.
 - **G3** Alert only when a session needs input, waits at a workflow gate, or finishes.
 - **G4** Start a task in seconds from a task id, a title, or an optional task list.
 - **G5** Make the way of working visible and repeatable per profile: the team's skills in every session, and each task's workflow status where you look.
-- **G6** Work with any team's tools without Relur-specific code: whatever Claude and the user's terminal can reach, Relur can use.
+- **G6** Work with any team's tools without Relur-specific code: whatever the agent and the user's terminal can reach, Relur can use.
 - **G7** macOS first, then Linux and Windows from the same codebase.
 
 ### 1.2 Non-goals for v1
@@ -589,16 +589,17 @@ The landing page after adding a project or clicking its name (M0). It shows the 
 
 ### 6.11 Onboarding (milestone Onboarding)
 
-Creating profiles in the app and making sure each one has a working, signed-in Claude Code before it is used. Design: `docs/components.md` (Claude account handling, New profile wizard, Setup check, Gate, Edit profile). Every account action follows decision D12 (§4.1): Claude Code's own commands, shown verbatim (with Copy) before they run, in a terminal the user can see.
+Creating profiles in the app and making sure each one has a working, signed-in agent before it is used. Design: `docs/components.md` (Claude account handling, New profile wizard, Setup check, Gate, Edit profile). Every account action follows decision D12 (§4.1): Claude Code's own commands, shown verbatim (with Copy) before they run, in a terminal the user can see.
 
-**Setup check.** Per profile, run in the main process with that profile's environment (rule R3), three rows in order; a row after one that didn't pass waits:
+**Setup check.** Per profile and agent, one block each, run in the main process with that profile's environment (rule R3). Antigravity's rows are in §22.2. Claude Code has three rows in order; a row after one that didn't pass waits:
 
 1. **Claude Code installed:** the profile's Claude command (`claude`) is resolved on the login-shell PATH (§15.2), then `claude --version` runs with a timeout (10 s). Detail: the version.
 2. **Signed in:** `claude auth status --json` (JSON is also its default output; 15 s timeout). It passes when the output has `"loggedIn": true`. Detail: `email · subscriptionType`, and `orgName` when present. A version without `auth status` fails with "Update Claude Code".
 3. **Ready:** the `configDirectory` that `auth status` reports is the profile's account folder (§3.1), compared after resolving both to real paths. A mismatch means something in the shell overrides `CLAUDE_CONFIG_DIR`.
 
 - Row states: checking (the command being run is the detail), passed, needs action, failed, running (a command in the embedded terminal), waiting.
-- The result is cached per profile. It is re-checked on demand (**Check again**, ⌘R), when an install or sign-in session exits, and when starting Claude in the profile fails. When the window gains focus, only profiles whose check hasn't passed are re-checked (those that are gated, or whose setup check is open), so a working profile doesn't start `claude` processes on every focus.
+- A profile is ready once **one** of its agents passed; the others show what they need and block nothing.
+- The result is cached per profile and agent. It is re-checked on demand (**Check again**, ⌘R), when an install or sign-in session exits, and when starting the agent fails. When the window gains focus, only profiles whose check hasn't passed are re-checked (those that are gated, or whose setup check is open), so a working profile doesn't start `claude` processes on every focus.
 
 **Install step** (Installed needs action). One radio card per official method, the command shown verbatim:
 
@@ -608,23 +609,23 @@ Creating profiles in the app and making sure each one has a working, signed-in C
 
 **Sign-in step** (Signed in needs action). `claude auth login` with the profile's environment in a visible terminal session, after **Sign in** is clicked. Above the command: sign-in finishes in the browser, and the browser decides which account signs in; to use another account, sign out on claude.ai first or open the login link in a private window; the free Claude plan doesn't include Claude Code. When the session exits, the check re-runs and shows the account. A cancelled login offers Sign in again.
 
-**New profile wizard.** Opened from the + at the end of the profile tabs, and on first launch. Four steps: Name & color · Claude account · Setup check · Done.
+**New profile wizard.** Opened from the + at the end of the profile tabs, and on first launch. Four steps: Name & color · Agents · Setup check · Done.
 
 - **Name & color:** the name, then the twelve colors (§3.1) in one row in palette order, scrolling sideways when they don't fit. Each swatch has its name as tooltip and accessible label; colors used by other profiles are dimmed, still selectable, and the tooltip says by whom ("Blue · used by Work"). The row is a radio group: Tab reaches the chosen color, the arrow keys move and choose (Up and Down as Left and Right), Home and End go to the first and last. The first color no other profile uses is chosen to begin with. Then a preview of the tab next to the existing ones, in one row that scrolls sideways when it doesn't fit. The id is the name's slug, made unique. Edit profile shows the same row.
-- **Claude account**, one of:
+- **Agents:** a card per agent (§22.1) with whether it is installed and signed in on this computer. Those signed in are ticked to begin with, Claude Code when none is; at least one is needed. Antigravity's card has no choice (one login per computer). Claude Code's has the account; while the default login is signed in and no other profile uses it, the card shows only that login and **Use another account**, which opens the choice, one of:
   - **Use my default Claude login:** `~/.claude` (the variable is not set).
   - **Use an existing login:** lists `~/.claude` and the `~/.claude-*` directories in the home folder, plus **Choose another folder…** (⌘B, the system folder picker). Each shows its state.
   - **Sign in to a new account:** creates `~/.claude-<id>` on Create profile. Refused if that folder exists already, pointing to Use an existing login.
 - **Folder state:** a folder without `.claude.json` (for `~/.claude`: without `~/.claude.json`) has never been used by Claude and shows "Not used yet"; nothing is run there, because `auth status` would write first-run files into it. For the others `auth status` runs and the row shows Signed in (with the account) or Not signed in. Only the file's existence is looked at (D12). Any folder can be chosen, including one that is Not used yet; the setup check then leads to sign-in.
 - **Shared account:** when the chosen folder is another profile's, an amber warning says both profiles share one login, settings, history and plan usage, and that signing out in one signs out both. A "Used by <profile>" chip marks such folders.
-- **Create profile** writes the profile through `ConfigStore.update`, so fields the app doesn't know are kept. From here the profile exists and there is no Back. The embedded setup check follows; Continue is enabled once all rows pass, and **Finish later** goes to Done with the profile gated.
-- **Done:** a summary, and for profiles with their own folder an optional terminal shortcut (also in Edit profile › General, the same block), `alias claude-<id>='CLAUDE_CONFIG_DIR=<folder> claude'`, with Copy. **Add to <rc file>…** uses the login shell's file (`~/.zshrc`, honouring `ZDOTDIR`; `~/.bashrc`; `~/.config/fish/config.fish` in fish syntax; other shells get Copy only). It appends that one line, once, only after a confirmation showing the absolute file path and the line, and edits nothing else. If the line is there already, nothing is written. After adding it, the wizard says the alias works in terminals opened from now on, and that terminals already open need `source <rc file>` (shown with Copy).
+- **Create profile** writes the profile through `ConfigStore.update`, so fields the app doesn't know are kept. From here the profile exists and there is no Back. The embedded setup check follows; Continue is enabled once one agent is ready, and **Finish later** goes to Done with the profile gated.
+- **Done:** a summary, and for profiles with their own folder an optional terminal shortcut (also in Edit profile › Agents, the same block), `alias claude-<id>='CLAUDE_CONFIG_DIR=<folder> claude'`, with Copy. **Add to <rc file>…** uses the login shell's file (`~/.zshrc`, honouring `ZDOTDIR`; `~/.bashrc`; `~/.config/fish/config.fish` in fish syntax; other shells get Copy only). It appends that one line, once, only after a confirmation showing the absolute file path and the line, and edits nothing else. If the line is there already, nothing is written. After adding it, the wizard says the alias works in terminals opened from now on, and that terminals already open need `source <rc file>` (shown with Copy).
 
-**Gate.** While a profile's check hasn't passed, opening one of its projects or workspaces, New workspace, and Start Claude here (home or project) show the setup check instead, titled "Finish setting up <Profile> to open <workspace id or project>" (for New workspace "… to open New workspace", for Start Claude here "… to start Claude"). When the check passes, the gate lifts in place and the requested view opens: New workspace and Start Claude here go back to the view they were asked from and open the dialog or start Claude. This holds also when they were asked for while the check was still running. Going elsewhere first drops the request. The main process refuses to start Claude in such a profile too. The sidebar stays, the home terminal opens normally, and the status bar warning (§6.5) opens the check.
+**Gate.** While none of a profile's agents has passed its check, opening one of its projects or workspaces, New workspace, and Start Claude here (home or project) show the setup check instead, titled "Finish setting up <Profile> to open <workspace id or project>" (for New workspace "… to open New workspace", for Start Claude here "… to start Claude"). When one passes, the gate lifts in place and the requested view opens: New workspace and Start Claude here go back to the view they were asked from and open the dialog or start Claude. This holds also when they were asked for while the check was still running. Going elsewhere first drops the request. The main process refuses to start an agent whose own check hasn't passed. The sidebar stays, the home terminal opens normally, and the status bar warning (§6.5) opens the check.
 
-**Edit profile.** From the tab's context menu, with three tabs: **General**, **Skills** (§13.2) and **Workflow** (§13.4). General has the name and color (others' colors last); the account folder, read-only, with **Check setup** and its state line, and "To use a different Claude account, create a new profile"; for profiles with their own folder the terminal shortcut (as in the wizard's Done step: the alias with Copy and **Add to <rc file>…**); the commit identity; **Pull request commands**, Create PR and PR status (`pr.createCommand` and `pr.statusCommand`, §12.3, §14.1; empty removes the field, `createPrompt` and `timeoutSec` are kept; a project's own, in `config.json`, override them); sounds, alerts, editor, linking, **Continue interrupted work when Relur starts** with its continue prompt (§9.7), and the status line command; **Remove profile**, enabled only while the profile has no projects (otherwise the reason says how many). Removing asks inline (focus on Keep profile), stops the profile's sessions (home terminal, setup sessions) and deletes it from `config.json`. Nothing on disk is deleted: the folder and its login stay.
+**Edit profile.** From the tab's context menu, with the tabs **General**, **Agents** (§22.1), **Skills** (§13.2), **Workflow** (§13.4) and **Task lookup** (§13.7). Agents has the account folder, read-only, with "To use a different Claude account, create a new profile", and for profiles with their own folder the terminal shortcut (as in the wizard's Done step: the alias with Copy and **Add to <rc file>…**). General has the name and color (others' colors last); the commit identity; **Pull request commands**, Create PR and PR status (`pr.createCommand` and `pr.statusCommand`, §12.3, §14.1; empty removes the field, `createPrompt` and `timeoutSec` are kept; a project's own, in `config.json`, override them); sounds, alerts, editor, linking, **Continue interrupted work when Relur starts** with its continue prompt (§9.7), and the status line command; **Remove profile**, enabled only while the profile has no projects (otherwise the reason says how many). Removing asks inline (focus on Keep profile), stops the profile's sessions (home terminal, setup sessions) and deletes it from `config.json`. Nothing on disk is deleted: the folder and its login stay.
 
-**First launch.** A new install starts with no profiles (§3.4): the tab strip shows only +, and the main area shows the app icon, "Welcome to Relur", one line on profiles, **Create your first profile** (opening the wizard, titled the same) and the login promise: "Relur never handles your Claude login. It runs Claude Code's own commands in a terminal you can see, and sign-in finishes in your browser." Removing the last profile returns here. The app works with zero profiles everywhere: no sidebar, no home terminal, and the profile shortcuts do nothing.
+**First launch.** A new install starts with no profiles (§3.4): the tab strip shows only +, and the main area shows the app icon, "Welcome to Relur", one line on profiles, **Create your first profile** (opening the wizard, titled the same) and the login promise: "Relur never handles your logins. It runs each agent's own commands in a terminal you can see, and sign-in finishes in your browser." Removing the last profile returns here. The app works with zero profiles everywhere: no sidebar, no home terminal, and the profile shortcuts do nothing.
 
 ### 6.12 Guide
 
@@ -726,8 +727,9 @@ Every dialog (`Modal.tsx`) fits the window, at any size down to the minimum (720
 1. **Project** — fixed when New workspace starts from a project (its **+**, its view, or one of its workspaces with ⌘N), shown as text; a picker only when none is shown (from home).
 2. **Task** — pick one from the task list (§7.2, only when a task source is configured) or type it into one **Task** field. A leading key becomes the **id**: `ABC-123` (an uppercase letter, then uppercase letters or digits, a dash and digits) or `#42`. A `:`, `-` or spaces after it are skipped and the rest is the **title**; a small preview under the field shows the split. Any text gives a workspace: an id alone, a title alone, one word, text with dashes or lowercase text that only looks like an id (`shop-landing`, `abc-12`, which are titles). Only an id alone is looked up, while it is typed, when the profile has a task lookup (§13.7); text without an id never is, and the workspace is created at once. An optional **URL** and **description** join in M3.
 3. **Branch name** — generated from the task through the profile's branch template, and editable. Any text gives a valid branch name: the slug rules below, then whatever `git check-ref-format --branch` refuses is replaced with `-` (spaces, control characters, `~ ^ : ? * [ \`, `..`, `@{`, a part starting with `.` or ending in `.lock` or `.`, empty parts, dashes at either end). A template with only one of the tokens fills it from the other (`{id}` alone takes the slug when the text has no id), and text that slugs to nothing (another script, only punctuation) gives `task`. A branch that already exists, locally, as a remote-tracking ref or on the remote, can't be used: when it came from the task, the next free name (`-2`, `-3` …) is used instead, shown under the field ("A branch named landing already exists; using landing-2") and, when only Create finds it on the remote, in the notice after Create; a typed branch that exists, or isn't valid, shows why with **Use <free name>**, and a typed one that exists, locally or as a remote-tracking ref, also with **Use the existing branch** (without Also in), which switches to Existing branch with that branch picked (§7.6). A name that already ends in a number gets another (`landing-2-2`), so an id is never renumbered.
-4. **Base branch** — prefilled by inheritance (§4.3); a dropdown of remote branches allows an override.
-5. **Create.**
+4. **Agent** — one button per agent of the profile that is ready, the profile's default chosen; not shown with only one. One that isn't ready isn't offered; a line says what it misses, with **Set up**, which opens the setup check (§22.1).
+5. **Base branch** — prefilled by inheritance (§4.3); a dropdown of remote branches allows an override.
+6. **Create.**
 
 **Slug rules** for `{slug}`, made from the title: lowercase; transliterate to ASCII (č, ć → c; š → s; ž → z; đ → dj); any other non-alphanumeric character becomes `-`; repeated dashes collapse; maximum 50 characters, cut at a word boundary, for typed and looked-up titles (§13.7) alike. Separators next to an empty token are dropped, so `{id}-{slug}` gives `PROJ-123-fix-login-timeout`, just `PROJ-123`, or just `fix-login-timeout`.
 
@@ -1627,7 +1629,7 @@ v1 is M0, Onboarding, M1–M6, macOS packaging (MP) and linked repositories (LR)
 
 | # | Topic | Decision |
 |---|---|---|
-| D1 | Integrations | None built in. Trackers and git hosts are reached through Claude inside sessions, or through optional task-source and PR commands (§12). Relur stores no third-party credentials. |
+| D1 | Integrations | None built in. Trackers and git hosts are reached through the agent inside sessions, or through optional task-source and PR commands (§12). Relur stores no third-party credentials. |
 | D2 | Skills and workflow | The team's skills stay in their own folder or repository and are loaded per profile for the session only (`--plugin-dir`, `CLAUDE_CODE_PLUGIN_DIRS`), never written into repositories or Claude's config folders. The workflow lives in the skills; the app only reads the status they keep in a file and has no stage engine (§13). Replaces the YAML lifecycles and per-project stage mapping planned before. |
 | D3 | Issue trackers | Read and updated by Claude through the profile's own access, for example the Atlassian connector for Jira. A task picker is optional and needs a user-owned task-source script (§12.2). |
 | D4 | Same repo in two profiles | Forbidden (§4.2 R1). |
@@ -1789,14 +1791,16 @@ A workspace's sessions are written for Claude Code (§9, §10, §13). Another ag
 
 ### 22.1 Agents of a profile
 
-- `profile.agents`: `{ "default": "claude", "antigravity": { "command": "agy", "args": [] } }`. Claude Code is always there; without `agents` it is the only one. **Edit profile › General › Agents** adds or removes Antigravity and sets the default, saved at once. Removing is refused while a workspace of the profile uses it.
-- **New workspace** has an **Agent** field when the profile has more than one. The workspace records its agent (`workspaces.agent`).
-- A profile stays one Claude account (§4.1). Antigravity has no account folder that can be moved and keeps its login in the system keyring, so its account is the computer's, shared by every profile that uses it; Edit profile says so.
-- A project's **Start Claude here**, the home terminal, the task lookup (§13.7) and Set up from my skills (§13.10) use Claude Code.
+- A profile has one or more agents. `profile.agents`: `{ "default": "claude", "claude": true, "antigravity": { "command": "agy", "args": [] } }`. Without `agents` the profile has Claude Code alone; `"claude": false` leaves it out. A config that names none counts as Claude Code.
+- **Edit profile › Agents** has a card per agent: its account and state, Add (with its setup in place, and the account choice for Claude Code), Remove, and which one new workspaces start with. Saved at once. Removing is refused for the last agent and while a workspace of the profile uses it.
+- The workspace records its agent (`workspaces.agent`), chosen in New workspace (§7.1).
+- A profile has one Claude account (§4.1). Antigravity has no account folder that can be moved and keeps its login in the system keyring, so its account is the computer's, shared by every profile that uses it; its card says so.
+- A project's **Start Claude here**, the home terminal's, a prompt task lookup (§13.7) and Set up from my skills (§13.10) use Claude Code, and are hidden in a profile without it.
+- **Texts** about a workspace name its agent ("Antigravity is waiting for an answer"); texts about no workspace say "the agent". This document says Claude for the workspace's agent where both behave the same.
 
 ### 22.2 Check
 
-Before Antigravity starts, and in Edit profile: its command is on the login shell's PATH, `agy --version` works and `agy login --status` exits with 0. Only its own commands are run and only their output is read (D12). A failure is the start's error, with what to do. Claude's setup check (§6.11) doesn't apply to it.
+Antigravity's block of the setup check (§6.11), also run before it starts and before switching to it, has two rows, Installed and Signed in: its command is on the login shell's PATH, `agy --version` works and `agy login --status` exits with 0. Only its own commands are run and only their output is read (D12). **Install** runs its official installer (`curl -fsSL https://antigravity.google/cli/install.sh | bash`) and **Sign in** runs `agy login`, each in a visible terminal. A failure at a start is the start's error, with what to do.
 
 ### 22.3 Antigravity CLI
 
@@ -1812,7 +1816,7 @@ Checked live with 1.6.2.
 
 ### 22.4 Switching
 
-- **Switch to <agent>…** in the workspace menu, for the profile's other agents. Refused while the agent is in a turn or at a menu, and when the other agent's check fails; nothing is stopped then.
+- **Switch to <agent>…** in the workspace menu, for the profile's other agents that are ready; for one that isn't, **Set up <agent> to switch to it…** opens the setup check. Refused while the agent is in a turn or at a menu, and when the other agent's check fails; nothing is stopped then.
 - The current agent's session ends. Its conversation id and transcript are kept (`agent_sessions`), and the other agent's own come back if it worked here before. Late events of the ended session are ignored.
 - **Handoff,** chosen in the dialog, files in the worktree's `.relur/` (excluded from git):
   - `handoff.md`: task, branch, workflow status, `git status` and the diff's stat, and the latest three exchanges, each text cut at 4,000 characters; `handoff-history.md`: every exchange. Made from the transcript without a model.
@@ -1832,4 +1836,4 @@ An entry in `AGENTS`, its settings in `profile.agents`, and an adapter with: lau
 
 ### 22.7 Tests
 
-Unit tests with shapes recorded live (`src/main/agents`): transcript, events, launch, generated folder, handoff. The e2e suite `agents` has a fake `claude` and a fake `agy`: adding the agent, New workspace with it, its states, switching both ways with the handoff, and resuming.
+Unit tests with shapes recorded live (`src/main/agents`): transcript, events, launch, generated folder, handoff. The e2e suite `agents` has a fake `claude` and a fake `agy`: adding the agent, one that is signed out and set up from New workspace, a profile with Antigravity alone, New workspace with it, its states, switching both ways with the handoff, and resuming.

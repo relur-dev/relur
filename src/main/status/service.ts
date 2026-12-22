@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { forAgent } from '@shared/agents';
 import { atMenu, backgroundNote, needsYou, type WorkspaceState } from '@shared/status';
 import { atGate, type WorkflowInfo } from '@shared/workflow';
 import type { Workspace } from '@shared/workspaces';
@@ -372,9 +373,12 @@ export class StatusService {
       this.clearAnswered(workspaceId);
       if (this.records.get(workspaceId)?.state !== 'working') return;
       this.records.setState(workspaceId, 'needs-input', {
-        message: question
-          ? 'Question declined. What should Claude do instead?'
-          : 'Permission denied. What should Claude do instead?',
+        message: forAgent(
+          question
+            ? 'Question declined. What should Claude do instead?'
+            : 'Permission denied. What should Claude do instead?',
+          this.records.get(workspaceId)?.agent,
+        ),
       });
     };
     this.answered.set(

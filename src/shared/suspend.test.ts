@@ -89,7 +89,7 @@ describe('suspendClockNote', () => {
       'Not suspended: a draft in the prompt',
     );
     expect(suspendClockNote({ ...clock, blocker: 'kept' }, 0)).toBe(
-      'Not suspended: Keep Claude Running is on',
+      'Not suspended: Keep Running is on',
     );
   });
 
@@ -122,7 +122,7 @@ describe('suspendDelay (spec §9.8)', () => {
 });
 
 describe('suspendDefaultNotice (spec §9.8)', () => {
-  const text = `${BRAND.displayName} now suspends Claude sessions you haven't used for 10 minutes, to save memory. They resume when you open them.`;
+  const text = `${BRAND.displayName} now suspends sessions you haven't used for 10 minutes, to save memory. They resume when you open them.`;
 
   it('names the profiles only when there are several', () => {
     expect(suspendDefaultNotice(['Work'])).toBe(text);

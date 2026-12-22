@@ -26,7 +26,7 @@ export function RemoveProfileDialog({
       description={
         <>
           Nothing on disk is deleted: <span className="font-mono">{accountFolder(profile)}</span>{' '}
-          and its Claude login stay where they are.
+          and its agents' logins stay where they are.
         </>
       }
       onClose={onClose}

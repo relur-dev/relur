@@ -19,7 +19,7 @@ const timeOf = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /**
- * The overview at start (spec §9.7): the workspaces Claude didn't finish in,
+ * The overview at start (spec §9.7): the workspaces Agents didn't finish in,
  * grouped by profile. Working ones are ticked, Esc-interrupted ones not, and
  * a permission request has no checkbox: it is given again in the workspace
  * (Open). Continue selected sends the continue prompt to the ticked ones;
@@ -76,8 +76,8 @@ export function UnfinishedDialog({
 
   return (
     <Modal
-      title={`Claude didn't finish in ${plural(rows.length, 'workspace')}`}
-      description={`${BRAND.displayName} stopped while Claude was at work there. The ticked ones get the continue prompt, one after another.`}
+      title={`Agents didn't finish in ${plural(rows.length, 'workspace')}`}
+      description={`${BRAND.displayName} stopped while agents were at work there. The ticked ones get the continue prompt, one after another.`}
       onClose={onClose}
       wide
     >

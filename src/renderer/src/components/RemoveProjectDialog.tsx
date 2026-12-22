@@ -82,8 +82,8 @@ export function RemoveProjectDialog({
           <>
             It is linked into {plural(linked.length, 'workspace')} of other projects. Its{' '}
             {linked.length === 1 ? 'worktree there is' : 'worktrees there are'} deleted; those
-            workspaces stay in their main project with their other repositories, and Claude restarts
-            without {project.name}. The repository itself isn't touched.
+            workspaces stay in their main project with their other repositories, and the agent
+            restarts without {project.name}. The repository itself isn't touched.
           </>
         ) : workspaces.length > 0 ? (
           <>

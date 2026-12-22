@@ -2,6 +2,7 @@ import { localMergeReason, mergeProgressText } from '@shared/merge';
 import type { Workspace, WorkspaceRepo } from '@shared/workspaces';
 import { useQueries } from '@tanstack/react-query';
 import { trpcClient, useTRPC } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { button, iconButton } from '../ui/controls';
 import { ChevronDownIcon, CloseIcon } from '../ui/icons';
 import { mergeBlocked, useMerge, useMergeStatuses } from './MergeControls';
@@ -27,6 +28,7 @@ export function HeaderMerge({
   name: (projectId: string) => string;
   onOpenPrs: () => void;
 }) {
+  const agentName = useAgentName();
   const trpc = useTRPC();
   const merge = useMerge();
   const status = useMergeStatuses()(workspace.id);
@@ -56,7 +58,8 @@ export function HeaderMerge({
       )
     : 'Checking…';
   const localReason =
-    blocked ?? (waiting ? 'Claude is rebasing for the merge' : mergeable === 0 ? nothing : null);
+    blocked ??
+    (waiting ? `${agentName} is rebasing for the merge` : mergeable === 0 ? nothing : null);
   const localTitle = linked
     ? 'Fast-forwards each repository’s local base to the branch; never pushes'
     : `Fast-forwards your local ${workspace.baseBranch} to ${workspace.branch}; never pushes`;

@@ -174,11 +174,13 @@ const ProfileObjectSchema = z.object({
       askBeforeLink: z.boolean().default(true),
     })
     .prefault({}),
-  /** Its coding agents (spec §22.1): Claude Code always, others once added. */
+  /** Its coding agents (spec §22.1); at least one, see `agentsOf`. */
   agents: z
     .object({
       /** Chosen in New workspace unless changed there. */
       default: AgentKindSchema.default('claude'),
+      /** Off in a profile without Claude Code; its settings are in `claude`. */
+      claude: z.boolean().default(true),
       antigravity: z
         .object({
           command: z.string().min(1).default('agy'),

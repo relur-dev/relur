@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { profileWarning, readyAgents } from '@shared/setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfigStore } from '../config/store';
 import { EnvService } from '../env/service';
@@ -125,5 +126,45 @@ describe('SetupService', () => {
     } finally {
       await host.stopAll();
     }
+  });
+
+  it('checks each agent of a profile apart; one that is ready is enough (spec §22.2)', async () => {
+    const agy = path.join(home, 'bin', 'agy');
+    fs.writeFileSync(
+      agy,
+      `#!/bin/sh
+[ "$1" = --version ] && { echo 1.6.2; exit 0; }
+[ -f "$HOME/agy-login" ] && { echo "Signed in as test@example.com"; exit 0; }
+echo "Error: not signed in"; exit 1
+`,
+      { mode: 0o755 },
+    );
+    config.update((raw) => {
+      (raw.profiles as Record<string, unknown>[])[1] = {
+        ...(raw.profiles as Record<string, unknown>[])[1],
+        agents: { antigravity: {} },
+      };
+    });
+    const profile = env.profile('out');
+    await Promise.all([setup.check('out'), setup.check('out', 'antigravity')]);
+    expect(readyAgents(profile, setup.ofProfile('out'))).toEqual([]);
+    expect(setup.get('out', 'antigravity')).toMatchObject({
+      installed: { state: 'passed', value: { version: '1.6.2' } },
+      signedIn: { state: 'action' },
+    });
+    expect(profileWarning(profile, setup.ofProfile('out'))).toBe('Claude not signed in');
+    expect(await setup.refusal('out', 'antigravity')).toMatch(/Finish setting up Antigravity/);
+
+    fs.writeFileSync(path.join(home, 'agy-login'), '');
+    expect(await setup.refusal('out', 'antigravity', true)).toBeNull();
+    expect(readyAgents(profile, setup.ofProfile('out'))).toEqual(['antigravity']);
+    expect(profileWarning(profile, setup.ofProfile('out'))).toBeNull();
+    expect(profileWarning(profile, setup.ofProfile('out'), 'claude')).toBe('Claude not signed in');
+    expect(await setup.refusal('ok', 'antigravity')).toMatch(/doesn't use Antigravity CLI/);
+
+    config.update((raw) => {
+      delete (raw.profiles as Record<string, unknown>[])[1]?.agents;
+    });
+    expect(setup.ofProfile('out')).not.toHaveProperty('antigravity');
   });
 });

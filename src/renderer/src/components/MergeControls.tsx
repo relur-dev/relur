@@ -1,3 +1,4 @@
+import { forAgent } from '@shared/agents';
 import { BRAND } from '@shared/brand';
 import {
   type BaseUpstream,
@@ -13,6 +14,7 @@ import type { Workspace } from '@shared/workspaces';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { useTRPC } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { button, Kbd } from '../ui/controls';
 import { CloseIcon } from '../ui/icons';
 import { Modal, ModalBody, ModalFooter, modalForm } from './Modal';
@@ -25,11 +27,11 @@ export function useMergeStatuses(): (workspaceId: string) => MergeStatus | null 
 }
 
 /** Why Merge can't start now, from Claude's state; null when it can. */
-export function mergeBlocked(w: Pick<Workspace, 'state'>): string | null {
+export function mergeBlocked(w: Pick<Workspace, 'state' | 'agent'>): string | null {
   if (w.state === 'working') {
-    return "Claude is working in this workspace: merge once it's done";
+    return forAgent("Claude is working in this workspace: merge once it's done", w.agent);
   }
-  if (atMenu(w.state)) return 'Claude is waiting for an answer: answer it first';
+  if (atMenu(w.state)) return forAgent('Claude is waiting for an answer: answer it first', w.agent);
   return null;
 }
 
@@ -128,6 +130,7 @@ function PublishedDialog({
   onClose: () => void;
   onChoose: (mode: 'rebase' | 'merge') => void;
 }) {
+  const agentName = useAgentName();
   const remoteBranch = ask.published.split(',')[0] ?? ask.published;
   return (
     <Modal
@@ -145,9 +148,9 @@ function PublishedDialog({
       >
         <ModalBody>
           <p className="text-md text-fg-muted">
-            Rebasing it would need a force-push, which {BRAND.displayName} never does. Claude can
-            merge {ask.base} into the branch instead, so its history and pull request stay as they
-            are; then {ask.base} is fast-forwarded to it.
+            Rebasing it would need a force-push, which {BRAND.displayName} never does. {agentName}{' '}
+            can merge {ask.base} into the branch instead, so its history and pull request stay as
+            they are; then {ask.base} is fast-forwarded to it.
           </p>
           <p className="mt-2 text-sm text-fg-subtle">
             Rebase anyway leaves {remoteBranch} behind: force-push it yourself, or delete it.
@@ -206,6 +209,7 @@ export function MergeRow({
   /** The local base against its upstream: said before Merge updates it (spec §14.4). */
   baseUpstream?: BaseUpstream | null;
 }) {
+  const agentName = useAgentName();
   const error = api.error(workspace.id);
   // A linked section shows its own repository's part of the merge.
   const mine = projectId ? status?.repos.find((r) => r.projectId === projectId) : null;
@@ -228,7 +232,7 @@ export function MergeRow({
               type="button"
               data-merge-cancel
               className={button('ghost', 'sm')}
-              title="Stop waiting for Claude; Claude goes on with its turn"
+              title={`Stop waiting for ${agentName}; ${agentName} goes on with its turn`}
               onClick={() => api.cancel(workspace.id)}
             >
               Cancel
@@ -249,7 +253,7 @@ export function MergeRow({
           </button>
           {workspace.repos.length === 1 ? (
             <span className="text-fg-subtle">
-              Fast-forwards your local {base}; Claude rebases first if {base} moved on. Never
+              Fast-forwards your local {base}; {agentName} rebases first if {base} moved on. Never
               pushes.
             </span>
           ) : null}
