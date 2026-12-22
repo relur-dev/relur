@@ -117,6 +117,16 @@ const MIGRATIONS: string[] = [
   // Flagged to come back to later, with its note (spec §6.7).
   `ALTER TABLE workspaces ADD COLUMN flagged_at TEXT;
    ALTER TABLE workspaces ADD COLUMN flag_note TEXT;`,
+  // The workspace's agent, and the conversations of agents it switched from (spec §22.4).
+  `ALTER TABLE workspaces ADD COLUMN agent TEXT NOT NULL DEFAULT 'claude';
+   CREATE TABLE agent_sessions (
+     workspace_id    TEXT NOT NULL,
+     agent           TEXT NOT NULL,
+     session_id      TEXT,
+     transcript_path TEXT,
+     left_at         TEXT NOT NULL,
+     PRIMARY KEY (workspace_id, agent)
+   );`,
 ];
 
 export type StateDb = Database.Database;

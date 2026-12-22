@@ -20,6 +20,7 @@ import { playAlert } from '../ui/sounds';
 import { draftOf, type EditorDraft, EditorPicker, editorOfDraft } from './EditorPicker';
 import { Modal, ModalBody, ModalFooter, modalForm } from './Modal';
 import { ColorPicker } from './NewProfileWizard';
+import { ProfileAgents } from './ProfileAgents';
 import { SkillSourcesEditor } from './SkillSources';
 import { ProfileLookupEditor } from './TaskLookupEditor';
 import { TerminalShortcut } from './TerminalShortcut';
@@ -218,6 +219,8 @@ export function EditProfileDialog({
                 To use a different Claude account, create a new profile.
               </p>
             </div>
+
+            <ProfileAgents profile={profile} onGuide={onClose} />
 
             <TerminalShortcut profileId={profile.id} />
 

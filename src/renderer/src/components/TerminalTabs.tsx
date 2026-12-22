@@ -1,3 +1,4 @@
+import { AGENTS } from '@shared/agents';
 import { formatChord, SHORTCUTS } from '@shared/shortcuts';
 import type { StatusGlyph as Glyph } from '@shared/status';
 import { SUSPENDED_TOOLTIP } from '@shared/suspend';
@@ -32,7 +33,12 @@ export function sessionTabNames(
         ? `Setup · ${repoName(session)}`
         : repoName && session.kind === 'shell'
           ? repoName(session)
-          : { shell: 'Shell', claude: 'Claude', home: 'Home', setup: 'Setup' }[session.kind];
+          : {
+              shell: 'Shell',
+              claude: AGENTS[session.agent ?? 'claude'].short,
+              home: 'Home',
+              setup: 'Setup',
+            }[session.kind];
     const n = (counts.get(base) ?? 0) + 1;
     counts.set(base, n);
     names.set(session.id, n === 1 ? base : `${base} ${n}`);

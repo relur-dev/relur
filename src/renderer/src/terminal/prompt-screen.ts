@@ -1,3 +1,4 @@
+import type { AgentKind } from '@shared/agents';
 import { type PromptLine, readPromptLine, type Screen, type ScreenCell } from '@shared/prompt-line';
 import type { Terminal } from '@xterm/xterm';
 
@@ -30,7 +31,11 @@ const SETTLE_MS = 150;
  * output has settled after keys or output, when it changed or keys came
  * since the last report. `input()` is called for every key sent.
  */
-export function watchPrompt(term: Terminal, report: (line: PromptLine | null) => void) {
+export function watchPrompt(
+  term: Terminal,
+  report: (line: PromptLine | null) => void,
+  agent?: AgentKind,
+) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let typed = false;
   let keyAt = 0;
@@ -42,7 +47,7 @@ export function watchPrompt(term: Terminal, report: (line: PromptLine | null) =>
       timer = setTimeout(read, wait);
       return;
     }
-    const line = readPromptLine(screenOf(term));
+    const line = readPromptLine(screenOf(term), agent);
     const key = JSON.stringify(line);
     if (!typed && key === last) return;
     typed = false;

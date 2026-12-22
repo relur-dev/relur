@@ -32,6 +32,7 @@
 19. [Decisions and open questions](#19-decisions-and-open-questions)
 20. [References](#20-references)
 21. [Linked repositories](#21-linked-repositories)
+22. [Agents](#22-agents)
 
 ---
 
@@ -61,7 +62,7 @@ What makes it different from existing tools:
 - Built-in integrations with issue trackers (Jira, Linear, GitHub Issues, …) or git hosts (GitHub, Bitbucket, GitLab, …).
 - Storing tokens, API keys or any other third-party credentials.
 - Merging on a git host. PRs are merged there. The app only fast-forwards a workspace's local base branch (to its upstream first, when it is behind it), and never pushes it (§14.4).
-- Agents other than Claude Code.
+- Agents other than Claude Code and Antigravity CLI (§22); two agents at work in one workspace.
 - Remote machines or cloud execution.
 - Mobile app.
 - A built-in code editor. Workspaces open in the user's editor.
@@ -168,6 +169,7 @@ Profile 1──* Project 1──* Workspace 1──* Session
     "continueAtStart": false, // off by default; only true is written
     "prompt": null            // the continue prompt; unset: the default (§9.7)
   },
+  "agents": { "default": "claude", "antigravity": { "command": "agy", "args": [] } }, // §22.1; unset: Claude Code only
   "suspendIdleMin": 10        // §9.8: suspend idle Claude sessions after 5, 10 or 30 minutes, 0 for Off; unset: never chosen, given 10 at start
 }
 ```
@@ -240,6 +242,7 @@ Profile 1──* Project 1──* Workspace 1──* Session
 | User-editable config (profiles, projects) | `config.json` in the app config dir. A new install writes it with no profiles; the first launch then opens the New profile wizard (§6.11). An existing file is never replaced; on load only an old `#rrggbb` profile color is converted (§3.1). |
 | Skill sources | Git sources are cloned into `skill-sources/<profile>/<source>` in the app config dir, and plain skill folders are wrapped in a generated plugin in `plugins/<profile>/<source>` there (§13.2). Local folders stay where they are. |
 | Runtime state (workspaces, sessions, usage snapshots) | `state.db` (SQLite) in the app config dir |
+| Agent per workspace, and the conversation of the one it switched from (§22.4) | `state.db`, `workspaces.agent` and table `agent_sessions`; deleted with the workspace |
 | Notes per workspace (§6.15): each item's text and state, and the prompts sent from them | `state.db`, tables `notes` and `note_sends`; never a file in the worktree or task folder, so Claude can't read them until they are sent. Deleted with the workspace (§14.2) |
 | Notices shown once ever (closing the window, §5; suspension on by default, §9.8) | `notices.json` in the app config dir: each notice's id and when it was shown |
 | The app's log: how long each phase of Create (§7.3) and of a task lookup (§13.7) took | `app.log` in the app config dir, one line per phase: `<ISO time> create <branch> in <project>: <phase> <n> ms` (`environment`, `branch check`, `git ls-remote <remote> (<project>)` and `git fetch <remote> <base> (<project>)` (with `, asked earlier` when New workspace had asked; the time is then only the wait for it), `free branch name`, `local <base>`, `git worktree add`, `Copying the .worktreeinclude files` and the count copied, `Writing the task file`, `ports and records`, `setup started`, `Create done` or `Create failed (<why>)`; then, as they happen, `setup of <project> ended (exit <code>)`, `Claude spawned`, `Claude's session started` (its SessionStart hook) and `total since Create`), a failed phase marked `(failed)`; `lookup <id> (<profile>): environment`, `claude -p` or `command`, Claude's own `claude reports <n> ms, API <n> ms, <n> turns`, `found`, `not found: …` or `failed: …`, and `total`; or only `remembered` for a title found before (§13.7). Linking a repository (§21.4) logs its phases as `link <project> into <branch>`. Suspending idle sessions (§9.8) logs each Claude's idle clock as `suspend <workspace's task id or name, or <project> (main checkout)> (<profile>): ` then `eligible: suspended after <n> min idle` when the clock starts, `clock reset: <reason>` when it stops, `not suspended: <reason>` when what keeps it running changes, `suspended after <n> min idle`, `resumed: shown in a window` or `resumed: the app types into it`, and `resume failed: <why>`; the reasons are `shown in a window`, `Claude isn't idle` (its state), `background work running`, `a draft in the prompt`, `Keep Claude Running is on`, `resuming` and `suspension is off` (only after another reason). A profile with suspension off logs nothing. A git call to a remote that fails (§7.3) logs `git <args> in <folder>: <reason>`, background ones included. A log over 1 MB at start is moved to `app.old.log`. Nothing else is logged, and a log that can't be written is skipped. |
@@ -1108,6 +1111,7 @@ Notification title: `[Work] PROJ-123 needs permission` (`asked a question` for C
 - **Display:** `Session ▬ 34% resets 2h 10m · Week ▬ 61%`, a small bar per window; the exact reset times are in the tooltip. Colors (design): normal below 80%, warning (`st-permission`) from 80%.
 - **Staleness:** after 10 minutes without an update, the bars are striped at 60% opacity with "Stale · 25m ago"; the last values stay. On app start, the last stored snapshot is shown (stale if old). There is no Retry: the data only comes from Claude's status line.
 - **Missing data** (API-key login, no response yet in a session, or a Claude Code version that doesn't send it): show "Usage n/a" with a tooltip explaining why.
+- **Antigravity** (§22.3): its own snapshot per profile, shown while a workspace it works in is shown; a limit holds back only the agent it belongs to (§9.7).
 - Plan limits are percentages of each window. Claude Code does not expose remaining tokens for them.
 - **Relur must not** fetch usage by calling Anthropic endpoints with the user's subscription credentials. Status line data only.
 
@@ -1776,3 +1780,56 @@ There is no auto-merge or queue in this version: pending checks fail the preflig
 **A merge command that fails after merging:** when the merge command exits non-zero, the PR status command runs again; if it says merged, the repository counts as merged with "Merged on the host, but the PR merge command failed afterwards: <error>" under its row (and in the command line's report), and the run goes on.
 
 **Tests:** unit tests for the rules (`src/shared/merge-prs.test.ts`: every preflight problem (a dirty tree, unpushed, unpulled, diverged, another branch, not on the remote, a failed fetch, a draft, closed, another base, an unseen head, conflicts, checks pending and failed, a review missing or changes requested, the host's mergeable and its reason), the extra fields read, the merge command's output, method selection, the default order and its checks, the header button's reasons, and merging in order: all merged, stopping at the first failed merge with merged, failed and skipped, a failing check just before a merge, a check that throws, and the summaries); with real repositories (`src/main/changes/merge-prs.test.ts`: three on bare remotes with scripted commands: the preflight's order and methods, a dirty tree, unpushed and unpulled commits and pending checks, merging in a chosen order with the second failing (the first merged and its remote branch deleted, the third skipped), running again after the fix, a merge command that merges and then fails counted as merged with its warning, an incomplete order refused, the command line's order and methods; a bridge merge that never runs the merge command without the click: it waits, a second request is refused, Cancel and the time limit (expired, refused if confirmed late) merge nothing, and the confirmed order and methods merge; the GitHub CLI preset against a stand-in `gh`); the command line tool (`src/helper/merge.test.ts`: waiting for the app, its refusals) and the bridge route; e2e `scripts/e2e-merge-prs.ts` with a stand-in provider (and, at its end, the header's ▾ › Merge into bases (local) fast-forwarding every local main without pushing; `scripts/e2e-merge.ts` the single repository's header Merge into main, disabled without commits of its own, then fast-forwarding main): three repositories, the header button disabled without PRs, Create 3 PRs, the dialog with the primary first, a new order infra, api, web, the no-undo text, api refused by the host: infra merged with its remote branch deleted, api failed with the host's reason, web skipped and never merged, and the report; then the built helper as Claude runs it, `merge --yes`: the dialog opens by itself with "Requested from the command line by Claude in …", a second request refused, Cancel merging nothing and the command line's "Not confirmed in Relur (cancelled in the app)"; then `--order api,web` confirmed in the dialog, in that order with infra merged already, and the command line's report.
+
+---
+
+## 22. Agents
+
+A workspace's sessions are written for Claude Code (§9, §10, §13). Another agent is adapted to them: `src/shared/agents.ts` lists the agents with what each can do, `src/main/agents/<kind>/` holds what is specific to one. Sessions, columns and code names that say `claude` mean the workspace's agent, whichever it is.
+
+### 22.1 Agents of a profile
+
+- `profile.agents`: `{ "default": "claude", "antigravity": { "command": "agy", "args": [] } }`. Claude Code is always there; without `agents` it is the only one. **Edit profile › General › Agents** adds or removes Antigravity and sets the default, saved at once. Removing is refused while a workspace of the profile uses it.
+- **New workspace** has an **Agent** field when the profile has more than one. The workspace records its agent (`workspaces.agent`).
+- A profile stays one Claude account (§4.1). Antigravity has no account folder that can be moved and keeps its login in the system keyring, so its account is the computer's, shared by every profile that uses it; Edit profile says so.
+- A project's **Start Claude here**, the home terminal, the task lookup (§13.7) and Set up from my skills (§13.10) use Claude Code.
+
+### 22.2 Check
+
+Before Antigravity starts, and in Edit profile: its command is on the login shell's PATH, `agy --version` works and `agy login --status` exits with 0. Only its own commands are run and only their output is read (D12). A failure is the start's error, with what to do. Claude's setup check (§6.11) doesn't apply to it.
+
+### 22.3 Antigravity CLI
+
+Checked live with 1.6.2.
+
+- **Launch:** `agy --settings <json> [--conversation <id>] [--add-dir <linked worktree>…] --add-dir <generated folder> [args…] [--prompt-interactive <prompt>]`. It gives new conversations their ids itself; the app learns the id from the status line after the first prompt. Without an id, a start begins a new conversation.
+- **Settings of the session**, never saved by Antigravity: the status line command (`relur-helper statusline antigravity`, which also prints the user's own status line), `trustedWorkspaces` with the session's folders, so a new worktree doesn't ask, and `permissions`: the user's own, with ask rules for `relur merge` and, as the profile says, `relur link`.
+- **Environment:** as §9.2, without `GEMINI_API_KEY` and `GOOGLE_API_KEY` unless the profile sets them (as rule R4).
+- **Status:** its hooks can't be given for one session and none reports a permission prompt, so the app turns status lines into the hook events of §10.1 (`AntigravityEvents`). `agent_state` leaving `idle` is a prompt; `tool_confirmation_pending` is Needs permission; back to `idle` ends the turn. The transcript the line names says the rest: the prompt's text, a question (`ask_question`, Asked a question), and how the turn ended: Done, Interrupted (cancelled), or Waiting for input (cancelled after a permission prompt or a question). It is read for up to 2 s; after that the turn counts as Done.
+- **Transcript:** JSON lines of steps (`USER_INPUT`, `PLANNER_RESPONSE`, tool results), told from Claude Code's by its first line and read into the same entries (§6.8). It draws in the alternate screen, so there are no prompt markers (D9).
+- **Usage:** `quota`'s `…-5h` and `…-weekly` buckets, as the share used (§11).
+- **Resume after suspension** (§9.8) gives back the conversation, not a model or mode.
+
+### 22.4 Switching
+
+- **Switch to <agent>…** in the workspace menu, for the profile's other agents. Refused while the agent is in a turn or at a menu, and when the other agent's check fails; nothing is stopped then.
+- The current agent's session ends. Its conversation id and transcript are kept (`agent_sessions`), and the other agent's own come back if it worked here before. Late events of the ended session are ignored.
+- **Handoff,** chosen in the dialog, files in the worktree's `.relur/` (excluded from git):
+  - `handoff.md`: task, branch, workflow status, `git status` and the diff's stat, and the latest three exchanges, each text cut at 4,000 characters; `handoff-history.md`: every exchange. Made from the transcript without a model.
+  - **Recent** (default) has the agent read the first; **Full history** both; **Summary** has the current agent write `handoff-summary.md` first (up to 3 minutes; without it nothing is switched); **Nothing** writes no files and sends no prompt.
+  - An agent that comes back gets only the exchanges since it left.
+- The first prompt is shown and can be edited; empty sends none.
+
+### 22.5 Skills
+
+The profile's skill sources (§13.2) are the one list for every agent, with `SKILL.md` as the common format; an adapter says how they are loaded. Claude Code gets `--plugin-dir` (§13.3). Antigravity gets a folder made at each start in the app's data (`agents/<workspace>`), with `--add-dir`: each plugin copied to `.agents/plugins/<name>/` with a `plugin.json` of its own, since links aren't followed, and `${CLAUDE_PLUGIN_ROOT}` in Markdown files filled in; and the session note (§21.9) as `AGENTS.md`. Sources are only read. A plugin's Claude hooks, commands and MCP servers aren't converted. The folder goes when the workspace is deleted.
+
+In a profile with Antigravity, the skill lists mark a skill whose `SKILL.md` names something only Claude Code has (its question, task list, plan mode, subagent or Skill tools, `!` commands, `$ARGUMENTS`, `hooks`, `context: fork`) with **Uses Claude-only features** and what was found. It is a text search and a hint: the skill is still loaded.
+
+### 22.6 Adding an agent
+
+An entry in `AGENTS`, its settings in `profile.agents`, and an adapter with: launch arguments, a check, its events as hook events, its transcript as entries, and a way to load skill plugins for one session. The UI reads names and abilities from `AGENTS`.
+
+### 22.7 Tests
+
+Unit tests with shapes recorded live (`src/main/agents`): transcript, events, launch, generated folder, handoff. The e2e suite `agents` has a fake `claude` and a fake `agy`: adding the agent, New workspace with it, its states, switching both ways with the handoff, and resuming.

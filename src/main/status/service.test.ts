@@ -32,6 +32,7 @@ const workspace: Omit<Workspace, 'repos'> = {
   flag: null,
   claudeMayLink: true,
   stateSince: null,
+  agent: 'claude',
   claudeSessionId: null,
   ports: null,
   pr: null,

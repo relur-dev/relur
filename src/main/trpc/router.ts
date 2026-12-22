@@ -1,7 +1,9 @@
 import type { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
+import { AgentKindSchema } from '@shared/agents';
 import { editorFor } from '@shared/editor';
+import { HANDOFF_MODES } from '@shared/handoff';
 import type { LastWords } from '@shared/last-words';
 import { NOTE_MAX } from '@shared/notes';
 import { answerable, optionKey } from '@shared/question';
@@ -563,6 +565,25 @@ export function createAppRouter({
           }),
         )
         .mutation(({ input }) => profiles.update(input.profileId, input)),
+      /** The profile's agents (spec §22.1), and whether one is installed and signed in. */
+      setAgents: publicProcedure
+        .input(
+          z.object({ profileId: IdSchema, antigravity: z.boolean(), default: AgentKindSchema }),
+        )
+        .mutation(({ input }) => {
+          const using = workspaceRecords
+            .list()
+            .filter((w) => w.profileId === input.profileId && w.agent === 'antigravity').length;
+          if (!input.antigravity && using > 0) {
+            throw new Error(
+              `${using} ${using === 1 ? 'workspace uses' : 'workspaces use'} Antigravity. Switch to Claude there first.`,
+            );
+          }
+          profiles.setAgents(input.profileId, input);
+        }),
+      checkAgent: publicProcedure
+        .input(z.object({ profileId: IdSchema, agent: AgentKindSchema }))
+        .query(({ input }) => terminals.checkAgent(input.profileId, input.agent)),
       /** Reorders the profile tabs: moves one to a position (spec §6). */
       move: publicProcedure
         .input(z.object({ profileId: IdSchema, index: z.number().int().min(0) }))
@@ -959,6 +980,7 @@ export function createAppRouter({
             linkedProjectIds: z.array(IdSchema).max(50).optional(),
             /** Let Claude add others when needed (spec §21.9). */
             claudeMayLink: z.boolean().optional(),
+            agent: AgentKindSchema.optional(),
             /** The branch came from the task: a taken one gets the next free name (spec §7.1). */
             uniqueBranch: z.boolean().optional(),
             /** Check out this existing branch, tracking it on `remote` (spec §7.6). */
@@ -974,6 +996,21 @@ export function createAppRouter({
       restartClaude: publicProcedure
         .input(workspaceId)
         .mutation(({ input }) => workspaces.restartClaude(input.workspaceId)),
+      /** The prompt a switch starts the other agent with, to edit first (spec §22.4). */
+      handoffPrompt: publicProcedure
+        .input(workspaceId.extend({ agent: AgentKindSchema, mode: z.enum(HANDOFF_MODES) }))
+        .query(({ input }) => workspaces.handoffPrompt(input.workspaceId, input.agent, input.mode)),
+      switchAgent: publicProcedure
+        .input(
+          workspaceId.extend({
+            agent: AgentKindSchema,
+            mode: z.enum(HANDOFF_MODES),
+            prompt: z.string().max(20_000),
+          }),
+        )
+        .mutation(({ input }) =>
+          workspaces.switchAgent(input.workspaceId, input.agent, input.mode, input.prompt),
+        ),
       startClaude: publicProcedure
         .input(workspaceId)
         .mutation(({ input }) => workspaces.startClaude(input.workspaceId)),

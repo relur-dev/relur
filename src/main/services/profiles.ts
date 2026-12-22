@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
+import type { AgentKind } from '@shared/agents';
 import { isProfileColor } from '@shared/profile-colors';
 import {
   type AccountChoice,
@@ -238,6 +239,17 @@ export class ProfileService {
       }
     });
     return config.profiles.find((p) => p.id === profileId) as Profile;
+  }
+
+  /** Adds or removes Antigravity and sets the default agent (spec §22.1). */
+  setAgents(profileId: string, agents: { antigravity: boolean; default: AgentKind }): void {
+    this.config.update((raw) => {
+      const entry = this.rawProfile(raw.profiles, profileId);
+      const kept = entry.agents as { antigravity?: unknown } | undefined;
+      // Claude Code alone is the default, so nothing is written for it.
+      if (!agents.antigravity) delete entry.agents;
+      else entry.agents = { default: agents.default, antigravity: kept?.antigravity ?? {} };
+    });
   }
 
   /** Why the profile can't be removed, or null: it still has projects. */

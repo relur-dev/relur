@@ -1,3 +1,4 @@
+import type { AgentKind } from '@shared/agents';
 import { matchShortcut } from '@shared/shortcuts';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -64,8 +65,11 @@ export function TerminalView({
   files,
   filesRequest = null,
   onFilesHandled,
+  agent,
 }: {
   sessionId: string;
+  /** The session's agent (SessionInfo.agent): its input box is read its way. */
+  agent?: AgentKind;
   /**
    * Takes dropped files (spec §6.16): into Claude's prompt (`claude`) or as a
    * shell's quoted paths (`shell`). Left out, a drop does nothing.
@@ -316,8 +320,10 @@ export function TerminalView({
     };
     // What Claude's input box shows, after keys and output (spec §9.8): the
     // main process reads a draft from it; other sessions' reports are dropped.
-    const prompt = watchPrompt(term, (line) =>
-      port?.postMessage({ type: 'prompt', line } satisfies TerminalClientMessage),
+    const prompt = watchPrompt(
+      term,
+      (line) => port?.postMessage({ type: 'prompt', line } satisfies TerminalClientMessage),
+      agent,
     );
     // A click that focuses the terminal only focuses it (spec §6.3): its mouse
     // reports don't reach the program, where Claude would move its cursor.
@@ -406,7 +412,7 @@ export function TerminalView({
       termRef.current = null;
       term.dispose();
     };
-  }, [sessionId, fontReady, workspaceId]);
+  }, [sessionId, fontReady, workspaceId, agent]);
 
   // Dropped and chosen files (spec §6.16): the main process checks Claude
   // and types them there; a shell's text is pasted here, so xterm wraps it as

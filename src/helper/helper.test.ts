@@ -225,6 +225,18 @@ describe('helper statusline', () => {
     ]);
   });
 
+  it("forwards another agent's whole line, without the account (spec §22.3)", async () => {
+    const line = { agent_state: 'idle', conversation_id: 'c1' };
+    await runStatusLine(
+      JSON.stringify({ ...line, email: 'test@example.com' }),
+      env,
+      () => {},
+      'antigravity',
+    );
+    expect(received[0]?.body).toMatchObject({ agent: 'antigravity', line });
+    expect(JSON.stringify(received)).not.toContain('test@example.com');
+  });
+
   it('prints nothing without its own command', async () => {
     let out = 'x';
     await runStatusLine('{}', env, (text) => {

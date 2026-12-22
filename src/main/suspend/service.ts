@@ -216,6 +216,8 @@ export class SuspendService {
 
   /** The status line's model, so a resume keeps it (spec §9.8). */
   handleStatusLine(message: StatusLineMessage): void {
+    // Another agent's model isn't given back: it keeps its own (spec §22.3).
+    if (message.agent) return;
     const info = this.sessionOf(message.sessionId ?? null, message.workspaceId);
     if (info && message.model) this.factsOf(info).model = message.model;
   }

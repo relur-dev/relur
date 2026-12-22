@@ -25,6 +25,7 @@ const workspace = (id: string, projectId = 'api'): Workspace => ({
   flag: null,
   claudeMayLink: true,
   stateSince: null,
+  agent: 'claude',
   claudeSessionId: null,
   ports: null,
   pr: null,
@@ -46,6 +47,30 @@ const workspace = (id: string, projectId = 'api'): Workspace => ({
 });
 
 describe('WorkspaceRecords', () => {
+  it('keeps each agent’s conversation when the agent is switched (spec §22.4)', () => {
+    const records = new WorkspaceRecords(openStateDb(':memory:'));
+    records.insert(workspace('a'));
+    records.setClaudeSession('a', 'c1', '/c1.jsonl');
+    const left = new Date('2026-01-02T00:00:00Z');
+    expect(records.workedHere('a', 'claude')).toBe(false);
+    expect(records.switchAgent('a', 'antigravity', left)).toEqual({
+      from: 'claude',
+      transcript: '/c1.jsonl',
+      back: null,
+    });
+    expect(records.get('a')).toMatchObject({ agent: 'antigravity', claudeSessionId: null });
+    expect(records.transcriptPath('a')).toBeNull();
+    expect(records.workedHere('a', 'claude')).toBe(true);
+    records.setClaudeSession('a', 'g1', '/g1.jsonl');
+    expect(records.switchAgent('a', 'claude')).toEqual({
+      from: 'antigravity',
+      transcript: '/g1.jsonl',
+      back: { leftAt: left.toISOString() },
+    });
+    expect(records.get('a')).toMatchObject({ agent: 'claude', claudeSessionId: 'c1' });
+    expect(records.switchAgent('a', 'claude')).toBeNull();
+  });
+
   it('logs and does nothing once state.db is closed, instead of throwing', () => {
     const db = openStateDb(':memory:');
     const records = new WorkspaceRecords(db);

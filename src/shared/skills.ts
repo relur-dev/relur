@@ -14,6 +14,8 @@ export interface SkillInfo {
   description: string | null;
   /** Why its `SKILL.md` couldn't be read; null when it could. */
   error: string | null;
+  /** What it uses that only Claude Code has (spec §22.5); unset when nothing was found. */
+  claudeOnly?: string[];
 }
 
 /** One plugin of a source, with the name Claude Code prefixes its skills with. */

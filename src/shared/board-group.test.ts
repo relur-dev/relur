@@ -43,6 +43,7 @@ function ws(projectId: string, state: WorkspaceState, linked: string[] = []): Wo
     keepRunning: false,
     flag: null,
     claudeMayLink: true,
+    agent: 'claude',
     claudeSessionId: null,
     ports: null,
     pr: null,

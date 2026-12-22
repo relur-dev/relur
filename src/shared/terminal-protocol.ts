@@ -1,3 +1,4 @@
+import type { AgentKind } from './agents';
 import type { PromptLine } from './prompt-line';
 
 /**
@@ -81,6 +82,8 @@ export interface SessionInfo {
    * terminal; a new conversation where none was saved to resume (spec §9.8).
    */
   note: string | null;
+  /** Which agent runs in a `claude` session (spec §22); Claude Code when unset. */
+  agent?: AgentKind;
   exitCode: number | null;
   signal: number | null;
 }

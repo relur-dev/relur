@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import path from 'node:path';
+import type { AgentKind } from '@shared/agents';
 import type { PromptLine } from '@shared/prompt-line';
 import type {
   SessionInfo,
@@ -41,6 +42,8 @@ export interface SpawnOptions {
   id?: string;
   /** Claude: a note on this start, shown above its terminal (SessionInfo.note). */
   note?: string | null;
+  /** Which agent it is (SessionInfo.agent). */
+  agent?: AgentKind;
 }
 
 export interface SessionHostOptions {
@@ -246,6 +249,7 @@ export class SessionHost {
         resuming: false,
         generation: 0,
         note: options.note ?? null,
+        agent: options.agent,
       },
       pty: null,
       alive: false,

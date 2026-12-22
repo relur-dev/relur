@@ -30,7 +30,12 @@ async function main(): Promise<number> {
     case 'hook':
       return runHook(args[0] ?? '', await readStdin().catch(() => ''), process.env);
     case 'statusline':
-      return runStatusLine(await readStdin().catch(() => ''), process.env);
+      return runStatusLine(
+        await readStdin().catch(() => ''),
+        process.env,
+        undefined,
+        args[0] ?? null,
+      );
     case 'add':
       return runAdd(args);
     case 'link':

@@ -1,3 +1,4 @@
+import type { AgentKind } from './agents';
 import type { NoteCounts } from './notes';
 import type { WorkspaceState } from './status';
 import type { Unfinished } from './unfinished';
@@ -48,7 +49,9 @@ export interface Workspace {
    * profile's other projects and may link one with the command line tool.
    */
   claudeMayLink: boolean;
-  /** Claude Code's session id, from hook payloads; used for `--resume` (spec §9.4). */
+  /** The agent that works in it (spec §22); one at a time. */
+  agent: AgentKind;
+  /** Its agent's session id, from hook payloads; used to resume (spec §9.4, §22.4). */
   claudeSessionId: string | null;
   /** Its block of ports (spec §8.4); null until allocated. */
   ports: { base: number; count: number } | null;

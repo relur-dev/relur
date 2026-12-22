@@ -8,6 +8,8 @@ The status bar shows how much of your plan's limits the current profile has used
 
 The numbers come from Claude Code's status line while Claude runs in one of the profile's workspaces. See [The status line](status-line).
 
+In a workspace whose agent is Antigravity, the meters show that account's limits instead. See [Agents](agents).
+
 ## Stale and n/a
 
 - **Stale**: no update for ten minutes, because no Claude of this profile has answered since. The last numbers stay, striped, with how long ago they came.

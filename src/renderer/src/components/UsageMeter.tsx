@@ -83,7 +83,7 @@ export function UsageMeter({ usage }: { usage: UsageSnapshot | null }) {
       <span
         data-usage="n/a"
         className="text-xs text-fg-subtle"
-        title="Plan usage comes from Claude Code's status line. It shows once Claude runs in a workspace of this profile (not with an API key)."
+        title="Plan usage comes from the agent's status line. It shows once the agent runs in a workspace of this profile (not with an API key)."
       >
         Usage n/a
       </span>

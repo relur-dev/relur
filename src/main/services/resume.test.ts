@@ -38,6 +38,7 @@ const workspace = (id: string, claudeSessionId: string | null): Workspace => ({
   flag: null,
   claudeMayLink: true,
   stateSince: null,
+  agent: 'claude',
   claudeSessionId,
   ports: null,
   pr: null,

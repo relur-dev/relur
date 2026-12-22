@@ -4,6 +4,10 @@ All notable changes to Relur. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Added
+
+- **Antigravity CLI as a second agent:** turn it on in Edit profile, choose the agent in New workspace, and switch a workspace between Claude and Antigravity from its menu. The next agent gets a handoff: the latest exchanges, the full history, a summary, or nothing. Status, notifications, resuming, Responses, plan usage and your skill sources work with both.
+
 ## [0.9.0] - 2026-12-18
 
 ### Highlights

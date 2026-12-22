@@ -51,6 +51,25 @@ function childDirs(dir: string): string[] {
   }
 }
 
+/** What a `SKILL.md` names that only Claude Code has (spec §22.5), as shown to the user. */
+const CLAUDE_ONLY: [RegExp, string][] = [
+  [/\bAskUserQuestion\b/, 'AskUserQuestion'],
+  [/\b(TodoWrite|TaskCreate|TaskUpdate)\b/, 'task list tools'],
+  [/\b(Enter|Exit)PlanMode\b/, 'plan mode'],
+  [/\bsubagent_type\b|\b(Task|Agent) tool\b/, 'subagents'],
+  [/\bSkill tool\b/, 'the Skill tool'],
+  [/!`[^`\n]+`/, 'commands run on load'],
+  [/\$ARGUMENTS\b/, '$ARGUMENTS'],
+];
+
+function claudeOnly(text: string, fields: Record<string, unknown>): string[] {
+  return [
+    ...('hooks' in fields ? ['hooks'] : []),
+    ...(fields.context === 'fork' ? ['context: fork'] : []),
+    ...CLAUDE_ONLY.filter(([pattern]) => pattern.test(text)).map(([, label]) => label),
+  ];
+}
+
 /** A skill folder's name and description from its `SKILL.md` (spec §13.2). */
 export function readSkill(skillDir: string): SkillInfo {
   const fallback = path.basename(skillDir);
@@ -59,7 +78,8 @@ export function readSkill(skillDir: string): SkillInfo {
     if (fs.statSync(file).size > MAX_FILE_BYTES) {
       return { name: fallback, description: null, error: 'SKILL.md is over 256 KB' };
     }
-    const fields = frontMatter(fs.readFileSync(file, 'utf8'));
+    const text = fs.readFileSync(file, 'utf8');
+    const fields = frontMatter(text);
     if (!fields)
       return { name: fallback, description: null, error: 'SKILL.md has no front matter' };
     const name =
@@ -68,7 +88,8 @@ export function readSkill(skillDir: string): SkillInfo {
       typeof fields.description === 'string' && fields.description.trim()
         ? fields.description.trim()
         : null;
-    return { name, description, error: null };
+    const only = claudeOnly(text, fields);
+    return { name, description, error: null, ...(only.length > 0 ? { claudeOnly: only } : {}) };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { name: fallback, description: null, error: `SKILL.md can't be read: ${reason}` };

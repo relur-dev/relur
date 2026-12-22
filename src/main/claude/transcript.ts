@@ -6,6 +6,7 @@ import {
   QUESTION_TOOL,
   questionMarkdown,
 } from '@shared/question';
+import { isAntigravityTranscript, parseAntigravity } from '../agents/antigravity/transcript';
 
 /** One of Claude's messages in a turn: its text, without tool calls (spec §6.8). */
 export interface ResponsePart {
@@ -167,6 +168,9 @@ export function readPrompts(file: string): string[] {
   } catch {
     return [];
   }
+  if (isAntigravityTranscript(text)) {
+    return parseAntigravity(text).responses.flatMap((r) => (r.prompt ? [r.prompt] : []));
+  }
   const prompts: string[] = [];
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
@@ -267,8 +271,9 @@ export function readConversation(file: string): Conversation {
   return parseConversation(text);
 }
 
-/** `readConversation` of the transcript's text. */
+/** `readConversation` of the transcript's text, whichever agent wrote it (spec §22.4). */
 export function parseConversation(text: string): Conversation {
+  if (isAntigravityTranscript(text)) return parseAntigravity(text);
   const responses: TranscriptResponse[] = [];
   /** The questions asked so far, by their tool call's id, to add the answers. */
   const asked = new Map<string, { part: ResponsePart; questions: AskedQuestion[] }>();
@@ -415,6 +420,7 @@ function lastTurnText(file: string): string | null {
   } catch {
     return null;
   }
+  if (isAntigravityTranscript(text)) return parseAntigravity(text).responses.at(-1)?.text || null;
   const parts: string[] = [];
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;

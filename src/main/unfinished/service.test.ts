@@ -42,7 +42,7 @@ function service() {
       records,
       settings: (p) => settings[p] ?? null,
       profileOrder: () => ['work', 'personal'],
-      limit: (p) => limits[p] ?? null,
+      limit: (w) => limits[w.profileId] ?? null,
       claudeRunning: (id) => running.has(id),
       startClaude: async (id) => {
         started.push(id);

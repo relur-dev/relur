@@ -159,6 +159,7 @@ describe('WorkflowService with the status service', () => {
     flag: null,
     claudeMayLink: true,
     stateSince: null,
+    agent: 'claude',
     claudeSessionId: null,
     ports: null,
     pr: null,

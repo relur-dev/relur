@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { AGENT_KINDS, type AgentKind } from '@shared/agents';
 import { flagNote } from '@shared/flag';
 import type { WorkspaceState } from '@shared/status';
 import { type UnfinishedKind, unfinishedKind } from '@shared/unfinished';
@@ -29,6 +30,7 @@ interface Row {
   created_at: string;
   last_activity_at: string | null;
   claude_session_id: string | null;
+  agent: string;
   transcript_path: string | null;
   state_message: string | null;
   state_since: string | null;
@@ -158,6 +160,7 @@ const toWorkspace = (row: Row, linked: WorkspaceRepo[] = []): Workspace => ({
   flag: row.flagged_at ? { at: row.flagged_at, note: row.flag_note ?? '' } : null,
   claudeMayLink: row.claude_may_link !== 0,
   claudeSessionId: row.claude_session_id,
+  agent: AGENT_KINDS.find((k) => k === row.agent) ?? 'claude',
   ports:
     row.port_base !== null && row.port_count !== null
       ? { base: row.port_base, count: row.port_count }
@@ -209,6 +212,7 @@ export class WorkspaceRecords {
       | 'keepRunning'
       | 'claudeMayLink'
       | 'flag'
+      | 'agent'
     > & {
       repos?: NewLinkedRepo[] | WorkspaceRepo[];
       background?: number;
@@ -217,6 +221,7 @@ export class WorkspaceRecords {
       keepRunning?: boolean;
       claudeMayLink?: boolean;
       flag?: Workspace['flag'];
+      agent?: AgentKind;
     },
   ): void {
     const linked = (workspace.repos ?? []).filter((r) => !('primary' in r) || !r.primary);
@@ -283,16 +288,17 @@ export class WorkspaceRecords {
       | 'keepRunning'
       | 'claudeMayLink'
       | 'flag'
-    > & { claudeMayLink?: boolean },
+      | 'agent'
+    > & { claudeMayLink?: boolean; agent?: AgentKind },
   ): void {
     this.prepare(
       `INSERT INTO workspaces
            (id, profile_id, project_id, name, task_id, task_title, task_url, branch, base_branch,
             worktree_path, status, unread, created_at, last_activity_at, state_message, state_since,
-            claude_session_id, port_base, port_count, claude_may_link)
+            claude_session_id, port_base, port_count, claude_may_link, agent)
          VALUES (@id, @profileId, @projectId, @name, @taskId, @taskTitle, @taskUrl, @branch,
             @baseBranch, @worktreePath, @state, @unread, @createdAt, @lastActivityAt, @stateMessage,
-            @stateSince, @claudeSessionId, @portBase, @portCount, @claudeMayLink)`,
+            @stateSince, @claudeSessionId, @portBase, @portCount, @claudeMayLink, @agent)`,
     ).run({
       ...workspace,
       ports: undefined,
@@ -305,6 +311,7 @@ export class WorkspaceRecords {
       taskUrl: workspace.task.url,
       unread: workspace.unread ? 1 : 0,
       claudeMayLink: workspace.claudeMayLink === false ? 0 : 1,
+      agent: workspace.agent ?? 'claude',
     });
   }
 
@@ -393,6 +400,52 @@ export class WorkspaceRecords {
            OR COALESCE(@transcriptPath, transcript_path) IS NOT transcript_path)`,
     ).run({ id, sessionId, transcriptPath });
     if (result.changes > 0) this.events.emit('change');
+  }
+
+  /** Whether `agent` has a conversation of its own here to go back to (spec §22.4). */
+  workedHere(id: string, agent: AgentKind): boolean {
+    const row = this.prepare(
+      'SELECT session_id FROM agent_sessions WHERE workspace_id = ? AND agent = ?',
+    ).get(id, agent) as { session_id: string | null } | undefined;
+    return !!row?.session_id;
+  }
+
+  /**
+   * Makes `agent` the workspace's agent (spec §22.4): the conversation of the
+   * one it had is kept, and the new one's own, if it worked here before,
+   * comes back. Returns both sides, for the handoff.
+   */
+  switchAgent(
+    id: string,
+    agent: AgentKind,
+    at = new Date(),
+  ): { from: AgentKind; transcript: string | null; back: { leftAt: string } | null } | null {
+    const row = this.prepare('SELECT * FROM workspaces WHERE id = ? AND archived_at IS NULL').get(
+      id,
+    ) as (Row & { transcript_path: string | null }) | undefined;
+    if (!row || row.agent === agent) return null;
+    const kept = this.prepare(
+      'SELECT * FROM agent_sessions WHERE workspace_id = ? AND agent = ?',
+    ).get(id, agent) as
+      | { session_id: string | null; transcript_path: string | null; left_at: string }
+      | undefined;
+    this.db.transaction(() => {
+      this.prepare(
+        `INSERT INTO agent_sessions (workspace_id, agent, session_id, transcript_path, left_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (workspace_id, agent) DO UPDATE SET session_id = excluded.session_id,
+             transcript_path = excluded.transcript_path, left_at = excluded.left_at`,
+      ).run(id, row.agent, row.claude_session_id, row.transcript_path, at.toISOString());
+      this.prepare(
+        'UPDATE workspaces SET agent = ?, claude_session_id = ?, transcript_path = ? WHERE id = ?',
+      ).run(agent, kept?.session_id ?? null, kept?.transcript_path ?? null, id);
+    })();
+    this.events.emit('change');
+    return {
+      from: AGENT_KINDS.find((k) => k === row.agent) ?? 'claude',
+      transcript: row.transcript_path,
+      back: kept?.session_id ? { leftAt: kept.left_at } : null,
+    };
   }
 
   /** The transcript path Claude Code reported (read-only use, decision D12). */
@@ -729,6 +782,7 @@ export class WorkspaceRecords {
       ).run(at.toISOString(), id);
       this.prepare('DELETE FROM notes WHERE workspace_id = ?').run(id);
       this.prepare('DELETE FROM note_sends WHERE workspace_id = ?').run(id);
+      this.prepare('DELETE FROM agent_sessions WHERE workspace_id = ?').run(id);
     })();
     this.events.emit('change');
   }

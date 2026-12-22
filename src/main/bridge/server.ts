@@ -24,6 +24,9 @@ export interface StatusLineMessage {
   rateLimits: unknown;
   /** The session's model id (spec §9.8). */
   model?: string | null;
+  /** An agent other than Claude Code, with its whole status line (spec §22.3). */
+  agent?: string | null;
+  line?: unknown;
 }
 
 /** The command line tool's request (spec §7.5). */
@@ -290,6 +293,7 @@ export class HookBridge {
           workspaceId: str(body.workspaceId),
           sessionId: str(body.sessionId),
           rateLimits: body.rateLimits ?? null,
+          ...(str(body.agent) ? { agent: str(body.agent), line: body.line ?? null } : {}),
           model: str(body.model),
         } satisfies StatusLineMessage);
         return;

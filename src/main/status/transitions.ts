@@ -143,6 +143,9 @@ export function transition(
       const held = !waited.some(isAgent);
       return { state: 'working', message: null, background: running.length, ...(held && { held }) };
     }
+    // Only from an agent that reports it itself (spec §22.3); Claude Code sends nothing.
+    case 'Interrupted':
+      return current === 'working' ? { state: 'interrupted', message: null, background: 0 } : null;
     case 'SessionEnd':
       return { state: 'exited', message: null, background: 0 };
     default:

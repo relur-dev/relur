@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRateLimits } from './usage';
+import { parseQuota, parseRateLimits, usageKey } from './usage';
 
 describe('parseRateLimits', () => {
   it('reads both windows with reset times in ms', () => {
@@ -25,5 +25,30 @@ describe('parseRateLimits', () => {
     });
     expect(parseRateLimits(null)).toBeNull();
     expect(parseRateLimits({ five_hour: { used_percentage: 'x' } })).toBeNull();
+  });
+});
+
+describe('parseQuota (spec §22.3)', () => {
+  it('turns the share left into the share used', () => {
+    expect(
+      parseQuota(
+        {
+          'gemini-5h': { remaining_fraction: 0.75, reset_time: '2026-01-02T03:00:00Z' },
+          'gemini-weekly': { remaining_fraction: 1.5 },
+        },
+        42,
+      ),
+    ).toEqual({
+      fiveHour: { usedPercentage: 25, resetsAt: Date.parse('2026-01-02T03:00:00Z') },
+      sevenDay: { usedPercentage: 0, resetsAt: null },
+      updatedAt: 42,
+    });
+    expect(parseQuota(undefined)).toBeNull();
+    expect(parseQuota({ 'gemini-5h': {} })).toBeNull();
+  });
+
+  it('is kept apart from Claude Code’s', () => {
+    expect(usageKey('work')).toBe('work');
+    expect(usageKey('work', 'antigravity')).not.toBe('work');
   });
 });

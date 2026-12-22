@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AgentKindSchema } from './agents';
 import { APPEARANCES } from './appearance';
 import { toProfileColor } from './profile-colors';
 
@@ -171,6 +172,19 @@ const ProfileObjectSchema = z.object({
       statusLine: z.string().min(1).nullish(),
       /** Claude asks before running `<slug> link` (spec §21.9), in every permission mode. */
       askBeforeLink: z.boolean().default(true),
+    })
+    .prefault({}),
+  /** Its coding agents (spec §22.1): Claude Code always, others once added. */
+  agents: z
+    .object({
+      /** Chosen in New workspace unless changed there. */
+      default: AgentKindSchema.default('claude'),
+      antigravity: z
+        .object({
+          command: z.string().min(1).default('agy'),
+          args: z.array(z.string()).default([]),
+        })
+        .nullish(),
     })
     .prefault({}),
   env: z.record(z.string(), z.string()).default({}),

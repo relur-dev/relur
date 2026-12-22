@@ -1,3 +1,5 @@
+import type { AgentKind } from './agents';
+
 /**
  * What Claude's prompt shows on screen (spec §9.8): its input box, read from
  * the terminal's buffer. Claude Code (checked live with 2.1.322, classic and
@@ -50,14 +52,15 @@ const isRule = (cells: readonly ScreenCell[] | null): boolean => {
   return text.length >= MIN_RULE && /^─+$/.test(text);
 };
 
-/** `❯` and a space, then the text. */
+/** `❯` and a space, then the text; Antigravity draws the same box with `>`. */
+const ANTIGRAVITY_PROMPT = /^>[ {2}]/;
 const PROMPT = /^❯[  ]/;
 
 /**
  * Claude's input box at the cursor, or null when the cursor isn't in one
  * (a menu, the trust prompt, a working Claude's output, or another program).
  */
-export function readPromptLine(screen: Screen): PromptLine | null {
+export function readPromptLine(screen: Screen, agent: AgentKind = 'claude'): PromptLine | null {
   const { cursorY, cursorX } = screen;
   if (isRule(screen.line(cursorY))) return null;
   let top = cursorY;
@@ -75,7 +78,8 @@ export function readPromptLine(screen: Screen): PromptLine | null {
   const rows: ScreenCell[][] = [];
   for (let y = top; y <= bottom; y++) rows.push([...(screen.line(y) ?? [])]);
   const first = rows[0] ?? [];
-  if (!PROMPT.test(textOf(first.slice(0, 2)))) return null;
+  const prompt = agent === 'antigravity' ? ANTIGRAVITY_PROMPT : PROMPT;
+  if (!prompt.test(textOf(first.slice(0, 2)))) return null;
   // Each line's text past its two columns of `❯ ` or indent.
   const content = rows.map((cells) => cells.slice(2));
   const shown = content.flat().filter((c) => c.width > 0 && c.chars.trim() !== '');

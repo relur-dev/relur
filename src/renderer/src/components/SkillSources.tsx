@@ -43,7 +43,19 @@ function CommitLine({ inspection }: { inspection: SourceInspection | undefined }
 }
 
 /** A source's plugins and their skills, as `/<plugin>:<skill>` with descriptions. */
-export function SourceSkills({ inspection }: { inspection: SourceInspection | undefined }) {
+export function SourceSkills({
+  inspection,
+  profileId,
+}: {
+  inspection: SourceInspection | undefined;
+  profileId: string;
+}) {
+  const trpc = useTRPC();
+  const config = useQuery(trpc.config.get.queryOptions());
+  // Only where another agent gets the skills too (spec §22.5).
+  const flagged = Boolean(
+    config.data?.config?.profiles.find((p) => p.id === profileId)?.agents.antigravity,
+  );
   if (!inspection) return <p className="text-sm text-fg-subtle">Reading…</p>;
   if (inspection.error) {
     return (
@@ -70,6 +82,11 @@ export function SourceSkills({ inspection }: { inspection: SourceInspection | un
                   <span className="text-st-error"> · {skill.error}</span>
                 ) : skill.description ? (
                   <span className="text-fg-muted"> · {skill.description}</span>
+                ) : null}
+                {flagged && skill.claudeOnly ? (
+                  <span data-claude-only className="block text-fg-subtle">
+                    Uses Claude-only features: {skill.claudeOnly.join(', ')}
+                  </span>
                 ) : null}
               </li>
             )),
@@ -408,7 +425,7 @@ function SourceCard({
           {update.data.ok ? '✓' : '✕'} {update.data.message}
         </p>
       ) : null}
-      <SourceSkills inspection={inspection} />
+      <SourceSkills inspection={inspection} profileId={profileId} />
       {inspection?.workflow ? (
         <WorkflowOffer
           profileId={profileId}
@@ -736,7 +753,9 @@ export function ProjectSkills({ project }: { project: Project }) {
                 </span>
               </div>
               <CommitLine inspection={inspection} />
-              {enabled ? <SourceSkills inspection={inspection} /> : null}
+              {enabled ? (
+                <SourceSkills inspection={inspection} profileId={project.profileId} />
+              ) : null}
             </li>
           );
         })}

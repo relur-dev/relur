@@ -4,6 +4,7 @@ import { accountFolder, setupPassed, setupWarning } from '@shared/setup';
 import { matchShortcut, type ShortcutId } from '@shared/shortcuts';
 import { needsYou, soundKey } from '@shared/status';
 import type { SessionInfo } from '@shared/terminal-protocol';
+import { usageKey } from '@shared/usage';
 import type { OtherWorktree, Workspace } from '@shared/workspaces';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSubscription } from '@trpc/tanstack-react-query';
@@ -1139,7 +1140,10 @@ export function App() {
             location={location}
             setupWarning={setupWarning(setupCheck)}
             onOpenSetup={() => openSetup()}
-            usage={{ snapshot: (profileId && usage.data?.[profileId]) || null, show: setupOk }}
+            usage={{
+              snapshot: (profileId && usage.data?.[usageKey(profileId, workspace?.agent)]) || null,
+              show: setupOk,
+            }}
             notice={keyNotice}
             workspaces={profileWorkspaces}
             memory={memory.data ?? null}

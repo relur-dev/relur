@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { AGENTS, type AgentKind } from '@shared/agents';
 import { envVar } from '@shared/brand';
 import type { Profile, Project } from '@shared/schemas';
 import { shellQuote } from '@shared/shell';
@@ -8,6 +10,12 @@ import { NEW_CONVERSATION_NOTE } from '@shared/suspend';
 import type { SessionInfo, SessionKind } from '@shared/terminal-protocol';
 import { linkedRepos, type Workspace, workspaceRepo } from '@shared/workspaces';
 import { app } from 'electron';
+import {
+  antigravityArgs,
+  antigravitySettings,
+  writeContextFolder,
+} from '../agents/antigravity/launch';
+import { type AgentCheck, checkAntigravity, ownSettings } from '../agents/antigravity/setup';
 import { ensureClaudeCodeReady, IGNORE_PERSISTED_TRUST } from '../claude/trust';
 import type { ConfigStore } from '../config/store';
 import { buildProcessEnv } from '../env/build-env';
@@ -114,6 +122,18 @@ export interface SessionAdditions {
   pathDirs: string[];
 }
 
+/** Rule R4 for Antigravity: an API key in the shell must not replace the account's plan. */
+const ANTIGRAVITY_KEYS = ['GEMINI_API_KEY', 'GOOGLE_API_KEY'];
+
+/** Where an agent without per-session files gets them (spec §22.3, §22.5); set by the app. */
+export interface AgentFiles {
+  helper: string | null;
+  /** Holds one generated folder per workspace. */
+  dir: string;
+  /** What Claude is told by its SessionStart hook (spec §21.9). */
+  sessionNote: (workspaceId: string) => string | null;
+}
+
 /** Starts terminal sessions with the right profile environment (rule R3). */
 export class TerminalService {
   /** Set once the setup check exists; without it Claude always starts. */
@@ -124,6 +144,8 @@ export class TerminalService {
   skills: SkillDirs | null = null;
   /** The `--settings` file for a profile's Claude (spec §9.3); set once it is written. */
   claudeSettings: ((profileId: string) => string) | null = null;
+  /** Set once the bridge and the helper are known (spec §22.3). */
+  agentFiles: AgentFiles | null = null;
   /**
    * Set once suspension exists (spec §9.8): resumes a suspended Claude, or
    * waits for one that resumes, until it is ready for typed text.
@@ -313,6 +335,9 @@ export class TerminalService {
       note?: string | null;
     } = {},
   ): Promise<SessionInfo> {
+    if (workspace.agent === 'antigravity') {
+      return this.startAntigravity(workspace, { resume, prompt, into, note });
+    }
     const launch = workspaceClaudeLaunch(workspace, settingsFile, { resume, sessionId });
     return this.spawnClaude({
       into,
@@ -327,6 +352,104 @@ export class TerminalService {
       extraEnv: launch.env,
       prompt,
     });
+  }
+
+  /** The agent of a profile and its environment: Antigravity without API keys (rule R4). */
+  private async antigravity(profile: Profile, env: Record<string, string>) {
+    const settings = profile.agents.antigravity;
+    if (!settings) throw new Error(`Add ${AGENTS.antigravity.label} to ${profile.name} first`);
+    for (const key of ANTIGRAVITY_KEYS) if (!(key in profile.env)) delete env[key];
+    delete env[PLUGIN_DIRS_VAR];
+    const file = resolveExecutable(settings.command, env);
+    return { settings, file };
+  }
+
+  /** Whether a profile's other agent is installed and signed in (spec §22.2). */
+  async checkAgent(profileId: string, kind: AgentKind): Promise<AgentCheck | null> {
+    if (kind !== 'antigravity') return null;
+    const profile = this.env.profile(profileId);
+    const env = await this.processEnv(profile);
+    const command = profile.agents.antigravity?.command ?? AGENTS.antigravity.command;
+    for (const key of ANTIGRAVITY_KEYS) if (!(key in profile.env)) delete env[key];
+    return checkAntigravity(command, resolveExecutable(command, env), env);
+  }
+
+  /** Deletes the folder generated for a deleted workspace's agent (spec §22.5). */
+  removeAgentFiles(workspaceId: string): void {
+    if (!this.agentFiles) return;
+    try {
+      fs.rmSync(path.join(this.agentFiles.dir, workspaceId), { recursive: true, force: true });
+    } catch (error) {
+      console.warn(`the agent folder of ${workspaceId} wasn't deleted:`, error);
+    }
+  }
+
+  /** Antigravity in a workspace's worktree (spec §22.3), in the workspace's agent tab. */
+  private async startAntigravity(
+    workspace: Workspace,
+    options: { resume: boolean; prompt: string | null; into?: string; note?: string | null },
+  ): Promise<SessionInfo> {
+    const profile = this.env.profile(workspace.profileId);
+    const project = this.project(workspace.projectId);
+    const env = await this.processEnv(profile, project, workspace);
+    const { settings, file } = await this.antigravity(profile, env);
+    const check = await checkAntigravity(settings.command, file, env);
+    if (check.state !== 'ready' || !file) {
+      throw new Error(check.state === 'ready' ? `${settings.command} was not found` : check.reason);
+    }
+    const id = options.into ?? randomUUID();
+    env[envVar('TERMINAL_SESSION')] = id;
+    const own = ownSettings(env.HOME || os.homedir());
+    // The helper's status line runs the user's own one (as spec §9.3).
+    if (own.statusLine) env[envVar('STATUSLINE_COMMAND')] = own.statusLine;
+    const skills = await this.skills?.pluginDirs(profile.id, sessionProjects(project, workspace));
+    const linked = linkedRepos(workspace).map((r) => r.worktreePath);
+    const addDirs = [...linked];
+    if (this.agentFiles) {
+      const context = path.join(this.agentFiles.dir, workspace.id);
+      writeContextFolder(context, skills?.dirs ?? [], this.agentFiles.sessionNote(workspace.id));
+      addDirs.push(context);
+    }
+    const spawn = {
+      id,
+      kind: 'claude' as const,
+      title: `${workspace.name} · ${AGENTS.antigravity.short}`,
+      command: file,
+      args: antigravityArgs({
+        settings: antigravitySettings({
+          helper: this.agentFiles?.helper ?? null,
+          folders: [workspace.worktreePath, ...addDirs],
+          askBeforeLink: profile.claude.askBeforeLink,
+          permissions: own.permissions,
+        }),
+        // Its id is known from its first prompt on; without one there is nothing to resume.
+        resume: options.resume && workspace.claudeSessionId ? workspace.claudeSessionId : false,
+        addDirs,
+        own: settings.args,
+        prompt: options.prompt,
+      }),
+      cwd: workspace.worktreePath,
+      env,
+      profileId: profile.id,
+      projectId: project.id,
+      workspaceId: workspace.id,
+      note: options.note ?? null,
+      agent: 'antigravity' as const,
+    };
+    const session = await this.launch(spawn, options.into);
+    if (skills) this.skills?.claudeStarted(workspace.id, skills.fingerprint);
+    return session;
+  }
+
+  /** Starts a session: in a suspended or exited one's place (spec §9.8), else a new one. */
+  private async launch(
+    spawn: Parameters<SessionHost['spawn']>[0] & { id: string },
+    intoId: string | undefined,
+  ): Promise<SessionInfo> {
+    const into = intoId ? this.host.get(intoId) : null;
+    if (into?.status === 'suspended') return this.host.resume(into.id, spawn);
+    if (into?.status === 'exited') return this.host.relaunch(into.id, spawn);
+    return this.host.spawn(spawn);
   }
 
   /**
@@ -587,13 +710,7 @@ export class TerminalService {
       workspaceId: workspace?.id ?? null,
       note: options.note ?? null,
     };
-    const into = options.into ? this.host.get(options.into) : null;
-    const session =
-      into?.status === 'suspended'
-        ? await this.host.resume(into.id, spawn)
-        : into?.status === 'exited'
-          ? this.host.relaunch(into.id, spawn)
-          : this.host.spawn(spawn);
+    const session = await this.launch(spawn, options.into);
     if (workspace && skills) this.skills?.claudeStarted(workspace.id, skills.fingerprint);
     const started = Date.now();
     void this.host.waitForExit(session.id).then((exited) => {

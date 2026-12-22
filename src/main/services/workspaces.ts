@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { AGENTS, type AgentKind } from '@shared/agents';
 import { numberedBranch, validBranchName } from '@shared/branch';
 import { BRAND } from '@shared/brand';
 import {
@@ -14,6 +15,7 @@ import {
   prName,
   remoteRepo,
 } from '@shared/existing-branch';
+import { type HandoffMode, handoffPrompt, SUMMARY_FILE, SUMMARY_PROMPT } from '@shared/handoff';
 import { projectWorktreeDir, WORKTREES_DIR } from '@shared/projects';
 import { DEFAULT_PORT_RANGE, type Profile, type Project } from '@shared/schemas';
 import { NEW_CONVERSATION_NOTE } from '@shared/suspend';
@@ -38,9 +40,11 @@ import {
   type WorktreeCheckout,
   workspaceRepo,
 } from '@shared/workspaces';
+import { writeHandoff } from '../agents/handoff';
 import { type AppLog, PhaseTimer } from '../app-log';
 import { refreshMerged } from '../changes/finish';
 import { baseRef } from '../changes/service';
+import { cachedConversation } from '../claude/last-words';
 import {
   excludeLocalSettings,
   LOCAL_SETTINGS,
@@ -64,6 +68,8 @@ import type { TerminalService } from './terminals';
 
 export interface CreateWorkspaceInput {
   projectId: string;
+  /** The agent that works in it (spec §22.1); the profile's default when unset. */
+  agent?: AgentKind;
   taskId: string | null;
   title: string;
   branch: string;
@@ -114,6 +120,9 @@ export interface LinkResult {
   /** A base that came from the local branch (spec §7.3), for the notice. */
   notes: string[];
 }
+
+/** How long the outgoing agent may take for its summary (spec §22.4). */
+const SUMMARY_TIMEOUT_MS = 180_000;
 
 /** What Create started (spec §7.3). */
 export interface CreateResult {
@@ -227,6 +236,11 @@ export class WorkspaceService {
 
   /** What a resumed Claude gets back: its permission mode and model (spec §9.8); set by the app. */
   restoreArgs: ((sessionId: string) => string[]) | null = null;
+
+  /** The workflow status for the handoff (spec §22.4); set by the app. */
+  workflowStatus: ((workspaceId: string) => string | null) | null = null;
+  /** Workspaces whose agent is being switched. */
+  private readonly switching = new Set<string>();
 
   /** What happens once every running setup of a workspace has finished (spec §21.3). */
   private readonly afterSetup = new Map<string, { start: boolean; restart: boolean }>();
@@ -738,6 +752,7 @@ export class WorkspaceService {
       flag: null,
       claudeMayLink: input.claudeMayLink !== false,
       stateSince: now,
+      agent: this.agentFor(profile, input.agent),
       claudeSessionId: null,
       ports: null,
       pr: null,
@@ -898,6 +913,7 @@ export class WorkspaceService {
       keepRunning: false,
       flag: null,
       claudeMayLink: true,
+      agent: this.agentFor(profile),
       stateSince: now,
       claudeSessionId: null,
       ports: await allocatePorts(
@@ -1438,7 +1454,9 @@ export class WorkspaceService {
    */
   private startOptions(workspace: Workspace) {
     if (!this.records.startPromptPending(workspace.id)) return this.resumeOptions(workspace);
-    return { prompt: this.firstPrompt(workspace), sessionId: this.newConversation(workspace) };
+    const prompt = this.firstPrompt(workspace);
+    if (!AGENTS[workspace.agent].capabilities.choosesSessionId) return { prompt };
+    return { prompt, sessionId: this.newConversation(workspace) };
   }
 
   /**
@@ -1447,6 +1465,8 @@ export class WorkspaceService {
    * Then a new conversation with the same id, and a note (spec §9.8).
    */
   private resumeOptions(workspace: Workspace) {
+    // Without an id it starts a new conversation by itself (spec §22.3).
+    if (!AGENTS[workspace.agent].capabilities.choosesSessionId) return { resume: true };
     const id = workspace.claudeSessionId;
     const transcript = this.records.transcriptPath(workspace.id);
     // Only the transcript Claude reported for this conversation tells (decision D12).
@@ -1491,6 +1511,103 @@ export class WorkspaceService {
     return this.startClaude(workspaceId);
   }
 
+  /** The agent asked for, if the profile has it; else the profile's default (spec §22.1). */
+  private agentFor(profile: Profile, asked?: AgentKind): AgentKind {
+    const kind = asked ?? profile.agents.default;
+    if (kind === 'claude' || profile.agents[kind]) return kind;
+    if (asked) throw new Error(`Add ${AGENTS[kind].label} to ${profile.name} first`);
+    return 'claude';
+  }
+
+  /** The prompt a switch would start the other agent with, to edit before it is sent. */
+  handoffPrompt(workspaceId: string, agent: AgentKind, mode: HandoffMode): string {
+    const workspace = this.workspace(workspaceId);
+    return handoffPrompt(workspace.agent, mode, this.records.workedHere(workspaceId, agent));
+  }
+
+  /**
+   * Makes another agent the workspace's (spec §22.4): writes the handoff from
+   * the current one's conversation, ends it, and starts the other, in its own
+   * conversation when it worked here before.
+   */
+  async switchAgent(
+    workspaceId: string,
+    agent: AgentKind,
+    mode: HandoffMode,
+    prompt: string,
+  ): Promise<SessionInfo> {
+    const workspace = this.workspace(workspaceId);
+    const { git, profile } = await this.context(workspace.projectId);
+    this.agentFor(profile, agent);
+    const name = AGENTS[workspace.agent].short;
+    if (workspace.agent === agent) throw new Error(`${name} already works in this workspace`);
+    if (['working', 'needs-permission', 'needs-answer'].includes(workspace.state)) {
+      throw new Error(`${name} is in the middle of a turn: let it finish or interrupt it first`);
+    }
+    if (this.switching.has(workspaceId)) throw new Error('The agent is being switched already');
+    this.switching.add(workspaceId);
+    try {
+      // Checked before anything is ended: the workspace keeps an agent that works.
+      const check = await this.terminals.checkAgent(profile.id, agent);
+      if (check && check.state !== 'ready') throw new Error(check.reason);
+      if (mode === 'summary') await this.askForSummary(workspace);
+      const { worktreePath } = workspace;
+      const out = async (args: string[]) => (await git.tryRun(worktreePath, args)) ?? '';
+      const changes = [
+        await out(['status', '--short']),
+        await out(['diff', '--stat', `${workspace.baseBranch}...HEAD`]),
+      ].join('\n');
+      const sessions = this.terminals.host
+        .list()
+        .filter((s) => s.workspaceId === workspaceId && s.kind === 'claude');
+      for (const s of sessions) await this.terminals.host.remove(s.id);
+      const switched = this.records.switchAgent(workspaceId, agent);
+      if (mode !== 'none' && switched) {
+        writeHandoff(worktreePath, {
+          from: switched.from,
+          task: workspace.name,
+          branch: workspace.branch,
+          baseBranch: workspace.baseBranch,
+          status: this.workflowStatus?.(workspaceId) ?? null,
+          responses: cachedConversation(switched.transcript).responses,
+          since: switched.back?.leftAt ?? null,
+          changes,
+        });
+        await this.excludeRepoDir(git, worktreePath);
+      }
+      const current = this.ensurePorts(this.workspace(workspaceId));
+      return await this.terminals.startClaudeInWorkspace(
+        current,
+        this.settingsFile(current.profileId),
+        {
+          ...(current.claudeSessionId
+            ? this.resumeOptions(current)
+            : AGENTS[agent].capabilities.choosesSessionId
+              ? { sessionId: this.newConversation(current) }
+              : {}),
+          prompt: prompt.trim() || null,
+        },
+      );
+    } finally {
+      this.switching.delete(workspaceId);
+    }
+  }
+
+  /** Has the current agent write its summary, and waits for the end of that turn. */
+  private async askForSummary(workspace: Workspace): Promise<void> {
+    const name = AGENTS[workspace.agent].short;
+    const file = path.join(workspace.worktreePath, SUMMARY_FILE);
+    fs.rmSync(file, { force: true });
+    await this.terminals.sendToClaude(workspace.id, SUMMARY_PROMPT);
+    for (const end = Date.now() + SUMMARY_TIMEOUT_MS; Date.now() < end; ) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const state = this.records.get(workspace.id)?.state;
+      if (fs.existsSync(file) && state !== 'working') return;
+      if (!state || state === 'exited' || state === 'error') break;
+    }
+    throw new Error(`${name} didn't write a summary: choose another handoff`);
+  }
+
   /**
    * At launch: resumes Claude in the workspaces where it was running when the
    * app quit (spec §9.4). A workspace that can't start (gated profile,
@@ -1504,6 +1621,7 @@ export class WorkspaceService {
         this.terminals.host.addSuspended({
           kind: 'claude',
           title: `${workspace.name} · claude`,
+          agent: workspace.agent,
           cwd: workspace.worktreePath,
           profileId: workspace.profileId,
           projectId: workspace.projectId,
@@ -1939,6 +2057,7 @@ export class WorkspaceService {
         await remove(last);
       });
       this.records.archive(workspaceId);
+      this.terminals.removeAgentFiles(workspaceId);
       timer.total('Delete done');
       const failed = teardowns.filter((t) => !t.ok);
       return {

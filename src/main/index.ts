@@ -8,8 +8,9 @@ import { suspendDelay } from '@shared/suspend';
 import type { SessionInfo } from '@shared/terminal-protocol';
 import { planLimitReached } from '@shared/unfinished';
 import { LATEST_RELEASE_URL } from '@shared/updates';
-import { parseRateLimits } from '@shared/usage';
+import { parseQuota, parseRateLimits, usageKey } from '@shared/usage';
 import { app, BrowserWindow, dialog, powerMonitor, shell } from 'electron';
+import { AntigravityEvents } from './agents/antigravity/events';
 import { APP_LOG_FILE, AppLog } from './app-log';
 import { followAppearance } from './appearance';
 import { HookBridge } from './bridge/server';
@@ -485,7 +486,21 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
     bridge.onHook((message) => status?.handleHook(message));
     // Plan usage from the status line (spec §11).
     const usage = new UsageRecords(db);
-    bridge.onStatusLine(({ profileId, rateLimits }) => {
+    // Antigravity's status line, as hook events (spec §22.3).
+    const antigravity = new AntigravityEvents((message) => {
+      status?.handleHook(message);
+      suspender?.handleHook(message);
+    });
+    host.onExit((info) => antigravity.end(info.id));
+    host.onSuspend((info) => antigravity.end(info.id));
+    bridge.onStatusLine(({ profileId, workspaceId, sessionId, agent, line }) => {
+      if (agent !== 'antigravity' || !sessionId || !host.has(sessionId)) return;
+      antigravity.update({ profileId, workspaceId, sessionId }, line);
+      const snapshot = parseQuota((line as { quota?: unknown } | null)?.quota);
+      if (profileId && snapshot) usage.save(usageKey(profileId, agent), snapshot);
+    });
+    bridge.onStatusLine(({ profileId, rateLimits, agent }) => {
+      if (agent) return;
       const snapshot = parseRateLimits(rateLimits);
       if (profileId && snapshot && config.get().config?.profiles.some((p) => p.id === profileId)) {
         usage.save(profileId, snapshot);
@@ -525,6 +540,8 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
       if (session && response) host.mark(session.id, { kind: 'response', text: response });
     });
     const terminals = new TerminalService(config, env, host);
+    // What an agent is told at its start; known once the command line service exists.
+    let sessionNote: ((workspaceId: string) => string | null) | null = null;
     terminals.additions = {
       env: { [envVar('BRIDGE_URL')]: bridge.url, [envVar('BRIDGE_TOKEN')]: bridge.token },
       pathDirs: helper ? [writeSessionBin(dataDir, helper)] : [],
@@ -563,6 +580,11 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
     const workspaces = new WorkspaceService(config, env, workspaceRecords, terminals, settingsFor);
     // A main checkout's Claude gets the hooks too, so it can be suspended (spec §9.8).
     terminals.claudeSettings = settingsFor;
+    terminals.agentFiles = {
+      helper,
+      dir: path.join(dataDir, 'agents'),
+      sessionNote: (workspaceId) => sessionNote?.(workspaceId) ?? null,
+    };
     // Create's and the task lookup's phases, timed (spec §3.4).
     const appLog = new AppLog(path.join(dataDir, APP_LOG_FILE));
     workspaces.log = appLog;
@@ -583,6 +605,7 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
     workflow.onChange(({ workspaceId, before, after }) =>
       status?.workflowChanged(workspaceId, before, after),
     );
+    workspaces.workflowStatus = (workspaceId) => workflow.info(workspaceId)?.label ?? null;
     workspaces.startPrompt = (workspace) => workflow.startPrompt(workspace);
     // Continuing interrupted work (spec §9.7).
     const runningClaude = (workspaceId: string) =>
@@ -596,7 +619,7 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
       settings: (profileId) =>
         config.get().config?.profiles.find((p) => p.id === profileId)?.resume ?? null,
       profileOrder: () => config.get().config?.profiles.map((p) => p.id) ?? [],
-      limit: (profileId) => planLimitReached(usage.all()[profileId]),
+      limit: (w) => planLimitReached(usage.all()[usageKey(w.profileId, w.agent)]),
       claudeRunning: runningClaude,
       startClaude: (workspaceId) => workspaces.startClaude(workspaceId),
       send: (workspaceId, prompt) => terminals.sendToClaude(workspaceId, prompt),
@@ -727,6 +750,7 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
     });
     // The command line tool (spec §7.5, §21.9).
     const cliLink = new CliLinkService(config, workspaceRecords, projects, workspaces);
+    sessionNote = (workspaceId) => cliLink.sessionNote(workspaceId);
     bridge.handleCli({
       add: (request) => projects.addFromCli(request),
       link: (request) => cliLink.link(request),

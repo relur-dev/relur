@@ -1,3 +1,4 @@
+import { AGENT_KINDS, AGENTS, type AgentKind } from '@shared/agents';
 import type { Profile, Project } from '@shared/schemas';
 import { matchShortcut } from '@shared/shortcuts';
 import { atMenu, glyphFor } from '@shared/status';
@@ -9,6 +10,7 @@ import {
   UNFINISHED_TOOLTIP,
   type Unfinished,
 } from '@shared/unfinished';
+import { usageKey } from '@shared/usage';
 import { documentLabel, effectiveWorkflow } from '@shared/workflow';
 import {
   linkedRepos,
@@ -51,6 +53,7 @@ import { ResponsesPanel } from './ResponsesPanel';
 import { SessionNote } from './SessionNote';
 import { useSkillsChanges } from './SkillSources';
 import { SpecView } from './SpecView';
+import { SwitchAgentDialog } from './SwitchAgentDialog';
 import { TerminalTabs } from './TerminalTabs';
 import { TerminalView } from './TerminalView';
 import { WorkflowActions, WorkflowStepper } from './WorkflowViews';
@@ -357,6 +360,12 @@ export function WorkspaceView({
     ),
   });
   const [linking, setLinking] = useState(false);
+  const [switchingTo, setSwitchingTo] = useState<AgentKind | null>(null);
+  const agentName = AGENTS[workspace.agent].short;
+  // The profile's other agents (spec §22.4), and the way back from one it no longer has.
+  const otherAgents = AGENT_KINDS.filter(
+    (k) => k !== workspace.agent && (k === 'claude' || profile.agents[k]),
+  );
   const [mergingPrs, setMergingPrs] = useState(false);
   // A bridge merge waiting for its click opens the dialog (spec §21.10), once.
   const confirmation = useMergePrsConfirmation(workspace.id);
@@ -618,6 +627,10 @@ export function WorkspaceView({
           label: `Unlink ${projectName(r.projectId)}…`,
         })),
         { id: 'mayLink', label: 'Let Claude Add Repositories', checked: workspace.claudeMayLink },
+        ...otherAgents.map((k) => ({
+          id: `agent:${k}`,
+          label: `Switch to ${AGENTS[k].short}…`,
+        })),
         ...flagMenuItems(workspace),
         { id: 'delete', label: 'Delete workspace…' },
       ],
@@ -630,7 +643,9 @@ export function WorkspaceView({
         on: !workspace.claudeMayLink,
       });
     } else if (choice === 'link') setLinking(true);
-    else if (choice?.startsWith('unlink:')) {
+    else if (choice?.startsWith('agent:')) {
+      setSwitchingTo(otherAgents.find((k) => choice === `agent:${k}`) ?? null);
+    } else if (choice?.startsWith('unlink:')) {
       const project = projects.find((p) => p.id === choice.slice('unlink:'.length));
       if (project) setUnlinking(project);
     }
@@ -968,7 +983,7 @@ export function WorkspaceView({
       {workspace.unfinished ? (
         <UnfinishedBar
           workspaceId={workspace.id}
-          profileId={workspace.profileId}
+          usageId={usageKey(workspace.profileId, workspace.agent)}
           unfinished={workspace.unfinished}
         />
       ) : null}
@@ -1013,7 +1028,7 @@ export function WorkspaceView({
             disabled={startClaude.isPending || claudeRunning}
             onClick={() => startClaude.mutate({ workspaceId: workspace.id })}
           >
-            Start Claude anyway
+            Start {agentName} anyway
           </button>
           <button type="button" className={button('danger-quiet', 'sm')} onClick={onDelete}>
             Delete…
@@ -1021,12 +1036,12 @@ export function WorkspaceView({
         </div>
       ) : setupRunning && !claudeRunning ? (
         <div className="border-b border-line bg-surface px-4 py-2 text-md text-fg-muted">
-          Running setup. Claude starts when it finishes.
+          Running setup. {agentName} starts when it finishes.
         </div>
       ) : claudeRunning ? null : (
         <div className="flex items-center gap-3 border-b border-line bg-surface px-4 py-2 text-md">
           <span className="text-fg-muted">
-            Claude isn't running in this workspace.
+            {agentName} isn't running in this workspace.
             {active?.kind === 'claude'
               ? ` ${keyHint('restartClaude')} restart · ${keyHint('closeTab')} close`
               : ''}
@@ -1037,7 +1052,7 @@ export function WorkspaceView({
             disabled={startClaude.isPending}
             onClick={() => startClaude.mutate({ workspaceId: workspace.id })}
           >
-            Start Claude
+            Start {agentName}
           </button>
         </div>
       )}
@@ -1062,6 +1077,7 @@ export function WorkspaceView({
             <TerminalView
               key={`${active.id}:${active.generation}`}
               sessionId={active.id}
+              agent={active.agent}
               resuming={active.status === 'suspended' || active.resuming}
               files={active.kind === 'claude' ? 'claude' : 'shell'}
               filesRequest={filesRequest}
@@ -1129,6 +1145,14 @@ export function WorkspaceView({
           onDelete={onDelete}
         />
       ) : null}
+      {switchingTo ? (
+        <SwitchAgentDialog
+          workspace={workspace}
+          agent={switchingTo}
+          onClose={() => setSwitchingTo(null)}
+          onSwitched={onSelect}
+        />
+      ) : null}
       {linking ? (
         <LinkRepositoryDialog
           profile={profile}
@@ -1177,17 +1201,17 @@ function unfinishedBarText({ kind, stopped }: Unfinished): string {
  */
 function UnfinishedBar({
   workspaceId,
-  profileId,
+  usageId,
   unfinished,
 }: {
   workspaceId: string;
-  profileId: string;
+  usageId: string;
   unfinished: Unfinished;
 }) {
   const { kind } = unfinished;
   const trpc = useTRPC();
   const usage = useQuery(trpc.usage.all.queryOptions());
-  const limit = planLimitReached(usage.data?.[profileId]);
+  const limit = planLimitReached(usage.data?.[usageId]);
   const proceed = useMutation(trpc.unfinished.continue.mutationOptions());
   const dismiss = useMutation(trpc.unfinished.dismiss.mutationOptions());
   return (

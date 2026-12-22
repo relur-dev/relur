@@ -35,6 +35,7 @@ export async function runStatusLine(
   input: string,
   env: NodeJS.ProcessEnv,
   write: (text: string) => void = (text) => process.stdout.write(text),
+  agent: string | null = null,
 ): Promise<number> {
   let payload: Record<string, unknown> | null = null;
   try {
@@ -56,6 +57,8 @@ export async function runStatusLine(
             rateLimits: payload.rate_limits ?? null,
             // The session's model, so a resume keeps it (spec §9.8).
             model: modelId(payload.model),
+            // Another agent's whole line, its state included (spec §22.3), without the account.
+            ...(agent ? { agent, line: { ...payload, email: undefined } } : {}),
           },
           500,
         )

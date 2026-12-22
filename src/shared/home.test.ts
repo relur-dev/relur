@@ -71,6 +71,7 @@ function ws(state: WorkspaceState, more: Partial<Workspace> = {}): Workspace {
     keepRunning: false,
     flag: null,
     claudeMayLink: true,
+    agent: 'claude',
     claudeSessionId: null,
     ports: null,
     pr: null,

@@ -37,8 +37,8 @@ export interface UnfinishedDeps {
   settings(profileId: string): ResumeSettings | null;
   /** The profiles in their tab order, for the order of the run. */
   profileOrder(): string[];
-  /** Why nothing may be sent in this profile now (plan limit), or null. */
-  limit(profileId: string): string | null;
+  /** Why nothing may be sent to this workspace's agent now (plan limit), or null. */
+  limit(workspace: Pick<Workspace, 'profileId' | 'agent'>): string | null;
   claudeRunning(workspaceId: string): boolean;
   /** Starts the workspace's Claude, resuming its conversation (spec §9.4). */
   startClaude(workspaceId: string): Promise<unknown>;
@@ -157,7 +157,7 @@ export class UnfinishedService {
         w.unfinished &&
         continuesAtStart(w.unfinished.kind) &&
         this.deps.settings(w.profileId)?.continueAtStart &&
-        !this.deps.limit(w.profileId),
+        !this.deps.limit(w),
     );
     const ask = marked.filter((w) => !automatic.includes(w));
     // Claude is being started again in them meanwhile; never a second one.
@@ -290,7 +290,7 @@ export class UnfinishedService {
         settle('skipped', 'Give the permission again in the workspace');
         continue;
       }
-      const limit = this.deps.limit(workspace.profileId);
+      const limit = this.deps.limit(workspace);
       if (limit) {
         settle('held', limit);
         continue;
@@ -311,7 +311,7 @@ export class UnfinishedService {
         settle('skipped');
         continue;
       }
-      const limitNow = this.deps.limit(workspace.profileId);
+      const limitNow = this.deps.limit(workspace);
       if (limitNow) {
         settle('held', limitNow);
         continue;

@@ -69,6 +69,15 @@ describe('frontMatter and readSkill', () => {
       description: 'Only a description',
       error: null,
     });
+    write(
+      path.join(dir, 'only', 'SKILL.md'),
+      '---\nname: only\ncontext: fork\n---\nAsk with AskUserQuestion about $ARGUMENTS.\n',
+    );
+    expect(readSkill(path.join(dir, 'only')).claudeOnly).toEqual([
+      'context: fork',
+      'AskUserQuestion',
+      '$ARGUMENTS',
+    ]);
     expect(readSkill(path.join(dir, 'bare')).error).toBe('SKILL.md has no front matter');
     expect(readSkill(path.join(dir, 'broken')).error).toMatch(/can't be read/);
   });

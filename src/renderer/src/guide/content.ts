@@ -54,6 +54,7 @@ export const SECTIONS: { title: string; pages: string[] }[] = [
     title: 'Profiles and accounts',
     pages: [
       'account-folders',
+      'agents',
       'create-profile',
       'setup-check',
       'terminal-shortcut',

@@ -1,3 +1,4 @@
+import { AGENT_KINDS, AGENTS, type AgentKind } from '@shared/agents';
 import { branchFromTemplate } from '@shared/branch';
 import { type CheckedOut, taskFromBranch } from '@shared/existing-branch';
 import type { Profile, Project } from '@shared/schemas';
@@ -251,6 +252,7 @@ export function NewWorkspaceDialog({
   );
   const hasSetup = (setup.data?.setup.length ?? 0) > 0;
   const [runSetup, setRunSetup] = useState(true);
+  const [agent, setAgent] = useState<AgentKind>(profile.agents.default);
 
   // Spec §7.6: the picked branch's PR title, when the PR status command can tell.
   const branchPr = useQuery(
@@ -311,6 +313,7 @@ export function NewWorkspaceDialog({
         baseBranch: base.trim(),
         runSetup: hasSetup ? runSetup : undefined,
         linkedProjectIds,
+        agent: profile.agents.antigravity ? agent : undefined,
         claudeMayLink: others.length > 0 ? mayLink : undefined,
         // A branch from the task, not typed: a taken one gets the next free name.
         uniqueBranch: !existingMode && branchEdit === null,
@@ -593,6 +596,26 @@ export function NewWorkspaceDialog({
                 {LINK_TRUST_NOTE}
               </p>
             </fieldset>
+          ) : null}
+
+          {profile.agents.antigravity ? (
+            <div>
+              <label htmlFor="ws-agent" className={labelClass}>
+                Agent
+              </label>
+              <select
+                id="ws-agent"
+                className={inputClass}
+                value={agent}
+                onChange={(e) => setAgent(e.target.value as AgentKind)}
+              >
+                {AGENT_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {AGENTS[k].label}
+                  </option>
+                ))}
+              </select>
+            </div>
           ) : null}
 
           <div>

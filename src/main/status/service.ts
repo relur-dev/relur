@@ -181,6 +181,8 @@ export class StatusService {
   handleHook(message: HookMessage): void {
     const workspace = this.findWorkspace(message);
     if (!workspace) return;
+    // A late event of an agent the workspace switched from (spec §22.4) isn't the new one's.
+    if (message.sessionId && !this.host.has(message.sessionId)) return;
     // A suspended Claude's end, and the old process's end while it resumes,
     // leave the state as it was (spec §9.8).
     if (message.event === 'SessionEnd' && this.suspendedOrResuming(workspace.id)) return;

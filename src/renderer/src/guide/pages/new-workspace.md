@@ -20,6 +20,8 @@ The slug part of the branch is at most 50 characters, cut between words. Charact
 
 The **Branch name** comes from the task until you edit it, and it can't already exist, locally or on the remote. When the one from the task is taken, the dialog uses the next free name and says so under the field ("A branch named landing already exists; using landing-2"). A name you typed that exists, or that git doesn't allow, shows why with **Use <name>** for a free one; when it exists, **Use the existing branch** switches to [Existing branch](#from-an-existing-branch) with it picked. The **Base branch** is the project's; you can type or pick another.
 
+If the profile has more than one agent, **Agent** above the field chooses which one starts. See [Agents](agents).
+
 ## Looking up the title
 
 If your profile has a **Task lookup** (Edit profile › Task lookup), type the key alone, like `ABC-123`. The lookup starts as soon as you pause typing, and the title shows under the field when it's found. Press <kbd>↵</kbd>: the dialog fills in the title, makes the branch from it (`ABC-123-<title>`) and creates the workspace, without another click. If the lookup is still running, the dialog shows **Looking up ABC-123…** and waits for it. **Create now** doesn't wait: it creates the workspace right away, without a title, with the branch named after the key. **Stop** ends the lookup and leaves the dialog open; it doesn't start again until you press <kbd>↵</kbd>. Typing another key, or anything else, cancels a lookup that is still running. A title that was found is remembered until you quit {{app}}, so the same key gives it at once the next time.

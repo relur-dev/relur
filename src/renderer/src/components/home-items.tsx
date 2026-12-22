@@ -21,6 +21,7 @@ import type { Profile, Project } from '@shared/schemas';
 import { backgroundNote, type StatusGlyph as Glyph } from '@shared/status';
 import type { SessionInfo } from '@shared/terminal-protocol';
 import { canContinue, planLimitReached, workspaceGlyph } from '@shared/unfinished';
+import { usageKey } from '@shared/usage';
 import { type Workspace, workspaceMerged } from '@shared/workspaces';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -277,7 +278,8 @@ export function useHomeItems({
   const queryClient = useQueryClient();
   const launching = useLaunching();
   const usage = useQuery(trpc.usage.all.queryOptions());
-  const limit = planLimitReached(usage.data?.[profile.id]);
+  // Each agent has its own plan (spec §22.3).
+  const limitOf = (w: Workspace) => planLimitReached(usage.data?.[usageKey(profile.id, w.agent)]);
   const proceed = useMutation(trpc.unfinished.continue.mutationOptions());
   const dismiss = useMutation(trpc.unfinished.dismiss.mutationOptions());
   const refresh = () => void queryClient.invalidateQueries({ queryKey: trpc.changes.pathKey() });
@@ -385,8 +387,8 @@ export function useHomeItems({
               key="continue"
               kind="secondary"
               data="continue"
-              disabled={!!limit || proceed.isPending}
-              title={limit ?? 'Sends the continue prompt from Edit profile'}
+              disabled={!!limitOf(w) || proceed.isPending}
+              title={limitOf(w) ?? 'Sends the continue prompt from Edit profile'}
               onClick={() => proceed.mutate({ workspaceIds: [w.id] })}
             >
               Continue
