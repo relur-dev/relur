@@ -32,7 +32,7 @@ If the lookup doesn't find the task (the command printed nothing, or the agent f
 
 If the lookup fails, because it took too long or ran into an error, the dialog stays open and says why (with the agent's own explanation when it gives one). Press <kbd>↵</kbd> for **Create anyway**, which creates the workspace without a title, or type the title after the key first; **Cancel** (<kbd>Esc</kbd>) closes the dialog. Nothing is created until you choose. Text without a key, or a key with a title, never looks anything up. Without a task lookup, a key alone creates the workspace without a title; if your workflow's status file has a title field, the title comes from there once the skill writes it.
 
-The lookup asks this profile's Claude in the background, allowed only the tools you list, or runs a command you give. See [Workflows](workflows#task-lookup).
+The lookup asks an agent of this profile in the background, allowed only the tools you list, or runs a command you give. See [Workflows](workflows#task-lookup).
 
 ## Also in
 
