@@ -18,7 +18,7 @@ With both agents signed in, [New workspace](new-workspace) shows a button for ea
 
 ## Switching
 
-Open the workspace menu (**⋯** in its header) and choose **Switch to Antigravity…** or **Switch to Claude…**. If that agent isn't signed in, the menu says **Set up Antigravity to switch to it…** instead. The current agent stops and the other starts in the same worktree, on the same branch. An agent in the middle of a turn has to finish or be interrupted first.
+The button in the workspace's header, after the flag, names the agent at work, such as **Claude ⇄ Switch**. Click it to switch to the other one. The workspace menu **⋯** has **Switch to Antigravity…** or **Switch to Claude…** too. If that agent isn't signed in yet, both open its setup instead. The current agent stops and the other starts in the same worktree, on the same branch. An agent in the middle of a turn has to finish or be interrupted first.
 
 The conversation itself doesn't move. Choose what the next agent gets:
 
@@ -36,4 +36,5 @@ Each agent keeps its own conversation. When you switch back, it goes on where it
 - Status, notifications, sounds, resuming, suspending when idle, the Responses panel and plan usage work as with Claude.
 - Your profile's skill sources load for the session. {{app}} gives Antigravity copies, so an edited skill shows after the agent restarts. The skill lists mark a skill that **uses Claude-only features**, such as subagents; it still loads, but may need changes.
 - Antigravity reads `AGENTS.md`, not `CLAUDE.md`. To share rules, put them in `AGENTS.md` and write `@AGENTS.md` in `CLAUDE.md`.
-- **Start Claude here**, a task lookup that asks Claude and **Set up from my skills** always use Claude Code. A profile without it doesn't show them.
+- **Start Claude here** says **Start Antigravity here** when Antigravity is the profile's default.
+- A task lookup that asks Claude and **Set up from my skills** always use Claude Code, because they rely on its limits on what a background run may do. In a profile without it, use a lookup command, and type the workflow in yourself.

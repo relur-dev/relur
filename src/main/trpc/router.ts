@@ -1341,13 +1341,13 @@ export function createAppRouter({
         .input(z.object({ projectId: IdSchema, reuse: z.boolean() }))
         .mutation(({ input }) => terminals.projectShell(input.projectId, input)),
       /** Quick action "Start Claude here" (spec §6.7). */
-      startClaudeInHome: publicProcedure
-        .input(z.object({ profileId: IdSchema }))
-        .mutation(({ input }) => terminals.startClaudeInHome(input.profileId)),
-      /** Project action "Start Claude here": Claude in the main checkout, as its own session. */
-      startClaudeInProject: publicProcedure
-        .input(projectId)
-        .mutation(({ input }) => terminals.startClaudeInProject(input.projectId)),
+      startAgentInHome: publicProcedure
+        .input(z.object({ profileId: IdSchema, agent: AgentKindSchema }))
+        .mutation(({ input }) => terminals.startAgentInHome(input.profileId, input.agent)),
+      /** Project action "Start <agent> here" (spec §22.1): the agent in the main checkout, as its own session. */
+      startAgentInProject: publicProcedure
+        .input(projectId.extend({ agent: AgentKindSchema }))
+        .mutation(({ input }) => terminals.startAgentInProject(input.projectId, input.agent)),
       /** Each running workspace Claude's idle clock: why not suspended, or when (spec §9.8). */
       suspendClocks: publicProcedure.query(() => suspend.clocks()),
       /**

@@ -1,6 +1,6 @@
 # Skills
 
-Your team's Claude Code skills can live in their own folder or git repository. {{app}} loads them into every agent session of a profile, for that session only: nothing is copied into your repositories or written into the agent's own folders.
+Your team's skills (`SKILL.md` folders and Claude Code plugins) can live in their own folder or git repository. {{app}} loads them into every agent session of a profile, for that session only: nothing is copied into your repositories or written into the agent's own folders.
 
 ## Skill sources
 
@@ -35,18 +35,19 @@ Each project's **Skills** tab lists the profile's sources with a switch. Switchi
 
 ## How the agent gets them
 
-- **Claude started by {{app}}**, in a workspace or with Start Claude here, gets each source that applies with `--plugin-dir`.
-- **Shells** get the same sources in `CLAUDE_CODE_PLUGIN_DIRS`, so a `claude` you type in a workspace or project shell has them too. The home terminal gets the sources for all projects.
+- **Claude Code started by {{app}}**, in a workspace or in the main checkout, gets each source that applies with `--plugin-dir`.
+- **Antigravity started by {{app}}** gets copies of the same sources, made at each start in {{app}}'s own folder. A skill that names something only Claude Code has is marked **Uses Claude-only features**; see [Agents](agents#what-works-with-antigravity).
+- **Shells** get the same sources in `CLAUDE_CODE_PLUGIN_DIRS`, so a `claude` you type in a workspace or project shell has them too (an `agy` you type there doesn't). The home terminal gets the sources for all projects.
 - A workspace that [spans several repositories](tasks-across-repositories) gets the sources of all of them.
 
 Your repositories stay as they are. If a repository enables your team's installed plugin in its `.claude/settings.json`, the session uses the copy from your source.
 
 :::note
-Claude Code reads skills when it starts. A change to a source reaches the agent the next time it starts.
+An agent reads its skills when it starts. A change to a source reaches the agent the next time it starts.
 :::
 
 :::tip Scripts in a skill
-Write `${CLAUDE_PLUGIN_ROOT}` in `SKILL.md`, as in `bash "${CLAUDE_PLUGIN_ROOT}/skills/review/scripts/check.sh"`: Claude Code fills in the plugin's folder, also for a source loaded by {{app}}. The script itself doesn't get `CLAUDE_PLUGIN_ROOT` as an environment variable; pass the folder along, or use the script's own path.
+Write `${CLAUDE_PLUGIN_ROOT}` in `SKILL.md`, as in `bash "${CLAUDE_PLUGIN_ROOT}/skills/review/scripts/check.sh"`: the plugin's folder is filled in, for Claude Code by itself and for Antigravity by {{app}}. The script itself doesn't get `CLAUDE_PLUGIN_ROOT` as an environment variable; pass the folder along, or use the script's own path.
 :::
 
 ## When sources change

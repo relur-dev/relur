@@ -1,7 +1,7 @@
-import { AGENTS, agentsOf, forAgent } from '@shared/agents';
+import { AGENTS, forAgent } from '@shared/agents';
 import { BRAND } from '@shared/brand';
 import type { Profile, Project } from '@shared/schemas';
-import { profileWarning, readyAgents } from '@shared/setup';
+import { agentHere, profileWarning, readyAgents } from '@shared/setup';
 import { matchShortcut, type ShortcutId } from '@shared/shortcuts';
 import { needsYou, soundKey } from '@shared/status';
 import type { SessionInfo } from '@shared/terminal-protocol';
@@ -363,7 +363,8 @@ export function App() {
   const setupCheck = profileId ? (setupChecks.data?.[profileId] ?? null) : null;
   // One agent that is ready is enough (spec §22.2).
   const setupOk = Boolean(currentProfile && readyAgents(currentProfile, setupCheck).length > 0);
-  const hasClaude = !currentProfile || agentsOf(currentProfile).includes('claude');
+  // What "Start … here" starts (spec §22.1): the default agent, or the one that is ready.
+  const hereAgent = currentProfile ? agentHere(currentProfile, setupCheck) : 'claude';
 
   const chosen = (profileId && views[profileId]) || HOME;
   // A removed project falls back to the home terminal, a deleted workspace to its project.
@@ -475,10 +476,10 @@ export function App() {
     trpc.sessions.projectShell.mutationOptions({ onSuccess: showSession }),
   );
   const projectClaude = useMutation(
-    trpc.sessions.startClaudeInProject.mutationOptions({ onSuccess: showSession }),
+    trpc.sessions.startAgentInProject.mutationOptions({ onSuccess: showSession }),
   );
   const homeClaude = useMutation(
-    trpc.sessions.startClaudeInHome.mutationOptions({
+    trpc.sessions.startAgentInHome.mutationOptions({
       onMutate: () => setHomeNotice(null),
       onError: (error) => setHomeNotice(error.message),
     }),
@@ -540,8 +541,9 @@ export function App() {
   const startClaudeIn = (v: View) => {
     if (v.kind === 'home' && profileId) {
       showHomeTab(profileId, 'terminal');
-      homeClaude.mutate({ profileId });
-    } else if (v.kind === 'project') projectClaude.mutate({ projectId: v.projectId });
+      homeClaude.mutate({ profileId, agent: hereAgent });
+    } else if (v.kind === 'project')
+      projectClaude.mutate({ projectId: v.projectId, agent: hereAgent });
   };
   // When the check passes, the gate lifts in place and the requested view opens (spec §6.11).
   const afterSetup = setupOk && profileId && view.kind === 'setup' ? view.then : undefined;
@@ -760,7 +762,7 @@ export function App() {
     // In the Guide, the keys below belong to the profile's views.
     if (guideOpen) return false;
     if (is('startClaude') !== -1) {
-      if (view.kind === 'workspace' || view.kind === 'setup' || !hasClaude) return false;
+      if (view.kind === 'workspace' || view.kind === 'setup') return false;
       if (!setupOk) openSetup({ open: 'startClaude', from: view });
       else startClaudeIn(view);
       return true;
@@ -1063,7 +1065,7 @@ export function App() {
                           header={
                             view.kind === 'setup' && view.then
                               ? {
-                                  title: `Finish setting up ${profile.name} to ${view.then.open === 'newWorkspace' ? 'open New workspace' : 'start Claude'}`,
+                                  title: `Finish setting up ${profile.name} to ${view.then.open === 'newWorkspace' ? 'open New workspace' : `start ${AGENTS[hereAgent].short}`}`,
                                   subtitle: `It opens as soon as an agent is ready. The Home terminal of ${profile.name} still works.`,
                                 }
                               : view.kind === 'setup' || !project
@@ -1111,6 +1113,7 @@ export function App() {
                     <ProjectView
                       key={tabKey}
                       profile={profile}
+                      agent={hereAgent}
                       project={project}
                       projects={profileProjects}
                       workspaces={profileWorkspaces}

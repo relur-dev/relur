@@ -49,7 +49,7 @@ export async function runLink(
   if (result.added) io.out(`Added ${result.name} as a project of this profile.\n`);
   io.out(`Linked ${result.name}: ${result.worktreePath}\n`);
   io.out(
-    `Branch ${result.branch}, from ${result.baseBranch}. Make its changes in that folder, not in its main checkout; read its CLAUDE.md there if it has one.\n`,
+    `Branch ${result.branch}, from ${result.baseBranch}. Make its changes in that folder, not in its main checkout; read its CLAUDE.md or AGENTS.md there if it has one.\n`,
   );
   if (result.setupError) {
     io.err(

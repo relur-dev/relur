@@ -60,7 +60,7 @@ Input methods can take some keys before {{app}} sees them. IBus, the default on 
 
 ## The Changes count updates slowly
 
-Linux limits how many folders a user may watch for changes (inotify), and editors, Claude Code and file sync tools share that limit. When it's used up, {{app}} says so once and checks the Changes count every few seconds instead. To raise it:
+Linux limits how many folders a user may watch for changes (inotify), and editors, agents and file sync tools share that limit. When it's used up, {{app}} says so once and checks the Changes count every few seconds instead. To raise it:
 
 ```
 echo fs.inotify.max_user_watches=524288 | sudo tee /etc/sysctl.d/90-inotify.conf

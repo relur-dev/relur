@@ -1,6 +1,6 @@
 # The workspace view
 
-The header shows what the workspace is: the task id and title, `branch ← base`, the workspace's ports and, once known, its pull request. With a [workflow](workflows), it also shows the status stepper, the status's hint, and **Continue** at a step or the gate's buttons. After a change to the profile's skills it says **Skills changed since Claude started**, with **Restart Claude**; see [Skills](skills#when-sources-change). The trash icon after the title opens [Delete workspace](delete-workspace), and **⋯** at the right has **Link another repository…**, **Unlink <repo>…** for each linked repository, **Let Claude Add Repositories**, **Flag…** and **Delete workspace…**.
+The header shows what the workspace is: the task id and title, `branch ← base`, the workspace's ports and, once known, its pull request. With a [workflow](workflows), it also shows the status stepper, the status's hint, and **Continue** at a step or the gate's buttons. After a change to the profile's skills it says **Skills changed since Claude started**, with **Restart Claude**; see [Skills](skills#when-sources-change). The trash icon after the title opens [Delete workspace](delete-workspace), the button after the flag names the agent at work and [switches](agents#switching) to another (when the profile has two), and **⋯** has **Link another repository…**, **Unlink <repo>…** for each linked repository, **Let Claude Add Repositories**, **Flag…** and **Delete workspace…**.
 
 The flag after the trash icon (or <kbd>{{key:flag}}</kbd>) [flags the workspace](home#flag-a-workspace) to come back to later, with an optional line on what to continue. A flagged workspace shows the flag in blue and its line next to it: click the line to change it, the flag to clear it (**Undo** brings it back for 5 seconds).
 
@@ -10,7 +10,7 @@ A line separates the header from the tabs, whose bar holds the workspace's views
 
 | Tab | What it shows |
 | --- | --- |
-| The agent | The Claude Code session for this task. Always first |
+| The agent | The agent's session for this task, named after it: **Claude** or **Antigravity**. Always first |
 | Setup | The setup commands' output, when the project has setup |
 | Shell | A terminal in the worktree, with the workspace's environment. **+** after the tabs or <kbd>{{key:newShell}}</kbd> opens another. Across several repositories, shells are named after their repository |
 | A page icon and the document label, for example Spec | With a [workflow](workflows#the-status-file-in-the-workspace): the task's status file, read-only, after the terminals |

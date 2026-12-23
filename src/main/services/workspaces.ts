@@ -1194,7 +1194,7 @@ export class WorkspaceService {
     const timing = this.timings.get(workspaceId);
     if (timing?.claudeAt == null) return;
     this.timings.delete(workspaceId);
-    timing.timer.since("Claude's session started", timing.claudeAt);
+    timing.timer.since("the agent's session started", timing.claudeAt);
     timing.timer.total('total since Create');
   }
 
@@ -1212,7 +1212,7 @@ export class WorkspaceService {
         this.startOptions(current),
       );
       if (timing) {
-        timing.timer.since('Claude spawned', spawning);
+        timing.timer.since('agent spawned', spawning);
         timing.claudeAt = performance.now();
       }
       return { workspace, claude, claudeError: null };

@@ -492,6 +492,10 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
       suspender?.handleHook(message);
     });
     host.onExit((info) => antigravity.end(info.id));
+    // A main checkout's generated folder goes with its session (spec §22.5).
+    host.onExit((info) => {
+      if (info.agent === 'antigravity' && !info.workspaceId) terminals.removeAgentFiles(info.id);
+    });
     host.onSuspend((info) => antigravity.end(info.id));
     bridge.onStatusLine(({ profileId, workspaceId, sessionId, agent, line }) => {
       if (agent !== 'antigravity' || !sessionId || !host.has(sessionId)) return;
@@ -685,7 +689,7 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
       resume: (info) =>
         info.workspaceId
           ? workspaces.startClaude(info.workspaceId)
-          : terminals.resumeClaudeInProject(info.id, suspend.restoreArgs(info.id)),
+          : terminals.resumeAgentInProject(info.id, suspend.restoreArgs(info.id)),
       followMainClaude: (sessionId, claudeId) => terminals.followMainClaude(sessionId, claudeId),
       // app.log (spec §3.4): "suspend Alpha (Personal): clock reset: a draft in the prompt".
       label: (info) => {

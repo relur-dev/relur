@@ -34,11 +34,11 @@ Drag the panel's left edge to make it wider or narrower, from 320 pixels up to 7
 
 <kbd>{{key:copyResponse}}</kbd> copies the newest entry, all of its parts, without opening anything.
 
-The panel and <kbd>{{key:copyResponse}}</kbd> work the same in both of the agent's display modes. They read the conversation from the transcript file Claude Code writes, never from the screen, so line wrapping and the agent's interface don't end up in the clipboard.
+The panel and <kbd>{{key:copyResponse}}</kbd> work the same in both of the agent's display modes. They read the conversation from the transcript file the agent writes, never from the screen, so line wrapping and the agent's interface don't end up in the clipboard.
 
 ## In classic mode
 
-In the agent's classic mode you also get:
+This is for Claude Code; Antigravity always draws the whole screen. In Claude Code's classic mode you also get:
 
 - a small **Copy** button at the right of the line where each answer ends, as in chat apps. It scrolls with the text and copies exactly that answer (after background work, only what the agent wrote since).
 - In the Responses panel beside the terminal, a click on an expanded entry's text scrolls the terminal to where it ends and marks that line for a moment. One that isn't on the screen any more (for example after `/clear`) says **Not in the terminal**.
@@ -47,4 +47,4 @@ Full-screen mode redraws the whole screen, so nothing can be placed next to a re
 
 ## Classic or full-screen
 
-Claude Code's display mode is its `tui` setting: `"default"` (classic) or `"fullscreen"`. To get the inline Copy buttons, type `/tui default` in an agent's tab; `/tui fullscreen` switches back. The agent restarts in the new mode and resumes its conversation. The choice is saved in `settings.json` in the profile's account folder (see [Account folders](account-folders)), so every agent of that profile started afterwards uses it; agents already running keep their mode until they restart.
+Claude Code's display mode is its `tui` setting: `"default"` (classic) or `"fullscreen"`. To get the inline Copy buttons, type `/tui default` in its tab; `/tui fullscreen` switches back. The agent restarts in the new mode and resumes its conversation. The choice is saved in `settings.json` in the profile's account folder (see [Account folders](account-folders)), so every Claude Code of that profile started afterwards uses it; those already running keep their mode until they restart.

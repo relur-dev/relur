@@ -16,7 +16,7 @@ Right-click a profile tab and choose **Edit profile…**. It has five tabs: **Ge
 | Suspend idle sessions | After 10 minutes at first, or after 5 or 30 minutes, or Off: stops the agent in workspaces you aren't looking at once it has waited that long, to save memory, and resumes it when you open them. See [Suspending idle sessions](suspend) |
 | Editor | The editor **Open in editor** uses for this profile's projects; a project can choose its own. See [Open in editor](open-in-editor) |
 | Linking repositories | **Ask before an agent links a repository**, on by default: the agent asks you before it runs `{{cli}} link`, even in auto mode. See [Tasks across repositories](tasks-across-repositories#when-the-agent-links-one-itself) |
-| Your status line command | Only if you customized Claude Code's status line. See [The status line](status-line) |
+| Claude Code's status line command | Only if you customized Claude Code's status line. See [The status line](status-line) |
 
 Changes in Agents are saved at once. The Claude account folder can't be changed there once it's chosen: to use a different Claude account, create a new profile.
 

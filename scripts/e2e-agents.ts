@@ -23,6 +23,7 @@ import {
   launchApp,
   openContextMenu,
   pressKey,
+  pressShortcut,
   type RunningApp,
   screenshot,
   sleep,
@@ -331,9 +332,24 @@ async function main() {
     );
 
     // 4. Switch to Claude: it gets the handoff, in the same worktree.
-    const switchTo = async (name: string, mode = 'recent') => {
-      await chooseFromNextContextMenu(mainProcess, `Switch to ${name}…`);
-      await clickLabel(page, 'Workspace menu');
+    // By the header's button, which names the agent at work, or by the menu's item.
+    const agentButton = `document.querySelector('[data-switch-agent]')`;
+    const switchTo = async (name: string, mode = 'recent', by: 'button' | 'menu' = 'button') => {
+      if (by === 'menu') {
+        await chooseFromNextContextMenu(mainProcess, `Switch to ${name}…`);
+        await clickLabel(page, 'Workspace menu');
+      } else {
+        const now = name === 'Claude' ? 'Antigravity' : 'Claude';
+        await page.waitFor(
+          `${agentButton}?.innerText.startsWith('${now}')`,
+          `${now} on the button`,
+        );
+        assert.equal(
+          await page.eval(`${agentButton}.title`),
+          `${now} works in this workspace. Switch to ${name}…`,
+        );
+        await page.eval(`${agentButton}.click()`);
+      }
       await page.waitFor(
         `(document.querySelector('#handoff-prompt')?.value ?? '').includes('handoff.md')`,
         `Switch to ${name}`,
@@ -363,7 +379,7 @@ async function main() {
     await sleep(500);
 
     // 5. And back: Antigravity's own conversation, with only what came since.
-    await switchTo('Antigravity');
+    await switchTo('Antigravity', 'recent', 'menu');
     await until(() => starts('agy').length === 2, 'Antigravity started again');
     const back = starts('agy')[1] as { argv: string[] };
     assert.match(back.argv[back.argv.indexOf('--conversation') + 1] ?? '', /^conv-/);
@@ -430,6 +446,37 @@ async function main() {
       claude: false,
       antigravity: {},
     });
+
+    // 9. Start … here is the profile's agent (spec §22.1): on Home it types its
+    // command, in a project it starts in the main checkout with the same settings.
+    const agyStarts = starts('agy').length;
+    await pressShortcut(page, 'startClaude');
+    await until(() => starts('agy').length === agyStarts + 1, 'agy typed on Home');
+    await page.eval(`document.querySelector('[aria-label="Select Work"]').click()`);
+    await openAgents('Work');
+    await page.eval(`document.querySelector('[data-default-agent="antigravity"]').click()`);
+    await until(
+      () =>
+        JSON.parse(fs.readFileSync(configFile, 'utf8')).profiles[0].agents.default ===
+        'antigravity',
+      'Antigravity as the default',
+    );
+    await pressKey(page, 'Escape');
+    await page.waitFor(`!document.querySelector('dialog[open]')`, 'Edit profile closed');
+    await page.eval(
+      `document.querySelector('[data-project="api"] button:not([aria-label])').click()`,
+    );
+    await clickButtonText(page, 'Start Antigravity here');
+    await until(() => starts('agy').length === agyStarts + 2, 'agy in the main checkout');
+    const here = starts('agy').at(-1) as { argv: string[]; cwd: string };
+    assert.equal(fs.realpathSync(here.cwd), fs.realpathSync(repo), 'the main checkout');
+    assert.ok(here.argv.includes('--settings') && here.argv.includes('--add-dir'));
+    assert.ok(!here.argv.includes('--conversation'));
+    await page.waitFor(
+      `[...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.includes('Antigravity'))`,
+      'its tab',
+    );
+    await screenshot(page, screenshotDir, 'agents-4-here.png');
     assert.equal(page.errors.length, 0, page.errors.join('\n'));
     console.log(`e2e agents test passed (${devMode ? 'dev server' : 'production build'})`);
   } catch (error) {

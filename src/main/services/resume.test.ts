@@ -18,6 +18,7 @@ let home: string;
 let host: SessionHost;
 let records: WorkspaceRecords;
 let workspaces: WorkspaceService;
+let terminals: TerminalService;
 
 const workspace = (id: string, claudeSessionId: string | null): Workspace => ({
   id,
@@ -72,8 +73,24 @@ beforeEach(() => {
     file,
     JSON.stringify({
       version: 1,
-      profiles: [{ id: 'work', name: 'Work' }],
-      projects: [{ id: 'api', profileId: 'work', name: 'api', repoPath: home, remote: null }],
+      profiles: [
+        { id: 'work', name: 'Work' },
+        {
+          id: 'solo',
+          name: 'Solo',
+          agents: { default: 'antigravity', claude: false, antigravity: {} },
+        },
+      ],
+      projects: [
+        { id: 'api', profileId: 'work', name: 'api', repoPath: home, remote: null },
+        {
+          id: 'web',
+          profileId: 'solo',
+          name: 'web',
+          repoPath: path.join(home, 'web'),
+          remote: null,
+        },
+      ],
     }),
   );
   const config = new ConfigStore(file);
@@ -98,7 +115,7 @@ beforeEach(() => {
   }
   records.setClaudeRunning('a', true);
   records.setClaudeRunning('b', true);
-  const terminals = new TerminalService(config, env, host);
+  terminals = new TerminalService(config, env, host);
   workspaces = new WorkspaceService(config, env, records, terminals, () => '/s.json');
 });
 afterEach(async () => {
@@ -190,5 +207,34 @@ describe('a conversation that was never saved (spec §9.8)', () => {
       }),
     );
     expect(claudes('a').map((s) => s.id)).toEqual([info.id]);
+  });
+});
+
+describe('Antigravity in a main checkout (spec §22.1)', () => {
+  it('starts there, and resumes the conversation its status line named', async () => {
+    const web = path.join(home, 'web');
+    fs.mkdirSync(web);
+    fs.writeFileSync(
+      path.join(home, 'bin', 'agy'),
+      `#!/bin/sh\ncase "$1" in --version) echo 1.6.2; exit 0 ;; login) exit 0 ;; esac\nprintf '%s ' "$@" > "$PWD/args.txt"\nexec sleep 30\n`,
+      { mode: 0o755 },
+    );
+    const args = () => fs.readFileSync(path.join(web, 'args.txt'), 'utf8');
+    const session = await terminals.startAgentInProject('web', 'antigravity');
+    expect(session).toMatchObject({ agent: 'antigravity', projectId: 'web', workspaceId: null });
+    await vi.waitFor(() => expect(args()).toContain('--settings'));
+    expect(args()).not.toContain('--conversation');
+    terminals.followMainClaude(session.id, 'conv-1');
+    await host.suspend(session.id);
+    fs.rmSync(path.join(web, 'args.txt'));
+    const again = await terminals.resumeAgentInProject(session.id);
+    expect(again.id).toBe(session.id);
+    await vi.waitFor(() => expect(args()).toContain('--conversation conv-1'));
+  });
+
+  it("refuses an agent the profile doesn't have", async () => {
+    await expect(terminals.startAgentInHome('solo', 'claude')).rejects.toThrow(
+      'Add Claude Code to Solo first',
+    );
   });
 });

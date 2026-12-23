@@ -1,4 +1,4 @@
-import { agentsOf } from '@shared/agents';
+import { AGENTS, type AgentKind } from '@shared/agents';
 import { flaggedOnly, projectWorkspaces } from '@shared/home';
 import { formatBytes, type MemorySnapshot, projectMemory } from '@shared/memory';
 import { githubPreset } from '@shared/merge-prs';
@@ -36,6 +36,7 @@ import { ProjectWorkflowEditor } from './WorkflowViews';
  */
 export function ProjectView({
   profile,
+  agent,
   project,
   projects,
   workspaces: profileWorkspaces,
@@ -53,6 +54,8 @@ export function ProjectView({
   memory,
 }: {
   profile: Profile;
+  /** The agent **Start … here** starts (spec §22.1). */
+  agent: AgentKind;
   project: Project;
   /** The profile's projects, for the linked-in cards' names. */
   projects: Project[];
@@ -110,7 +113,7 @@ export function ProjectView({
     trpc.sessions.projectShell.mutationOptions({ onSuccess: onSessionOpened }),
   );
   const startClaude = useMutation(
-    trpc.sessions.startClaudeInProject.mutationOptions({ onSuccess: onSessionOpened }),
+    trpc.sessions.startAgentInProject.mutationOptions({ onSuccess: onSessionOpened }),
   );
   const close = useMutation(trpc.sessions.close.mutationOptions());
   // The project's worktree folder (§8.1): Change… picks one, Use default clears it.
@@ -187,9 +190,15 @@ export function ProjectView({
   // A main checkout's Claude tab: Keep Claude Running, remembered per project (spec §9.8).
   const kept = useQuery(trpc.sessions.keptMainCheckouts.queryOptions());
   const keptHere = kept.data?.includes(project.id) ?? false;
-  const claudeTabMenu = async () => {
+  const claudeTabMenu = async (session: SessionInfo) => {
     const choice = await trpcClient.ui.contextMenu.mutate({
-      items: [{ id: 'keepRunning', label: 'Keep Claude Running', checked: keptHere }],
+      items: [
+        {
+          id: 'keepRunning',
+          label: `Keep ${AGENTS[session.agent ?? 'claude'].short} Running`,
+          checked: keptHere,
+        },
+      ],
     });
     if (choice !== 'keepRunning') return;
     await trpcClient.sessions.setMainCheckoutKept.mutate({
@@ -228,16 +237,15 @@ export function ProjectView({
           >
             Open shell <Kbd>{keyHint('newShell')}</Kbd>
           </button>
-          {agentsOf(profile).includes('claude') ? (
-            <button
-              type="button"
-              className={button('secondary', 'lg')}
-              disabled={startClaude.isPending}
-              onClick={() => startClaude.mutate({ projectId: project.id })}
-            >
-              Start Claude here <Kbd>{keyHint('startClaude')}</Kbd>
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className={button('secondary', 'lg')}
+            disabled={startClaude.isPending}
+            onClick={() => startClaude.mutate({ projectId: project.id, agent })}
+          >
+            Start {AGENTS[agent].short} here <Kbd>{keyHint('startClaude')}</Kbd>
+          </button>
+
           <button
             type="button"
             data-open-editor
@@ -414,7 +422,9 @@ export function ProjectView({
                 active={session.id === tab}
                 onSelect={() => onSelectTab(session.id)}
                 onClose={() => close.mutate({ sessionId: session.id })}
-                onContextMenu={session.kind === 'claude' ? () => void claudeTabMenu() : undefined}
+                onContextMenu={
+                  session.kind === 'claude' ? () => void claudeTabMenu(session) : undefined
+                }
               />
             ))}
           </div>

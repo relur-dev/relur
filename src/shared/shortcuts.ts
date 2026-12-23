@@ -90,7 +90,7 @@ export const SHORTCUTS = {
   },
   startClaude: {
     group: 'Workspaces',
-    label: 'Start Claude here (Home, project)',
+    label: 'Start the agent here (Home, project)',
     chords: [{ mod: true, code: 'KeyL' }],
     other: [{ ctrl: true, shift: true, code: 'KeyL' }],
   },

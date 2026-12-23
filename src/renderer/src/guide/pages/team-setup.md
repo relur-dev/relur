@@ -1,6 +1,6 @@
 # Set up your team's skills and workflow
 
-If your team keeps its Claude Code skills in a repository and runs tasks through a workflow, this page sets up {{app}} for it, in order. You don't type the workflow in yourself: **Set up from my skills** has the agent read your skills and fill it in, and you check it. Each step says what it's for. The names here are examples; use your team's.
+If your team keeps its skills in a repository and runs tasks through a workflow, this page sets up {{app}} for it, in order. You don't type the workflow in yourself: **Set up from my skills** has the agent read your skills and fill it in, and you check it. Each step says what it's for. The names here are examples; use your team's.
 
 It takes a few minutes, once per profile. Everything you enter is kept in {{app}}'s settings, never in your repositories.
 

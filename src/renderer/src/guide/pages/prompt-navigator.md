@@ -11,5 +11,5 @@ It shows once a prompt has its number. Until then it's hidden: before your first
 :::
 
 :::note Classic mode only
-Claude Code's full-screen mode redraws the whole screen, so prompt numbers, the navigator and the Copy buttons can't be placed there; the [Responses panel](copy-response) lists every response, each with its own Copy. In full-screen mode they stay hidden, also when you come back to the tab from another workspace or profile. See [Classic or full-screen](copy-response#classic-or-full-screen).
+Claude Code's full-screen mode, like Antigravity, redraws the whole screen, so prompt numbers, the navigator and the Copy buttons can't be placed there; the [Responses panel](copy-response) lists every response, each with its own Copy. In full-screen mode they stay hidden, also when you come back to the tab from another workspace or profile. See [Classic or full-screen](copy-response#classic-or-full-screen).
 :::

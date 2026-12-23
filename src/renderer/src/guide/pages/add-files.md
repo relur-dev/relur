@@ -8,7 +8,7 @@ While you drag files over the terminal, it's outlined and says **Add to Claude's
 
 ## What the agent gets
 
-- **A file in the workspace** (its worktree, or a [linked repository's](tasks-across-repositories)) goes in as Claude Code's `@path`, relative to the workspace: `@src/app.ts`, or `@"my notes/plan.md"` when the path has spaces. When you send the prompt, Claude Code reads the file and gives it to the agent with your message. A folder goes in as `@src/`, and the agent gets its list of files.
+- **A file in the workspace** (its worktree, or a [linked repository's](tasks-across-repositories)) goes in as `@path`, relative to the workspace: `@src/app.ts`, or `@"my notes/plan.md"` when the path has spaces. When you send the prompt, the file goes to the agent with your message. A folder goes in as `@src/`, and the agent gets its list of files.
 - **A file elsewhere** goes in as its full path, in quotes when it has spaces: `'/Users/you/Desktop/screen shot.png'`. An image dropped this way becomes **[Image #1]** in the agent's prompt, attached as when you drag it into a normal terminal. The agent reads other files with its tools when it needs them.
 
 ## When it can't go in

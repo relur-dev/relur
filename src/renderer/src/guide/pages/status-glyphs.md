@@ -1,6 +1,6 @@
 # Status glyphs
 
-Each workspace shows its state as a glyph in the sidebar, on its agent's tab and on its card on the Board. The states come from Claude Code itself, through hooks {{app}} adds when it starts the agent.
+Each workspace shows its state as a glyph in the sidebar, on its agent's tab and on its card on the Board. The states come from the agent itself: Claude Code through hooks, Antigravity through its [status line](status-line), both added by {{app}} when it starts the agent.
 
 :::glyphs
 :::
@@ -24,7 +24,7 @@ Quitting the agent ends its background work too. Quitting {{app}} while the agen
 
 Answering a permission question in the agent's tab moves the workspace on at once: to Working after **Yes**, and to Waiting for input after **No** or <kbd>Esc</kbd>, since the agent then waits for you to say what to do instead.
 
-When the agent asks you to choose (its question menu, with options to pick from), Claude Code reports it like a permission request. {{app}} tells the two apart and shows **Asked a question** with the pink **?**, in the sidebar, on Home and on the Board, not Needs permission. Picking an answer in the agent's tab moves it on to Working the same way.
+When the agent asks you to choose (its question menu, with options to pick from), the agent reports it much like a permission request. {{app}} tells the two apart and shows **Asked a question** with the pink **?**, in the sidebar, on Home and on the Board, not Needs permission. Picking an answer in the agent's tab moves it on to Working the same way.
 
 ## Needs you
 

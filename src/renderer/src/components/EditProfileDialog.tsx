@@ -415,9 +415,10 @@ export function EditProfileDialog({
             <div>
               <label className={labelClass} htmlFor="edit-profile-statusline">
                 <span className="inline-flex items-center gap-1.5">
-                  Your status line command <span className="text-fg-subtle">· optional</span>
+                  Claude Code's status line command{' '}
+                  <span className="text-fg-subtle">· optional</span>
                   <GuideLink
-                    to="status-line#when-to-set-your-own-command"
+                    to="status-line#your-own-status-line"
                     label="The status line"
                     before={onClose}
                   />

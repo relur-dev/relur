@@ -1,4 +1,4 @@
-import { AGENTS, type AgentKind, agentsOf } from './agents';
+import { AGENTS, type AgentKind, agentsOf, defaultAgent } from './agents';
 import type { Profile } from './schemas';
 import { shellQuote } from './shell';
 
@@ -61,6 +61,16 @@ export function readyAgents(
   setup: ProfileSetup | null | undefined,
 ): AgentKind[] {
   return agentsOf(profile).filter((agent) => setupPassed(setup?.[agent]));
+}
+
+/** What **Start … here** starts (spec §22.1): the default agent, or the first that is ready. */
+export function agentHere(
+  profile: Parameters<typeof readyAgents>[0],
+  setup: Parameters<typeof readyAgents>[1],
+): AgentKind {
+  const chosen = defaultAgent(profile);
+  const ready = readyAgents(profile, setup);
+  return ready.includes(chosen) ? chosen : (ready[0] ?? chosen);
 }
 
 /** Short words for a check that hasn't passed (spec §6.5), or null. */

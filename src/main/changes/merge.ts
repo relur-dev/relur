@@ -56,9 +56,9 @@ export function mergePrompt(
     const { base } = only;
     const local = `(the local branch: don't fetch, and don't use the remote's ${base})`;
     if (mode === 'rebase') {
-      return `Rebase ${branch} onto the local ${base} branch so that ${base} can be fast-forwarded to it: run git rebase ${base} ${local}. Resolve any conflicts so that both sides' changes keep working, and continue until the rebase is done. Then run the project's checks as its CLAUDE.md says, fix what fails, and commit the fixes. Don't merge ${base} into the branch, don't push, and don't touch the main checkout or the ${base} branch: ${app} fast-forwards ${base} when you're done. ${LAST_LINE('the rebase is done')}`;
+      return `Rebase ${branch} onto the local ${base} branch so that ${base} can be fast-forwarded to it: run git rebase ${base} ${local}. Resolve any conflicts so that both sides' changes keep working, and continue until the rebase is done. Then run the project's checks as its CLAUDE.md or AGENTS.md says, fix what fails, and commit the fixes. Don't merge ${base} into the branch, don't push, and don't touch the main checkout or the ${base} branch: ${app} fast-forwards ${base} when you're done. ${LAST_LINE('the rebase is done')}`;
     }
-    return `Merge the local ${base} branch into ${branch} so that ${base} can be fast-forwarded to it: run git merge ${base} ${local}. Resolve any conflicts so that both sides' changes keep working, and commit the merge. Then run the project's checks as its CLAUDE.md says, fix what fails, and commit the fixes. Don't rebase and don't push: the branch is published. Don't touch the main checkout or the ${base} branch: ${app} fast-forwards ${base} when you're done. ${LAST_LINE('the merge is committed')}`;
+    return `Merge the local ${base} branch into ${branch} so that ${base} can be fast-forwarded to it: run git merge ${base} ${local}. Resolve any conflicts so that both sides' changes keep working, and commit the merge. Then run the project's checks as its CLAUDE.md or AGENTS.md says, fix what fails, and commit the fixes. Don't rebase and don't push: the branch is published. Don't touch the main checkout or the ${base} branch: ${app} fast-forwards ${base} when you're done. ${LAST_LINE('the merge is committed')}`;
   }
   const verb = mode === 'rebase' ? 'rebase' : 'merge';
   const these = repos.length === 1 ? 'this repository' : 'these repositories';
@@ -78,7 +78,7 @@ export function mergePrompt(
       : `Don't rebase and don't push: the branch is published`;
   return `${lead} Use the local base branches: don't fetch, and don't use the remote's. Resolve any conflicts so that both sides' changes keep working, and ${
     mode === 'rebase' ? 'continue until each rebase is done' : 'commit each merge'
-  }. Then run each repository's checks as its CLAUDE.md says, fix what fails, and commit the fixes in that repository. Don't change the workspace's other repositories. ${dont}, and don't touch the main checkouts or the base branches: ${app} fast-forwards them when you're done. ${LAST_LINE(
+  }. Then run each repository's checks as its CLAUDE.md or AGENTS.md says, fix what fails, and commit the fixes in that repository. Don't change the workspace's other repositories. ${dont}, and don't touch the main checkouts or the base branches: ${app} fast-forwards them when you're done. ${LAST_LINE(
     mode === 'rebase' ? 'every rebase is done' : 'every merge is committed',
   )}`;
 }

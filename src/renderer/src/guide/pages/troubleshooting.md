@@ -60,7 +60,7 @@ Each setup line runs on its own. Write `cd app && npm install` on one line. See 
 
 ## Creating a workspace takes long
 
-{{app}} times each step of Create and of the task lookup in `app.log` in its settings folder, `{{configDir}}/app.log`. Each line names the step and its milliseconds, for example `git fetch origin main 1914 ms` or `lookup ABC-123 (work): claude -p 18450 ms`, and an agent lookup adds how many turns the agent took. The lines end with `Claude's session started` and `total since Create`. A call to a remote that failed, in the background too, has a line of its own with git's reason, for example `git fetch --quiet --prune origin in ~/code/shop: timed out after 30 s`.
+{{app}} times each step of Create and of the task lookup in `app.log` in its settings folder, `{{configDir}}/app.log`. Each line names the step and its milliseconds, for example `git fetch origin main 1914 ms` or `lookup ABC-123 (work): claude -p 18450 ms`, and an agent lookup adds how many turns the agent took. The lines end with `the agent's session started` and `total since Create`. A call to a remote that failed, in the background too, has a line of its own with git's reason, for example `git fetch --quiet --prune origin in ~/code/shop: timed out after 30 s`.
 
 ## Where are my worktrees?
 
@@ -80,7 +80,7 @@ Workspaces made by {{oldApp}} stay where they are, in `~/{{oldHomeDir}}/worktree
 
 Something not listed here, or something missing? **Help › Report a Bug…** and **Help › Request a Feature…** open the form on GitHub in your browser; so do these links:
 
-- [Report a Bug…](app:report-bug): the form comes filled in with {{app}}'s version, your operating system and its version, and the Claude Code version from the [setup check](setup-check).
+- [Report a Bug…](app:report-bug): the form comes filled in with {{app}}'s version, your operating system and its version, and the agent's version from the [setup check](setup-check).
 - [Request a Feature…](app:request-feature)
 
 Nothing is sent: you see the whole form in your browser, can change anything, and decide whether to submit it.

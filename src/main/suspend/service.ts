@@ -369,7 +369,7 @@ export class SuspendService {
         facts.blocker = undefined;
         this.note(info, `suspended after ${current.delayMin} min idle`);
         void this.deps.host.suspend(info.id).catch((error: unknown) => {
-          console.error('suspending a Claude session failed', error);
+          console.error('suspending an agent session failed', error);
           this.note(info, `suspending failed: ${error instanceof Error ? error.message : error}`);
         });
       }
@@ -439,7 +439,7 @@ export class SuspendService {
       .catch((error: unknown) => {
         // It can't start (setup, a missing project): it has exited, and the
         // view offers to start it with the reason (spec §9.8).
-        console.error('resuming a Claude session failed', error);
+        console.error('resuming an agent session failed', error);
         this.note(info, `resume failed: ${error instanceof Error ? error.message : error}`);
         this.deps.host.endSuspended(info.id);
       })

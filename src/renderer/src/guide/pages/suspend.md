@@ -1,6 +1,6 @@
 # Suspending idle sessions
 
-Every agent session holds memory: Claude Code itself, its MCP servers and the shells of its tools. With many workspaces open, most of them just wait. {{app}} can stop the agent in a workspace you haven't looked at for a while and start it again, with the same conversation, as soon as you open it.
+Every agent session holds memory: the agent itself, its MCP servers and the shells of its tools. With many workspaces open, most of them just wait. {{app}} can stop the agent in a workspace you haven't looked at for a while and start it again, with the same conversation, as soon as you open it.
 
 ## The setting
 
@@ -42,6 +42,8 @@ Buttons that type into the agent, such as **Continue**, a gate's answer or a [qu
 | Approvals you gave "for this session" | Asked for again |
 | A prompt you were typing | Never lost: the agent isn't suspended while you have unsent text |
 
+With Antigravity, only the conversation comes back: choose its mode and model again.
+
 The permission mode and model are given back only to a suspended session. After quitting {{app}}, the agent starts as described in [Quitting and resuming](resume).
 
 ## Keeping a workspace running
@@ -61,7 +63,7 @@ For the agent started with **Start Claude here**, right-click its tab in the pro
 
 ## Why one isn't suspended
 
-Point at the **ⓘ** on a workspace's card on the Board, on Home or in the project view, or click it. While its agent runs, its details say why it isn't suspended, for example "Not suspended: a draft in the prompt", or when it will be: "Suspended in 3 min if it stays idle". The reasons are the conditions above: shown in a window, the agent isn't idle, background work running, a draft in the prompt, no conversation yet, Keep the agent Running is on.
+Point at the **ⓘ** on a workspace's card on the Board, on Home or in the project view, or click it. While its agent runs, its details say why it isn't suspended, for example "Not suspended: a draft in the prompt", or when it will be: "Suspended in 3 min if it stays idle". The reasons are the conditions above: shown in a window, the agent isn't idle, background work running, a draft in the prompt, no conversation yet, Keep Running is on.
 
 {{app}}'s log, `app.log` in its settings folder, has a line each time a session's clock starts, starts again (with the reason), and when it is suspended or resumed.
 

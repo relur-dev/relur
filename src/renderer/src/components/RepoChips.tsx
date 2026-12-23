@@ -2,6 +2,7 @@ import type { SessionInfo } from '@shared/terminal-protocol';
 import { PR_LABEL, type Workspace, type WorkspaceRepo } from '@shared/workspaces';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { trpcClient } from '../trpc';
+import { useAgentName } from '../ui/agent-name';
 import { REVEAL_LABEL } from '../ui/controls';
 import { PrimaryTag } from './DeleteWorkspaceDialog';
 
@@ -78,7 +79,8 @@ const prTone = (state: string) =>
       : 'text-diff-add';
 
 /** Who linked it from the command line (spec §21.9), for its tooltip and the +n more menu. */
-export const ADDED_BY_LABEL = { claude: 'Added by Claude', terminal: 'Added from a terminal' };
+export const addedByLabel = (by: 'claude' | 'terminal', agentName: string) =>
+  by === 'claude' ? `Added by ${agentName}` : 'Added from a terminal';
 
 /** A linked repository's setup, as its chip and tooltip say it. */
 function setupState(repo: WorkspaceRepo, running: boolean): string {
@@ -133,6 +135,7 @@ function LinkedChip({
   running: boolean;
   onMenu: () => void;
 }) {
+  const agentName = useAgentName();
   const [tip, setTip] = useState(false);
   return (
     <span className="relative inline-flex shrink-0">
@@ -176,7 +179,7 @@ function LinkedChip({
           </span>
           {repo.addedBy ? (
             <span data-added-by={repo.addedBy} className="block text-fg-muted">
-              {ADDED_BY_LABEL[repo.addedBy]}
+              {addedByLabel(repo.addedBy, agentName)}
             </span>
           ) : null}
         </span>
@@ -204,6 +207,7 @@ export function RepoChips({
   unpushed: number[];
   actions: RepoActions;
 }) {
+  const agentName = useAgentName();
   const primary = workspace.repos.find((r) => r.primary) ?? workspace.repos[0];
   const linked = workspace.repos.filter((r) => r !== primary);
   const unpushedOf = (repo: WorkspaceRepo) => unpushed[workspace.repos.indexOf(repo)] ?? 0;
@@ -275,7 +279,7 @@ export function RepoChips({
           projectName(r.projectId),
           r.setupError ? '✕ setup failed' : running(r) ? 'setup running' : null,
           r.pr ? PR_LABEL[r.pr.state] : null,
-          r.addedBy ? ADDED_BY_LABEL[r.addedBy] : null,
+          r.addedBy ? addedByLabel(r.addedBy, agentName) : null,
         ]
           .filter(Boolean)
           .join(' · '),

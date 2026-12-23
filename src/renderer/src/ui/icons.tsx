@@ -91,6 +91,13 @@ export const ChevronDownIcon = () => (
   </Icon>
 );
 
+/** Switch to another agent: arrows both ways. */
+export const SwitchIcon = () => (
+  <Icon size={12}>
+    <path d="M2.5 5.5h11M10.5 2.5l3 3-3 3M13.5 10.5h-11M5.5 7.5l-3 3 3 3" />
+  </Icon>
+);
+
 /** More: three dots (a menu of further actions). */
 export const MoreIcon = () => (
   <Icon>

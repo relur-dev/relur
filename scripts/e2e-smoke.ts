@@ -3693,8 +3693,8 @@ exec sleep 600
       /Z create FAKE-1-fix-the-fake-login in \S+: git worktree add (\(\S+\) )?\d+ ms$/m,
       /Z create FAKE-1-fix-the-fake-login in \S+: Copying the \.worktreeinclude files (\(\S+\) )?\d+ ms$/m,
       /Z create FAKE-1-fix-the-fake-login in \S+: Create done \d+ ms$/m,
-      /Z create FAKE-1-fix-the-fake-login in \S+: Claude spawned \d+ ms$/m,
-      /Z create FAKE-1-fix-the-fake-login in \S+: Claude's session started \d+ ms$/m,
+      /Z create FAKE-1-fix-the-fake-login in \S+: agent spawned \d+ ms$/m,
+      /Z create FAKE-1-fix-the-fake-login in \S+: the agent's session started \d+ ms$/m,
     ])
       assert.match(timings, line);
     await clickLabel(page, 'New workspace in shop');

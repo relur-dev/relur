@@ -72,7 +72,7 @@ When the agent asks you to choose (its question menu, with options to pick from)
 There is no field where a message could answer something by accident:
 
 - **Needs permission:** the agent shows its permission menu, which typed text would answer. The card offers **Open** instead, so you answer it in the agent's tab.
-- **A question from Claude:** typed text would become your answer, so the card shows the options instead, as above.
+- **A question from the agent:** typed text would become your answer, so the card shows the options instead, as above.
 - **An unsent prompt:** if you typed into the agent's tab and didn't send it, the card says **Has an unsent prompt; open it**. It goes away as soon as the agent's prompt is empty again.
 - **Merged** workspaces, and workspaces whose agent has exited.
 
@@ -82,4 +82,4 @@ There is no field where a message could answer something by accident:
 
 ## Terminal
 
-The Terminal tab is the profile's Home terminal: a shell in your home folder that uses the profile's account, for anything that isn't a task. **Start Claude here** <kbd>{{key:startClaude}}</kbd> on Home switches to it and types `claude` there; see [Start Claude here](start-claude-here). If the shell exits, **Start again** starts a new one.
+The Terminal tab is the profile's Home terminal: a shell in your home folder that uses the profile's account, for anything that isn't a task. **Start Claude here** <kbd>{{key:startClaude}}</kbd> on Home switches to it and types the agent's command there; see [Start Claude here](start-claude-here). If the shell exits, **Start again** starts a new one.

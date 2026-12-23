@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { AGENTS, type AgentKind } from '@shared/agents';
+import { AGENTS, type AgentKind, agentsOf } from '@shared/agents';
 import { envVar } from '@shared/brand';
 import type { Profile, Project } from '@shared/schemas';
 import { shellQuote } from '@shared/shell';
@@ -154,7 +154,7 @@ export class TerminalService {
    * Claude Code's session id of each main-checkout Claude (spec §9.8), by the
    * app's session id: chosen at its start, then followed from hooks.
    */
-  private readonly mainClaude = new Map<string, string>();
+  private readonly mainClaude = new Map<string, string | null>();
 
   /** Home shell session per profile id (spec §6.7). */
   private readonly homeShells = new Map<string, string>();
@@ -240,26 +240,38 @@ export class TerminalService {
   }
 
   /**
-   * Types the profile's Claude command into its home shell, as the user would
+   * Types an agent's command into the profile's home shell, as the user would
    * (spec §6.7: `claude` there uses the profile's account).
    */
-  async startClaudeInHome(profileId: string): Promise<SessionInfo> {
+  async startAgentInHome(profileId: string, agent: AgentKind = 'claude'): Promise<SessionInfo> {
     const profile = this.env.profile(profileId);
-    const refusal = await this.claudeGate?.refusal(profileId);
+    const settings = this.agentSettings(profile, agent);
+    const refusal = await this.claudeGate?.refusal(profileId, agent);
     if (refusal) throw new Error(refusal);
     const session = await this.homeShell(profileId);
     if (session.status !== 'running') throw new Error('The home shell has exited');
-    const words = [profile.claude.command, ...profile.claude.args].map(shellQuote);
+    const words = [settings.command, ...settings.args].map(shellQuote);
     this.host.typeIntoShell(session.id, words.join(' '), 'The home terminal is busy');
     return session;
   }
 
   /**
-   * "Start Claude here" in a project: Claude in the main checkout, with the
+   * "Start <agent> here" in a project: an agent in the main checkout, with the
    * profile environment, as its own session (not in a workspace).
    */
-  async startClaudeInProject(projectId: string): Promise<SessionInfo> {
+  async startAgentInProject(projectId: string, agent: AgentKind = 'claude'): Promise<SessionInfo> {
     const project = this.project(projectId);
+    if (agent === 'antigravity') {
+      const session = await this.startAntigravity({
+        ...this.mainCheckout(project),
+        resume: false,
+        prompt: null,
+      });
+      // Its conversation's id comes with the first prompt (spec §22.3).
+      this.mainClaude.set(session.id, null);
+      return session;
+    }
+    this.agentSettings(this.env.profile(project.profileId), agent);
     // Hooks and status line as in a workspace, and a conversation id chosen
     // here, so it can be suspended and resumed (spec §9.8).
     const claudeId = randomUUID();
@@ -283,11 +295,19 @@ export class TerminalService {
    * Resumes a suspended main-checkout Claude (spec §9.8) in its session, with
    * its conversation, and `restore` (the permission mode and model it had).
    */
-  async resumeClaudeInProject(sessionId: string, restore: string[] = []): Promise<SessionInfo> {
+  async resumeAgentInProject(sessionId: string, restore: string[] = []): Promise<SessionInfo> {
     const info = this.host.get(sessionId);
     if (info.status !== 'suspended' || !info.projectId || info.workspaceId) return info;
     const project = this.project(info.projectId);
     const claudeId = this.mainClaude.get(sessionId);
+    if (info.agent === 'antigravity') {
+      return this.startAntigravity({
+        ...this.mainCheckout(project),
+        resume: claudeId ?? false,
+        prompt: null,
+        into: sessionId,
+      });
+    }
     return this.spawnClaude({
       title: info.title,
       profile: this.env.profile(project.profileId),
@@ -300,6 +320,25 @@ export class TerminalService {
       into: sessionId,
       restore,
     });
+  }
+
+  /** What Antigravity needs to start in a project's main checkout. */
+  private mainCheckout(project: Project) {
+    return {
+      profile: this.env.profile(project.profileId),
+      project,
+      cwd: expandHome(project.repoPath),
+      title: `${project.name} · ${AGENTS.antigravity.short}`,
+    };
+  }
+
+  /** An agent's command and arguments in a profile that has it. */
+  private agentSettings(profile: Profile, agent: AgentKind) {
+    const settings = agent === 'claude' ? profile.claude : profile.agents[agent];
+    if (!settings || !agentsOf(profile).includes(agent)) {
+      throw new Error(`Add ${AGENTS[agent].label} to ${profile.name} first`);
+    }
+    return settings;
   }
 
   private settingsArgs(profileId: string): string[] {
@@ -334,7 +373,18 @@ export class TerminalService {
     } = {},
   ): Promise<SessionInfo> {
     if (workspace.agent === 'antigravity') {
-      return this.startAntigravity(workspace, { resume, prompt, into, note });
+      return this.startAntigravity({
+        profile: this.env.profile(workspace.profileId),
+        project: this.project(workspace.projectId),
+        workspace,
+        cwd: workspace.worktreePath,
+        title: `${workspace.name} · ${AGENTS.antigravity.short}`,
+        // Its id is known from its first prompt on; without one there is nothing to resume.
+        resume: (resume && workspace.claudeSessionId) || false,
+        prompt,
+        into,
+        note,
+      });
     }
     const launch = workspaceClaudeLaunch(workspace, settingsFile, { resume, sessionId });
     return this.spawnClaude({
@@ -362,7 +412,7 @@ export class TerminalService {
     return { settings, file, env };
   }
 
-  /** Deletes the folder generated for a deleted workspace's agent (spec §22.5). */
+  /** Deletes the folder generated for a deleted workspace's agent, or a closed main checkout's (spec §22.5). */
   removeAgentFiles(workspaceId: string): void {
     if (!this.agentFiles) return;
     try {
@@ -372,13 +422,20 @@ export class TerminalService {
     }
   }
 
-  /** Antigravity in a workspace's worktree (spec §22.3), in the workspace's agent tab. */
-  private async startAntigravity(
-    workspace: Workspace,
-    options: { resume: boolean; prompt: string | null; into?: string; note?: string | null },
-  ): Promise<SessionInfo> {
-    const profile = this.env.profile(workspace.profileId);
-    const project = this.project(workspace.projectId);
+  /** Antigravity (spec §22.3) in a workspace's worktree, or in a project's main checkout. */
+  private async startAntigravity(options: {
+    profile: Profile;
+    project: Project;
+    workspace?: Workspace;
+    cwd: string;
+    title: string;
+    /** The conversation to go on with. */
+    resume: string | false;
+    prompt: string | null;
+    into?: string;
+    note?: string | null;
+  }): Promise<SessionInfo> {
+    const { profile, project, workspace, cwd } = options;
     const { settings, file, env } = this.antigravity(
       profile,
       await this.processEnv(profile, project, workspace),
@@ -394,41 +451,42 @@ export class TerminalService {
     // The helper's status line runs the user's own one (as spec §9.3).
     if (own.statusLine) env[envVar('STATUSLINE_COMMAND')] = own.statusLine;
     const skills = await this.skills?.pluginDirs(profile.id, sessionProjects(project, workspace));
-    const linked = linkedRepos(workspace).map((r) => r.worktreePath);
+    const linked = workspace ? linkedRepos(workspace).map((r) => r.worktreePath) : [];
     const addDirs = [...linked];
     if (this.agentFiles) {
-      const context = path.join(this.agentFiles.dir, workspace.id);
-      writeContextFolder(context, skills?.dirs ?? [], this.agentFiles.sessionNote(workspace.id));
+      // One per workspace, and one per session in a main checkout.
+      const context = path.join(this.agentFiles.dir, workspace?.id ?? id);
+      const note = workspace ? this.agentFiles.sessionNote(workspace.id) : null;
+      writeContextFolder(context, skills?.dirs ?? [], note);
       addDirs.push(context);
     }
     const spawn = {
       id,
       kind: 'claude' as const,
-      title: `${workspace.name} · ${AGENTS.antigravity.short}`,
+      title: options.title,
       command: file,
       args: antigravityArgs({
         settings: antigravitySettings({
           helper: this.agentFiles?.helper ?? null,
-          folders: [workspace.worktreePath, ...addDirs],
+          folders: [cwd, ...addDirs],
           askBeforeLink: profile.claude.askBeforeLink,
           permissions: own.permissions,
         }),
-        // Its id is known from its first prompt on; without one there is nothing to resume.
-        resume: options.resume && workspace.claudeSessionId ? workspace.claudeSessionId : false,
+        resume: options.resume,
         addDirs,
         own: settings.args,
         prompt: options.prompt,
       }),
-      cwd: workspace.worktreePath,
+      cwd,
       env,
       profileId: profile.id,
       projectId: project.id,
-      workspaceId: workspace.id,
+      workspaceId: workspace?.id ?? null,
       note: options.note ?? null,
       agent: 'antigravity' as const,
     };
     const session = await this.launch(spawn, options.into);
-    if (skills) this.skills?.claudeStarted(workspace.id, skills.fingerprint);
+    if (workspace && skills) this.skills?.claudeStarted(workspace.id, skills.fingerprint);
     return session;
   }
 

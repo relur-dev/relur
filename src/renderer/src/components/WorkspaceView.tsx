@@ -38,6 +38,7 @@ import {
   MoreIcon,
   NotesIcon,
   ResponsesIcon,
+  SwitchIcon,
   TrashIcon,
 } from '../ui/icons';
 import { useMergedDismissal } from '../ui/merged-dismissal';
@@ -373,6 +374,27 @@ export function WorkspaceView({
   const otherAgents = AGENT_KINDS.filter(
     (k) => k !== workspace.agent && agentsOf(profile).includes(k),
   );
+  const switchTo = (k: AgentKind) => {
+    if (setupPassed(agentSetup.data?.[k])) setSwitchingTo(k);
+    else onSetUp();
+  };
+  const switchItems = otherAgents.map((k) => ({
+    id: `agent:${k}`,
+    label: setupPassed(agentSetup.data?.[k])
+      ? `Switch to ${AGENTS[k].short}…`
+      : `Set up ${AGENTS[k].short} to switch to it…`,
+  }));
+  // The header's agent button: straight to the only other agent, else a menu.
+  const switchAgent = async () => {
+    const [only] = otherAgents;
+    if (only && otherAgents.length === 1) {
+      switchTo(only);
+      return;
+    }
+    const choice = await trpcClient.ui.contextMenu.mutate({ items: switchItems });
+    const k = otherAgents.find((a) => choice === `agent:${a}`);
+    if (k) switchTo(k);
+  };
   const [mergingPrs, setMergingPrs] = useState(false);
   // A bridge merge waiting for its click opens the dialog (spec §21.10), once.
   const confirmation = useMergePrsConfirmation(workspace.id);
@@ -638,12 +660,7 @@ export function WorkspaceView({
           label: `Let ${agentName} Add Repositories`,
           checked: workspace.claudeMayLink,
         },
-        ...otherAgents.map((k) => ({
-          id: `agent:${k}`,
-          label: setupPassed(agentSetup.data?.[k])
-            ? `Switch to ${AGENTS[k].short}…`
-            : `Set up ${AGENTS[k].short} to switch to it…`,
-        })),
+        ...switchItems,
         ...flagMenuItems(workspace),
         { id: 'delete', label: 'Delete workspace…' },
       ],
@@ -658,8 +675,7 @@ export function WorkspaceView({
     } else if (choice === 'link') setLinking(true);
     else if (choice?.startsWith('agent:')) {
       const k = otherAgents.find((a) => choice === `agent:${a}`);
-      if (k && setupPassed(agentSetup.data?.[k])) setSwitchingTo(k);
-      else onSetUp();
+      if (k) switchTo(k);
     } else if (choice?.startsWith('unlink:')) {
       const project = projects.find((p) => p.id === choice.slice('unlink:'.length));
       if (project) setUnlinking(project);
@@ -716,7 +732,7 @@ export function WorkspaceView({
                   type="button"
                   data-flag-header-note
                   title={`${workspace.flag.note}\nClick to edit the flag note`}
-                  className="min-w-0 -ml-1 flex-1 truncate rounded-sm px-1 text-left text-sm text-fg-muted hover:bg-hover hover:text-fg"
+                  className="min-w-0 -ml-1 truncate rounded-sm px-1 text-left text-sm text-fg-muted hover:bg-hover hover:text-fg"
                   onClick={() => flagging.open(workspace)}
                 >
                   {workspace.flag.note}
@@ -735,10 +751,27 @@ export function WorkspaceView({
               <FlagIcon filled={false} />
             </button>
           )}
-          <span className="flex-1" />
+          {otherAgents.length > 0 ? (
+            <button
+              type="button"
+              data-switch-agent
+              className={`${button('secondary', 'sm')} shrink-0`}
+              title={
+                otherAgents.length === 1
+                  ? `${agentName} works in this workspace. ${switchItems[0]?.label}`
+                  : `${agentName} works in this workspace. Switch to another agent…`
+              }
+              disabled={!agentSetup.data}
+              onClick={() => void switchAgent()}
+            >
+              {agentName}
+              <SwitchIcon />
+              <span className="text-fg-muted">Switch</span>
+            </button>
+          ) : null}
           <button
             type="button"
-            className={iconButton}
+            className={`${iconButton} shrink-0 text-fg-subtle`}
             title="Workspace menu"
             aria-label="Workspace menu"
             onClick={() => void menu()}
