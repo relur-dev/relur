@@ -1,8 +1,8 @@
 {
   "name": "desktop-app",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
-  "description": "Desktop app for running parallel Claude Code sessions in git worktrees",
+  "description": "Desktop app for running parallel Claude Code and Antigravity sessions in git worktrees",
   "license": "MIT",
   "author": {
     "name": "Dino Zecevic",
