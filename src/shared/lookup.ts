@@ -102,8 +102,8 @@ export function deniedTools(rules: string[]): string[] {
 export function looksLikeWriteTool(rule: string): boolean {
   const name = rule.replace(/\(.*$/, '');
   if (/^(Write|Edit|MultiEdit|NotebookEdit|Bash)$/.test(name) && !rule.includes('(')) return true;
-  const last = name.split('__').pop() ?? name;
-  return /^(create|edit|update|delete|remove|add|transition|post|send|write|set|move|assign|comment)/i.test(
+  const last = name.split(/__|\//).pop() ?? name;
+  return /^(execute|create|edit|update|delete|remove|add|transition|post|send|write|set|move|assign|comment)/i.test(
     last,
   );
 }

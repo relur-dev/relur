@@ -76,21 +76,29 @@ export const WorkflowStatusSchema = z.object({
 });
 
 /** The default prompt of a task lookup that asks Claude (spec §13.7). */
+/** An Antigravity lookup's tool, as its permission rules write it: `<connector>/<tool>`. */
+export const ANTIGRAVITY_TOOL = /^\w[\w.-]*\/\w[\w.-]*$/;
+
 export const DEFAULT_LOOKUP_PROMPT =
   "Print only the title of the task {id}, nothing else. If you can't find it, print nothing.";
 
 /**
  * How New workspace finds a task's title from its id (spec §13.7): a prompt
- * run with the profile's Claude non-interactively, allowed only `tools`, or a
+ * run with an agent of the profile non-interactively, allowed only `tools`, or a
  * command run with the profile's environment that prints the title.
  */
 export const TaskLookupSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('prompt'),
+    /** Unset: Claude. */
+    agent: AgentKindSchema.optional(),
     prompt: z.string().min(1).default(DEFAULT_LOOKUP_PROMPT),
     /** Unset: the profile's own model (no --model). */
     model: z.string().trim().optional(),
-    /** Permission rules Claude may use: tool names, `mcp__<server>` or `Bash(<command>:*)`. */
+    /**
+     * What it may use. Claude's permission rules: tool names, `mcp__<server>` or
+     * `Bash(<command>:*)`. For Antigravity `<connector>/<tool>`.
+     */
     tools: z.array(z.string().min(1)).default([]),
     timeoutSec: z.number().int().min(5).max(600).default(60),
   }),

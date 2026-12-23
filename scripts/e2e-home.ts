@@ -500,6 +500,11 @@ exec sleep 600
     ]);
     // The merged ones: pushed from Home too, then Merged.
     for (const key of ['merged1', 'merged2']) {
+      await page.waitFor(
+        `!!${homeRow(ws[key]?.id as string)}.querySelector('[data-home-action=push]')`,
+        'Push on the card',
+        20_000,
+      );
       await page.eval(
         `${homeRow(ws[key]?.id as string)}.querySelector('[data-home-action=push]').click()`,
       );

@@ -59,8 +59,15 @@ function forGemini(node: unknown): unknown {
   return out;
 }
 
-/** The arguments of `agy` for one background answer without any access (spec §13.10). */
+/**
+ * The arguments of `agy` for one background answer (spec §13.7, §13.10): no
+ * access at all, or only the connector tools given.
+ */
 export function answerOnlyArgs(options: {
+  /** Connector tools it may use, as `<connector>/<tool>` (spec §13.7). */
+  tools?: string[];
+  /** Tools to deny by name, in case the user's own rules allow them. */
+  deniedTools?: string[];
   dir: string;
   prompt: string;
   schema: string;
@@ -74,7 +81,18 @@ export function answerOnlyArgs(options: {
     '--settings',
     JSON.stringify({
       trustedWorkspaces: [...new Set([options.dir, fs.realpathSync(options.dir)])],
-      permissions: { deny: DENIED },
+      // Its connector tool is refused by itself for what isn't allowed: a deny would win.
+      permissions: options.tools
+        ? {
+            allow: options.tools.map((t) => `mcp(${t})`),
+            deny: [
+              ...DENIED.filter((rule) => rule !== 'mcp(*)'),
+              ...(options.deniedTools ?? [])
+                .filter((t) => !options.tools?.includes(t))
+                .map((t) => `mcp(${t})`),
+            ],
+          }
+        : { deny: DENIED },
     }),
     '--agent',
     AGENT,

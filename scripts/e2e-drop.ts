@@ -25,6 +25,7 @@ import {
   pressKey,
   pressShortcut,
   type RunningApp,
+  readJsonLines,
   screenshot,
   sleep,
   submitDialog,
@@ -205,15 +206,7 @@ async function main() {
     fs.writeFileSync(appTs, 'x');
     fs.writeFileSync(plan, 'x');
     const inputLog = path.join(fx.root, 'claude-input.jsonl');
-    const input = () =>
-      fs.existsSync(inputLog)
-        ? fs
-            .readFileSync(inputLog, 'utf8')
-            .trim()
-            .split('\n')
-            .map((l) => JSON.parse(l) as string)
-            .join('')
-        : '';
+    const input = () => readJsonLines<string>(inputLog).join('');
     /** What Claude got as pastes since `from` (a length of the log), their texts joined. */
     const pasted = (from: number) =>
       input()

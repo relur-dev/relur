@@ -26,6 +26,7 @@ import {
   pressKey,
   pressShortcut,
   type RunningApp,
+  readJsonLines,
   screenshot,
   sleep,
   submitDialog,
@@ -103,6 +104,16 @@ if (argv[0] === 'login') {
   process.exit(0);
 }
 started('agy');
+if (arg('--print')?.includes('Give the title')) {
+  const logs = path.join(process.env.HOME, '.gemini', 'antigravity-cli', 'brain', 'look', '.system_generated', 'logs');
+  fs.mkdirSync(logs, { recursive: true });
+  fs.writeFileSync(path.join(logs, 'transcript.jsonl'), [
+    { step_index: 0, type: 'PLANNER_RESPONSE', status: 'DONE', tool_calls: [{ name: 'call_mcp_tool', args: {} }] },
+    { step_index: 1, type: 'GENERIC', status: 'DONE', content: '{"summary":"Tidy the cart"}' },
+  ].map((l) => JSON.stringify(l)).join('\\n'));
+  console.log(JSON.stringify({ status: 'SUCCESS', conversation_id: 'look', structured_output: { title: 'Tidy the cart', missingTool: null } }));
+  process.exit(0);
+}
 if (arg('--print')) {
   console.log(JSON.stringify({ status: 'SUCCESS', response: '', structured_output: {
     file: 'docs/specs/*/spec.md', matchField: 'branch', matchEquals: 'branch', statusField: 'status',
@@ -209,15 +220,10 @@ async function main() {
     fs.writeFileSync(path.join(fx.root, '.profile'), `export PATH="${bin}:$PATH"\n`);
     app = await launchApp({ env, dev: devMode, electronArgs });
     const { page, main: mainProcess } = app;
-    const starts = (name: string): { argv: string[]; cwd: string }[] => {
-      const file = path.join(fx.root, 'fake-agents', `${name}.jsonl`);
-      if (!fs.existsSync(file)) return [];
-      return fs
-        .readFileSync(file, 'utf8')
-        .trim()
-        .split('\n')
-        .map((l) => JSON.parse(l));
-    };
+    const starts = (name: string) =>
+      readJsonLines<{ argv: string[]; cwd: string }>(
+        path.join(fx.root, 'fake-agents', `${name}.jsonl`),
+      );
     const until = async (check: () => boolean, what: string, ms = 20_000) => {
       for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) if (check()) return;
       throw new Error(`timed out waiting for ${what}`);
@@ -515,6 +521,32 @@ async function main() {
     assert.notEqual(asked.cwd, worktree);
     assert.equal(fs.existsSync(asked.cwd), false, 'its folder is removed');
     await screenshot(page, screenshotDir, 'agents-5-proposal.png');
+
+    // 11. A task lookup that asks Antigravity (spec §13.7), held to the one tool.
+    await page.eval(`document.querySelector('[data-edit-tab="lookup"]').click()`);
+    await page.waitFor(`!!document.querySelector('[data-lookup-fields]')`, 'Task lookup');
+    await page.eval(
+      `[...document.querySelectorAll('[data-lookup-fields] label')].find((l) => l.textContent === 'Ask Antigravity').querySelector('input').click()`,
+    );
+    await typeInField(page, '#lookup-tools', 'tracker/getIssue', false);
+    await typeInField(page, '[aria-label="Task id to test"]', 'AB-7', false);
+    await clickButtonText(page, 'Test', `document.querySelector('[data-lookup-fields]')`);
+    await page.waitFor(
+      `document.querySelector('[data-lookup-result]')?.innerText === '✓ Tidy the cart'`,
+      'the title from Antigravity',
+    );
+    const looked = (starts('agy').at(-1) as { argv: string[] }).argv;
+    assert.deepEqual(
+      JSON.parse(looked[looked.indexOf('--settings') + 1] as string).permissions.allow,
+      ['mcp(tracker/getIssue)'],
+    );
+    await screenshot(page, screenshotDir, 'agents-6-lookup.png');
+    await clickButtonText(page, 'Save task lookup', `document.querySelector('dialog[open]')`);
+    await page.waitFor(`!document.querySelector('dialog[open]')`, 'the lookup saved');
+    assert.equal(
+      JSON.parse(fs.readFileSync(configFile, 'utf8')).profiles[0].taskLookup.agent,
+      'antigravity',
+    );
     assert.equal(page.errors.length, 0, page.errors.join('\n'));
     console.log(`e2e agents test passed (${devMode ? 'dev server' : 'production build'})`);
   } catch (error) {

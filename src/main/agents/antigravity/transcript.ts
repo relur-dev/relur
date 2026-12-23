@@ -45,6 +45,27 @@ const steps = (text: string): Step[] =>
     return step ? [step] : [];
   });
 
+/**
+ * The connector calls of a conversation with what each gave, in order: a turn's
+ * calls are followed by one step each. `refused` names a tool the rules refused.
+ */
+export function connectorCalls(
+  text: string,
+): { ok: boolean; content: string; refused: string | null }[] {
+  const pending: string[] = [];
+  return steps(text).flatMap((step) => {
+    if (step.type === 'PLANNER_RESPONSE') {
+      pending.splice(0, pending.length, ...step.calls.map((c) => c.name));
+      return [];
+    }
+    if (step.type === 'USER_INPUT') return [];
+    const name = pending.shift() ?? '';
+    if (name !== 'call_mcp_tool' && !name.startsWith('mcp_')) return [];
+    const refused = /permission check failed for mcp "([^"]+)"/.exec(step.content)?.[1] ?? null;
+    return [{ ok: step.status === 'DONE', content: step.content, refused }];
+  });
+}
+
 /** Whether a transcript is Antigravity's: its first entry is one of its steps. */
 export function isAntigravityTranscript(text: string): boolean {
   const first = text.trimStart().split('\n', 1)[0] ?? '';

@@ -825,7 +825,8 @@ export function NewWorkspaceDialog({
               </p>
               {lookupError.detail ? (
                 <p data-lookup-detail className="text-fg-muted">
-                  Claude: {lookupError.detail}
+                  {AGENTS[(lookup?.kind === 'prompt' && lookup.agent) || 'claude'].short}:{' '}
+                  {lookupError.detail}
                 </p>
               ) : null}
               <p className="text-fg-muted">

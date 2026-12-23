@@ -1,5 +1,11 @@
+import { AGENTS, type AgentKind, agentsOf } from '@shared/agents';
 import { isConnectorTool, type LookupResult, looksLikeWriteTool } from '@shared/lookup';
-import { DEFAULT_LOOKUP_PROMPT, type Profile, type TaskLookup } from '@shared/schemas';
+import {
+  ANTIGRAVITY_TOOL,
+  DEFAULT_LOOKUP_PROMPT,
+  type Profile,
+  type TaskLookup,
+} from '@shared/schemas';
 import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { GuideLink } from '../guide/link';
@@ -11,7 +17,15 @@ const parseTools = (text: string) =>
   [...new Set(text.split('\n').map((t) => t.trim()))].filter(Boolean);
 
 /** The lookup's tools, one per line; edited as text so a new line can be typed. */
-function ToolList({ tools, onChange }: { tools: string[]; onChange: (tools: string[]) => void }) {
+function ToolList({
+  tools,
+  placeholder,
+  onChange,
+}: {
+  tools: string[];
+  placeholder: string;
+  onChange: (tools: string[]) => void;
+}) {
   const [text, setText] = useState(tools.join('\n'));
   // Allow this tool adds one from outside.
   if (parseTools(text).join('\n') !== tools.join('\n')) setText(tools.join('\n'));
@@ -20,7 +34,7 @@ function ToolList({ tools, onChange }: { tools: string[]; onChange: (tools: stri
       id="lookup-tools"
       className={`${inputClass} h-auto min-h-14 py-1.5 font-mono text-sm`}
       spellCheck={false}
-      placeholder="mcp__tracker__get_issue"
+      placeholder={placeholder}
       value={text}
       onChange={(e) => {
         setText(e.target.value);
@@ -36,25 +50,40 @@ const NEW_PROMPT_LOOKUP: TaskLookup = {
   tools: [],
   timeoutSec: 60,
 };
+const NEW_ANTIGRAVITY_LOOKUP: TaskLookup = {
+  kind: 'prompt',
+  agent: 'antigravity',
+  prompt: 'Give the title of the task {id}.',
+  tools: [],
+  timeoutSec: 60,
+};
 const NEW_COMMAND_LOOKUP: TaskLookup = { kind: 'command', command: '', timeoutSec: 20 };
 
 /** Whether a lookup draft can be saved. */
 const lookupComplete = (lookup: TaskLookup | null | undefined) =>
-  !lookup || (lookup.kind === 'prompt' ? !!lookup.prompt.trim() : !!lookup.command.trim());
+  !lookup ||
+  (lookup.kind === 'command'
+    ? !!lookup.command.trim()
+    : !!lookup.prompt.trim() &&
+      (lookup.agent !== 'antigravity' ||
+        (lookup.tools.length > 0 && lookup.tools.every((t) => ANTIGRAVITY_TOOL.test(t)))));
 
 /**
- * The task lookup (spec §13.7): none, a prompt for the profile's Claude with
- * the tools it may use, or a command. Test runs the draft for an id; a tool
- * Claude was refused can be allowed from there.
+ * The task lookup (spec §13.7): none, a prompt for an agent of the profile
+ * with the tools it may use, or a command. Test runs the draft for an id; a tool
+ * the agent was refused can be allowed from there.
  */
 function LookupFields({
   lookup,
   onChange,
+  agents,
   profileId,
   projectId,
 }: {
   lookup: TaskLookup | null;
   onChange: (lookup: TaskLookup | null) => void;
+  /** The profile's agents. */
+  agents: AgentKind[];
   profileId: string;
   projectId: string | null;
 }) {
@@ -63,7 +92,12 @@ function LookupFields({
   const [result, setResult] = useState<LookupResult | null>(null);
   const test = useMutation(trpc.workflow.lookupTitle.mutationOptions());
   const mono = `${inputClass} font-mono text-sm`;
-  const kind = lookup?.kind ?? 'none';
+  const asked = lookup?.kind === 'prompt' ? (lookup.agent ?? 'claude') : null;
+  const kind = asked ?? lookup?.kind ?? 'none';
+  const name = AGENTS[asked ?? 'claude'].short;
+  // The one in use stays shown when the profile no longer has its agent.
+  const offered = (value: string) =>
+    value === 'none' || value === 'command' || value === asked || agents.some((a) => a === value);
   const runTest = () => {
     if (!lookup || !testId.trim()) return;
     setResult(null);
@@ -96,29 +130,32 @@ function LookupFields({
         {(
           [
             ['none', 'None', null],
-            ['prompt', 'Ask Claude', NEW_PROMPT_LOOKUP],
+            ['claude', 'Ask Claude', NEW_PROMPT_LOOKUP],
+            ['antigravity', 'Ask Antigravity', NEW_ANTIGRAVITY_LOOKUP],
             ['command', 'Run a command', NEW_COMMAND_LOOKUP],
           ] as const
-        ).map(([value, label, initial]) => (
-          <label key={value} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="lookup-kind"
-              checked={kind === value}
-              onChange={() => {
-                onChange(initial);
-                setResult(null);
-              }}
-            />
-            {label}
-          </label>
-        ))}
+        )
+          .filter(([value]) => offered(value))
+          .map(([value, label, initial]) => (
+            <label key={value} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="lookup-kind"
+                checked={kind === value}
+                onChange={() => {
+                  onChange(initial);
+                  setResult(null);
+                }}
+              />
+              {label}
+            </label>
+          ))}
       </div>
       {lookup?.kind === 'prompt' ? (
         <>
           <div>
             <label className={labelClass} htmlFor="lookup-prompt">
-              Prompt · {'{id}'} · run with this profile's Claude, without a terminal
+              Prompt · {'{id}'} · run with this profile's {name}, without a terminal
             </label>
             <textarea
               id="lookup-prompt"
@@ -146,15 +183,41 @@ function LookupFields({
               <label className={labelClass} htmlFor="lookup-tools">
                 Tools it may use · one per line; only read tools
               </label>
-              <ToolList tools={lookup.tools} onChange={(tools) => onChange({ ...lookup, tools })} />
+              <ToolList
+                tools={lookup.tools}
+                placeholder={
+                  asked === 'antigravity' ? 'tracker/getIssue' : 'mcp__tracker__get_issue'
+                }
+                onChange={(tools) => onChange({ ...lookup, tools })}
+              />
             </div>
           </div>
-          <p className="text-sm text-fg-subtle">
-            The lookup reads tickets other people write, so it gets no tools but these: name a
-            connector's tool that reads a ticket, or <span className="font-mono">mcp__name</span>{' '}
-            for a whole connector. Test it with a real id: a tool Claude wasn't allowed shows up
-            below with <b>Allow this tool</b>.
-          </p>
+          {asked === 'antigravity' ? (
+            <p className="text-sm text-fg-subtle" data-lookup-antigravity>
+              The lookup reads tickets other people write, so it gets no tools but these: name the
+              connector's tool that reads a ticket, as{' '}
+              <span className="font-mono">connector/tool</span>. The connector must be set up and
+              signed in in Antigravity (<span className="font-mono">/mcp</span>). If the tool needs
+              more than the id, such as your tracker's site, write it in the prompt.
+            </p>
+          ) : (
+            <p className="text-sm text-fg-subtle">
+              The lookup reads tickets other people write, so it gets no tools but these: name a
+              connector's tool that reads a ticket, or <span className="font-mono">mcp__name</span>{' '}
+              for a whole connector. Test it with a real id: a tool Claude wasn't allowed shows up
+              below with <b>Allow this tool</b>.
+            </p>
+          )}
+          {asked === 'antigravity'
+            ? lookup.tools
+                .filter((tool) => !ANTIGRAVITY_TOOL.test(tool))
+                .map((tool) => (
+                  <p key={tool} role="alert" className="text-sm text-st-permission">
+                    ⚠ <span className="font-mono">{tool}</span> isn't a tool's name: write{' '}
+                    <span className="font-mono">connector/tool</span>.
+                  </p>
+                ))
+            : null}
           {lookup.tools.filter(looksLikeWriteTool).map((tool) => (
             <p key={tool} role="alert" className="text-sm text-st-permission">
               ⚠ <span className="font-mono">{tool}</span> looks like a tool that changes things.
@@ -232,7 +295,7 @@ function LookupFields({
               <p className="text-st-error select-text">✕ {result.message}</p>
               {result.detail ? (
                 <p data-lookup-detail className="text-fg-muted select-text">
-                  Claude: {result.detail}
+                  {name}: {result.detail}
                 </p>
               ) : null}
               {result.refused.map((tool) => (
@@ -248,7 +311,7 @@ function LookupFields({
                   >
                     {looksLikeWriteTool(tool) ? 'Allow anyway' : 'Allow this tool'}
                   </button>
-                  {isConnectorTool(tool) ? null : (
+                  {isConnectorTool(tool) || ANTIGRAVITY_TOOL.test(tool) ? null : (
                     <span className="text-fg-subtle">a built-in tool</span>
                   )}
                 </p>
@@ -282,10 +345,16 @@ export function ProfileLookupEditor({
       <ModalBody className="space-y-3">
         <p className="text-fg-muted">
           When you type a task id alone in New workspace, the app can fill in its title: by asking
-          this profile's Claude, which may use only the read tools you name, or by running a
+          an agent of this profile, which may use only the read tools you name, or by running a
           command.
         </p>
-        <LookupFields lookup={draft} onChange={setDraft} profileId={profile.id} projectId={null} />
+        <LookupFields
+          lookup={draft}
+          onChange={setDraft}
+          agents={agentsOf(profile)}
+          profileId={profile.id}
+          projectId={null}
+        />
         {save.error ? <p className="text-sm text-st-error">✕ {save.error.message}</p> : null}
       </ModalBody>
       <ModalFooter>

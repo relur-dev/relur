@@ -740,3 +740,14 @@ export async function waitForCardDetails(
     await sleep(500);
   }
 }
+
+/** The entries of a JSON Lines file another process may be writing: complete lines only. */
+export function readJsonLines<T>(file: string): T[] {
+  if (!fs.existsSync(file)) return [];
+  const text = fs.readFileSync(file, 'utf8');
+  return text
+    .slice(0, text.lastIndexOf('\n') + 1)
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as T);
+}

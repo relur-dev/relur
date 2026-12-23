@@ -38,4 +38,4 @@ Each agent keeps its own conversation. When you switch back, it goes on where it
 - Antigravity reads `AGENTS.md`, not `CLAUDE.md`. To share rules, put them in `AGENTS.md` and write `@AGENTS.md` in `CLAUDE.md`.
 - **Start Claude here** says **Start Antigravity here** when Antigravity is the profile's default.
 - [Set up from my skills](workflows#set-up-from-my-skills) works with the profile's default agent. Antigravity gets the text of your skills and has no access to your files.
-- A task lookup that asks Claude always uses Claude Code. In a profile without it, use a lookup command.
+- A [task lookup](workflows#task-lookup) can ask either agent. Antigravity needs its own connector to your tracker: connectors you added in Claude don't reach it.

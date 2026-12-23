@@ -404,6 +404,12 @@ exec sleep 600
     await screenshot(page, screenshotDir, 'g1-grouped.png');
 
     // Pushed from its card, the PR is known merged: it moves to Merged in its band.
+    // Read between its file and its commit, a card has no Push until the next refresh (15 s).
+    await page.waitFor(
+      `!!${card(id('merged'))}.querySelector('[data-home-action=push]')`,
+      'Push on the card',
+      20_000,
+    );
     await page.eval(`${card(id('merged'))}.focus()`);
     await page.eval(`${card(id('merged'))}.querySelector('[data-home-action=push]').click()`);
     await page.waitFor(`${cellIds('web', 'merged')}.length === 1`, 'the merged card', 40_000);

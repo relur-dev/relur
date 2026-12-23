@@ -76,7 +76,7 @@ On the **Workflow** tab, check the **Start prompt**, for example `/team-skills:p
 
 **What it's for:** it's the agent's first message in a new workspace, so the workflow starts by itself as soon as the worktree is ready. `{id}` and `{title}` come from the task you type. It's sent only when the task has an id: a workspace for a quick experiment without one starts the agent plainly. It's sent once: resuming or restarting the agent doesn't send it again. Leave it empty to start each task yourself.
 
-Then open the **Task lookup** tab. If step 4 set it up, type a real task id next to **Test**: it shows the title, or why there is none. Otherwise pick **Ask Claude** and list the one tool of your tracker's connector that reads a ticket under **Tools it may use**, for example `mcp__tracker__get_issue`, or pick **Run a command** if your tracker has a command line tool that prints a title, and **Test** it. If the agent wasn't allowed a tool it needed, **Allow this tool** adds it. Save with **Save task lookup**.
+Then open the **Task lookup** tab. If step 4 set it up, type a real task id next to **Test**: it shows the title, or why there is none. Otherwise pick **Ask Claude** (or [Ask Antigravity](workflows#task-lookup)) and list the one tool of your tracker's connector that reads a ticket under **Tools it may use**, for example `mcp__tracker__get_issue`, or pick **Run a command** if your tracker has a command line tool that prints a title, and **Test** it. If the agent wasn't allowed a tool it needed, **Allow this tool** adds it. Save with **Save task lookup**.
 
 **What it's for:** you can then start a task by typing its key alone: {{app}} finds the title, names the branch after it and creates the workspace. The lookup only reads, so give it read tools only.
 

@@ -441,13 +441,20 @@ exec sleep 600
       await page.eval<string>(`document.querySelector('[data-board-column=merged]').innerText`),
       /Nothing here/,
     );
-    assert.match(
-      await page.eval<string>(`${card(id('merged1'))}.innerText`),
-      /1 commit not pushed/,
+    // Read between its file and its commit, the card says so until the next refresh (15 s).
+    await page.waitFor(
+      `/1 commit not pushed/.test(${card(id('merged1'))}.innerText)`,
+      'the commit not pushed',
+      20_000,
     );
     // Pushed from their cards, their PRs are known merged: they move to Merged by themselves.
     for (const key of ['merged1', 'merged2']) {
       await page.eval(`${card(id(key))}.focus()`);
+      await page.waitFor(
+        `!!${card(id(key))}.querySelector('[data-home-action=push]')`,
+        'Push on the card',
+        20_000,
+      );
       await page.eval(`${card(id(key))}.querySelector('[data-home-action=push]').click()`);
     }
     await page.waitFor(`${columnIds('merged')}.length === 2`, 'the merged cards', 40_000);

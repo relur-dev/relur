@@ -12,6 +12,7 @@ All notable changes to Relur. The format follows [Keep a Changelog](https://keep
 ### Changed
 
 - **Start Claude here** (⌘L) starts the profile's default agent, so it can also be **Start Antigravity here**.
+- **Task lookup** can ask Antigravity, limited to the one connector tool you name.
 - **Set up from my skills** works with Antigravity too, when it's the profile's default agent.
 - **Texts name the agent at work** instead of always saying Claude, and the app speaks of agents where none is meant in particular.
 - **The account folder and the terminal shortcut** moved from Edit profile › General to its new **Agents** tab.

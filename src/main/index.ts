@@ -601,6 +601,7 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
     workflow.lookups = new TaskLookupService(
       (profileId, projectId) => terminals.lookupContext(profileId, projectId),
       appLog,
+      path.join(dataDir, 'agents'),
     );
     // Set up from my skills (spec §13.10).
     const workflowSetup = new WorkflowSetupService(

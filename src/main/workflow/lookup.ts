@@ -1,7 +1,11 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   claudeLookupArgs,
   cleanTitle,
+  LOOKUP_ANSWER_SCHEMA,
   type LookupResult,
   lookupFailed,
   lookupNotFound,
@@ -9,6 +13,13 @@ import {
 } from '@shared/lookup';
 import type { TaskLookup } from '@shared/schemas';
 import { shellQuote } from '@shared/shell';
+import {
+  antigravityLookupPrompt,
+  knownConnectorTools,
+  parseAntigravityLookup,
+  wrongTool,
+} from '../agents/antigravity/lookup';
+import { answerOnlyArgs, writeAnswerOnlyFolder } from '../agents/antigravity/readonly';
 import { type AppLog, PhaseTimer } from '../app-log';
 
 /** Output beyond this is dropped. */
@@ -138,6 +149,8 @@ export class TaskLookupService {
     ) => Promise<LookupContext>,
     /** Where each lookup's phases are timed (spec §3.4). */
     private readonly log: AppLog | null = null,
+    /** Where the folder of an Antigravity run is made (spec §22.5). */
+    private readonly agentsDir: string = os.tmpdir(),
   ) {}
 
   async run(request: LookupRequest): Promise<LookupResult> {
@@ -181,6 +194,9 @@ export class TaskLookupService {
       return lookupFailed(error instanceof Error ? error.message : String(error));
     }
     if (stop.stopped) return lookupFailed('Cancelled');
+    if (lookup.kind === 'prompt' && lookup.agent === 'antigravity') {
+      return this.askAntigravity({ requestId, taskId, lookup }, context, timer);
+    }
     let run: { command: string; args: string[] };
     if (lookup.kind === 'prompt') {
       if (!context.claudeCommand) return lookupFailed("The profile's Claude was not found on PATH");
@@ -220,6 +236,58 @@ export class TaskLookupService {
     }
     const title = cleanTitle(exited.stdout, taskId);
     return title ? { ok: true, title } : lookupNotFound('The lookup printed nothing');
+  }
+
+  /** Antigravity, held to the lookup's connector tools (spec §13.7), in an empty folder. */
+  private async askAntigravity(
+    request: {
+      requestId: string;
+      taskId: string;
+      lookup: Extract<TaskLookup, { kind: 'prompt' }>;
+    },
+    context: LookupContext,
+    timer: PhaseTimer,
+  ): Promise<LookupResult> {
+    const { lookup, taskId } = request;
+    const command = context.antigravityCommand;
+    if (!command) return lookupFailed("The profile's Antigravity was not found on PATH");
+    if (lookup.tools.length === 0) {
+      return lookupFailed('Name the tool that reads a task, as <connector>/<tool>');
+    }
+    const wrong = wrongTool(lookup.tools);
+    if (wrong) return lookupFailed(`${wrong} isn't a tool's name: write <connector>/<tool>`);
+    const home = context.env.HOME ?? os.homedir();
+    fs.mkdirSync(this.agentsDir, { recursive: true });
+    const dir = fs.mkdtempSync(path.join(this.agentsDir, 'lookup-'));
+    try {
+      writeAnswerOnlyFolder(dir);
+      const args = answerOnlyArgs({
+        dir,
+        prompt: antigravityLookupPrompt(
+          lookup.prompt.replaceAll('{id}', taskId),
+          lookup.tools,
+          home,
+        ),
+        schema: LOOKUP_ANSWER_SCHEMA,
+        model: lookup.model || null,
+        tools: lookup.tools,
+        deniedTools: knownConnectorTools(home),
+      });
+      const exited = await timer.time('agy --print', () =>
+        runProcess({ command, args, cwd: dir, env: context.env }, lookup.timeoutSec, (cancel) =>
+          this.running.set(request.requestId, cancel),
+        ),
+      );
+      if (exited.cancelled) return lookupFailed('Cancelled');
+      if (exited.timedOut) {
+        return lookupFailed(`The lookup timed out after ${lookup.timeoutSec} s`);
+      }
+      if (exited.stdout.trim()) return parseAntigravityLookup(exited.stdout, home, taskId);
+      const why = excerpt(exited.stderr);
+      return lookupFailed(`The lookup failed (exit ${exited.code ?? '?'})${why ? `: ${why}` : ''}`);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }
 
   /** Forgets a profile's titles, when its lookup changed. */

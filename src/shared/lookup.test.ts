@@ -68,6 +68,9 @@ describe('tools', () => {
     expect(looksLikeWriteTool('mcp__tracker__getIssue')).toBe(false);
     expect(looksLikeWriteTool('mcp__tracker__editIssue')).toBe(true);
     expect(looksLikeWriteTool('mcp__tracker__transitionIssue')).toBe(true);
+    expect(looksLikeWriteTool('tracker/getIssue')).toBe(false);
+    expect(looksLikeWriteTool('tracker/editIssue')).toBe(true);
+    expect(looksLikeWriteTool('tracker/executeWrite')).toBe(true);
     expect(looksLikeWriteTool('Bash')).toBe(true);
     expect(looksLikeWriteTool('Bash(tracker view:*)')).toBe(false);
     expect(looksLikeWriteTool('Read')).toBe(false);
