@@ -23,6 +23,8 @@ export interface LookupContext {
   cwd: string;
   /** The profile's Claude, resolved on its PATH; null when it isn't found. */
   claudeCommand: string | null;
+  /** Its Antigravity, likewise; null too when the profile doesn't have it. */
+  antigravityCommand: string | null;
   /** Its skill sources, as `--plugin-dir`. */
   pluginDirs: string[];
 }

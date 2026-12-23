@@ -1,3 +1,4 @@
+import { AGENTS, defaultAgent } from '@shared/agents';
 import type { Proposal } from '@shared/proposal';
 import type { Profile } from '@shared/schemas';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -7,7 +8,7 @@ import { button, inputClass, labelClass } from '../ui/controls';
 
 /**
  * Set up from my skills (spec §13.10): pick a skill source and a workspace
- * whose worktree has a status file; the profile's Claude reads both without
+ * whose worktree has a status file; the profile's default agent reads both without
  * changing anything and proposes the workflow, which fills the form.
  */
 export function SetupFromSkills({
@@ -22,6 +23,8 @@ export function SetupFromSkills({
   onProposal: (proposal: Proposal, from: string, workspaceId: string) => void;
 }) {
   const trpc = useTRPC();
+  const agent = defaultAgent(profile);
+  const name = AGENTS[agent].short;
   const [open, setOpen] = useState(!profile.workflow);
   const candidates = useQuery(
     trpc.workflow.setupCandidates.queryOptions(
@@ -61,6 +64,7 @@ export function SetupFromSkills({
         workspaceId: chosen.workspaceId,
         file: chosen.file,
         model: model.trim() || null,
+        agent,
       },
       {
         onSuccess: (answer) => {
@@ -109,9 +113,10 @@ export function SetupFromSkills({
         <div className="min-w-0 flex-1">
           <p className="font-medium">Set up from my skills</p>
           <p className="text-sm text-fg-muted">
-            This profile's Claude reads your skills and the status file of a task in progress. It
-            only reads, in those two folders, and changes nothing. It fills in the form below; you
-            review it and save.
+            {agent === 'antigravity'
+              ? 'Antigravity gets the text of your skills and of the status file of a task in progress. It has no access to your files and changes nothing.'
+              : "This profile's Claude reads your skills and the status file of a task in progress. It only reads, in those two folders, and changes nothing."}{' '}
+            It fills in the form below; you review it and save.
           </p>
         </div>
         {profile.workflow ? (
@@ -194,7 +199,7 @@ export function SetupFromSkills({
             {busy ? (
               <>
                 <span className="text-sm text-fg-muted" data-setup-running>
-                  Claude is reading your skills… this can take a minute or two.
+                  {name} is reading your skills… this can take a minute or two.
                 </span>
                 <button type="button" className={button('ghost', 'sm')} onClick={stop}>
                   Stop
@@ -214,7 +219,9 @@ export function SetupFromSkills({
             <div role="alert" data-setup-error className="space-y-1 text-sm">
               <p className="text-st-error select-text">✕ {result.message}</p>
               {result.detail ? (
-                <p className="text-fg-muted select-text">Claude: {result.detail}</p>
+                <p className="text-fg-muted select-text">
+                  {name}: {result.detail}
+                </p>
               ) : null}
             </div>
           ) : null}

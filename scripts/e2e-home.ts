@@ -448,9 +448,11 @@ exec sleep 600
       await page.eval<string>(`${homeRow(ws.commit?.id as string)}.innerText`),
       /1 file not committed/,
     );
-    assert.match(
-      await page.eval<string>(`${homeRow(ws.push?.id as string)}.innerText`),
-      /1 commit not pushed/,
+    // Read between its file and its commit, the card says so until the next refresh (15 s).
+    await page.waitFor(
+      `/1 commit not pushed/.test(${homeRow(ws.push?.id as string)}?.innerText ?? '')`,
+      'the commit not pushed',
+      20_000,
     );
     await screenshot(page, screenshotDir, 'h4-overview.png');
     // For comparing with the design: its frames, 1440×900 dark and light, and 900×1120.

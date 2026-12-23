@@ -37,4 +37,5 @@ Each agent keeps its own conversation. When you switch back, it goes on where it
 - Your profile's skill sources load for the session. {{app}} gives Antigravity copies, so an edited skill shows after the agent restarts. The skill lists mark a skill that **uses Claude-only features**, such as subagents; it still loads, but may need changes.
 - Antigravity reads `AGENTS.md`, not `CLAUDE.md`. To share rules, put them in `AGENTS.md` and write `@AGENTS.md` in `CLAUDE.md`.
 - **Start Claude here** says **Start Antigravity here** when Antigravity is the profile's default.
-- A task lookup that asks Claude and **Set up from my skills** always use Claude Code, because they rely on its limits on what a background run may do. In a profile without it, use a lookup command, and type the workflow in yourself.
+- [Set up from my skills](workflows#set-up-from-my-skills) works with the profile's default agent. Antigravity gets the text of your skills and has no access to your files.
+- A task lookup that asks Claude always uses Claude Code. In a profile without it, use a lookup command.

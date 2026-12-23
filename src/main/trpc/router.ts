@@ -455,7 +455,7 @@ export function createAppRouter({
       setupCandidates: publicProcedure
         .input(z.object({ profileId: IdSchema, projectId: IdSchema.nullable() }))
         .query(({ input }) => workflowSetup.candidates(input.profileId, input.projectId)),
-      /** Has the profile's Claude read a skill source and a worktree, and propose a workflow. */
+      /** Has an agent of the profile read a skill source and a worktree, and propose a workflow. */
       propose: publicProcedure
         .input(
           z.object({
@@ -465,6 +465,7 @@ export function createAppRouter({
             workspaceId: z.string().min(1).max(100),
             file: z.string().min(1).max(1000),
             model: z.string().trim().max(100).nullable(),
+            agent: AgentKindSchema,
           }),
         )
         .mutation(({ input }) => workflowSetup.propose({ ...input, model: input.model || null })),

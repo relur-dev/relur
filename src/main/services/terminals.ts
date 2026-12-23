@@ -598,6 +598,9 @@ export class TerminalService {
       env,
       cwd: project ? expandHome(project.repoPath) : login.env.HOME || os.homedir(),
       claudeCommand: resolveExecutable(profile.claude.command, env),
+      antigravityCommand: profile.agents.antigravity
+        ? resolveExecutable(profile.agents.antigravity.command, env)
+        : null,
       pluginDirs: skills?.dirs ?? [],
     };
   }

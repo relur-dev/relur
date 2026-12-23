@@ -18,13 +18,16 @@ status: spec-review
 
 ## Set up from my skills
 
-The quickest way to a workflow: let this profile's Claude read your skills. At the top of **Edit profile › Workflow** (or a project's **Workflow** tab), **Set up from my skills** is open while the profile has no workflow; once it has one, click **Set up from my skills…** to open it. It asks for:
+The quickest way to a workflow: let the profile's default [agent](agents) read your skills. At the top of **Edit profile › Workflow** (or a project's **Workflow** tab), **Set up from my skills** is open while the profile has no workflow; once it has one, click **Set up from my skills…** to open it. It asks for:
 
 - **Skill source:** the one with your workflow skill.
 - **A task in progress:** a workspace whose worktree already has a status file. Only those are offered; if there's none, start one task with your skills first, until the file exists.
 - **Model:** optional, like `haiku` for a quicker answer; empty uses the profile's default.
 
-**Propose a workflow** runs the agent in the background. It reads the skill source and that worktree and nothing else: it can't change files, run commands, reach the web or use your connectors (it only looks up which of them could read an issue, for a task lookup). It takes a minute or two; **Stop** ends it.
+**Propose a workflow** runs the agent in the background, where it can't change files, run commands, reach the web or use your connectors. It takes a minute or two; **Stop** ends it.
+
+- **Claude** reads the skill source and that worktree itself, and nothing else. It also looks up which of your connectors could read an issue, for a task lookup.
+- **Antigravity** can't be limited to two folders, so it reads no files at all: {{app}} puts the text of your skills' Markdown files and the start of the status file in its prompt. Very long skills may not all fit; the ones left out are listed under **Couldn't determine**. It doesn't look for a task lookup, and the run stays in Antigravity's own list of conversations.
 
 The proposal fills in the form below, and the preview switches to that task. Nothing is saved until you save. The note above the form lists what saving would change, and under **Couldn't determine** what the agent couldn't work out from the files, such as which status is final, or a pattern that matches every task's file; fill those in yourself. If it found a task lookup, **Also set up the task lookup** saves it with the workflow: ticked when the profile has no task lookup yet, unticked when it would replace yours. In a project's Workflow tab it only names the tool, since the task lookup belongs to the profile.
 

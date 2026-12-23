@@ -10,6 +10,7 @@
  */
 import './lib/clean-env';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { appConfigDir } from '../src/main/paths';
@@ -102,6 +103,13 @@ if (argv[0] === 'login') {
   process.exit(0);
 }
 started('agy');
+if (arg('--print')) {
+  console.log(JSON.stringify({ status: 'SUCCESS', response: '', structured_output: {
+    file: 'docs/specs/*/spec.md', matchField: 'branch', matchEquals: 'branch', statusField: 'status',
+    statuses: [{ value: 'building', label: 'Building', kind: 'step' }, { value: 'done', label: 'Done', kind: 'final' }],
+    startPrompt: '/team:check {id}', undetermined: [] } }));
+  process.exit(0);
+}
 const settings = JSON.parse(arg('--settings'));
 let id = arg('--conversation') || '';
 const file = () => path.join(dir, 'agy-' + id + '.jsonl');
@@ -477,6 +485,36 @@ async function main() {
       'its tab',
     );
     await screenshot(page, screenshotDir, 'agents-4-here.png');
+
+    // 10. Set up from my skills with Antigravity (spec §13.10): it gets the text, and no access.
+    const worktree = (starts('agy')[0] as { cwd: string }).cwd;
+    const branch = execFileSync('git', ['branch', '--show-current'], {
+      cwd: worktree,
+      encoding: 'utf8',
+    }).trim();
+    fs.mkdirSync(path.join(worktree, 'docs', 'specs', 'one'), { recursive: true });
+    fs.writeFileSync(
+      path.join(worktree, 'docs', 'specs', 'one', 'spec.md'),
+      `---\nbranch: ${branch}\nstatus: building\n---\n`,
+    );
+    await openAgents('Work');
+    await page.eval(`document.querySelector('[data-edit-tab="workflow"]').click()`);
+    await page.waitFor(`!!document.querySelector('#setup-workspace')`, 'the setup panel');
+    await clickButtonText(
+      page,
+      'Propose a workflow',
+      `document.querySelector('[data-setup-from-skills]')`,
+    );
+    await page.waitFor(`!!document.querySelector('[data-draft-notice]')`, 'the proposal');
+    assert.equal(await page.eval(`document.querySelector('#wf-start').value`), '/team:check {id}');
+    const asked = starts('agy').at(-1) as { argv: string[]; cwd: string };
+    const prompt = asked.argv[asked.argv.indexOf('--print') + 1] as string;
+    assert.match(prompt, /Ask with AskUserQuestion/, "the skill's text");
+    assert.match(prompt, /status: building/, "the status file's text");
+    assert.equal(asked.argv[asked.argv.indexOf('--agent') + 1], 'answer-only');
+    assert.notEqual(asked.cwd, worktree);
+    assert.equal(fs.existsSync(asked.cwd), false, 'its folder is removed');
+    await screenshot(page, screenshotDir, 'agents-5-proposal.png');
     assert.equal(page.errors.length, 0, page.errors.join('\n'));
     console.log(`e2e agents test passed (${devMode ? 'dev server' : 'production build'})`);
   } catch (error) {

@@ -22,6 +22,7 @@ beforeEach(() => {
     env: { PATH: `${root}:${process.env.PATH}`, HOME: root },
     cwd: root,
     // A stand-in for Claude: answers with the JSON of `claude -p --output-format json`.
+    antigravityCommand: null,
     claudeCommand: script(
       'claude',
       `case "$2" in
@@ -130,7 +131,14 @@ describe('TaskLookupService', () => {
       await new Promise<void>((resolve) => {
         release = resolve;
       });
-      return { shell: '/bin/sh', env: {}, cwd: root, claudeCommand: null, pluginDirs: [] };
+      return {
+        shell: '/bin/sh',
+        env: {},
+        cwd: root,
+        claudeCommand: null,
+        antigravityCommand: null,
+        pluginDirs: [],
+      };
     });
     const started = Date.now();
     const pending = slowContext.run({

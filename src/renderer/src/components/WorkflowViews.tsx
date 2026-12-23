@@ -1,4 +1,3 @@
-import { agentsOf } from '@shared/agents';
 import type { Proposal } from '@shared/proposal';
 import {
   DEFAULT_CONTINUE_PROMPT,
@@ -990,9 +989,7 @@ export function ProfileWorkflowEditor({
           you. Projects use this workflow unless they set their own.
         </p>
         <SetupGuideLink before={onGuide} />
-        {agentsOf(profile).includes('claude') ? (
-          <SetupFromSkills profile={profile} projectId={null} onProposal={fillProposal} />
-        ) : null}
+        <SetupFromSkills profile={profile} projectId={null} onProposal={fillProposal} />
         <WorkflowFileButtons draft={draft} canExport={on && complete(draft)} onImport={fill} />
         {source ? (
           <DraftNotice source={source} draft={draft}>
@@ -1110,19 +1107,17 @@ export function ProjectWorkflowEditor({
         Kept in the app's settings, never in the repository.
       </p>
       <SetupGuideLink />
-      {agentsOf(profile).includes('claude') ? (
-        <SetupFromSkills
-          profile={profile}
-          projectId={project.id}
-          onProposal={(proposal, from, workspaceId) =>
-            fill(proposal.workflow, from, {
-              undetermined: proposal.undetermined,
-              lookup: proposal.lookup,
-              workspaceId,
-            })
-          }
-        />
-      ) : null}
+      <SetupFromSkills
+        profile={profile}
+        projectId={project.id}
+        onProposal={(proposal, from, workspaceId) =>
+          fill(proposal.workflow, from, {
+            undetermined: proposal.undetermined,
+            lookup: proposal.lookup,
+            workspaceId,
+          })
+        }
+      />
       <WorkflowFileButtons
         draft={shown ?? draft}
         canExport={mode !== 'none' && !!shown && complete(shown)}

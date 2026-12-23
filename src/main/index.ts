@@ -603,8 +603,12 @@ if (!isSelfTest && !app.requestSingleInstanceLock()) {
       appLog,
     );
     // Set up from my skills (spec §13.10).
-    const workflowSetup = new WorkflowSetupService(config, workspaceRecords, skills, (p, q) =>
-      terminals.lookupContext(p, q),
+    const workflowSetup = new WorkflowSetupService(
+      config,
+      workspaceRecords,
+      skills,
+      (p, q) => terminals.lookupContext(p, q),
+      path.join(dataDir, 'agents'),
     );
     workflow.onChange(({ workspaceId, before, after }) =>
       status?.workflowChanged(workspaceId, before, after),

@@ -41,6 +41,8 @@ export interface ProposalInput {
   taskId: string | null;
   /** The profile's connectors' server names, as tool names spell them. */
   connectors: string[];
+  /** The files' text, for an agent that can't read files (Antigravity). */
+  texts?: { path: string; text: string }[];
 }
 
 /** The answer Claude gives (`--json-schema`). */
@@ -86,9 +88,9 @@ export function proposalPrompt(input: ProposalInput): string {
     ? `This profile has these connectors: ${input.connectors.join(', ')}. If one of them is an issue tracker, give lookupTool: the exact name of its one tool that reads a single issue by its key, as mcp__<server>__<tool>. You may use ToolSearch to see tool names, but never call a connector's tool. If none fits, null.`
     : 'This profile has no connectors: lookupTool is null.';
   return [
-    "You are helping set up a workflow in a desktop app that runs Claude Code in git worktrees. A team's skills take a task through statuses and keep its current status in the front matter of a Markdown file in the worktree. Work out how, by reading files only. Change nothing.",
+    `You are helping set up a workflow in a desktop app that runs coding agents in git worktrees. A team's skills take a task through statuses and keep its current status in the front matter of a Markdown file in the worktree. Work out how, ${input.texts ? 'from the files quoted at the end' : 'by reading files only'}. Change nothing.`,
     '',
-    `The skills are in ${input.skillDir}. ${skills} Read their SKILL.md files and what they refer to, to find the workflow skill and the statuses it writes.`,
+    `The skills are in ${input.skillDir}. ${skills} ${input.texts ? 'Use their files below' : 'Read their SKILL.md files and what they refer to'}, to find the workflow skill and the statuses it writes.`,
     `The current folder is the worktree of a task in progress. Its status file is ${input.statusFile}. Its branch is ${input.branch}; its task id is ${input.taskId ?? 'unknown'}.`,
     '',
     'Give:',
@@ -102,6 +104,7 @@ export function proposalPrompt(input: ProposalInput): string {
     '- undetermined: one short line for each thing you could not determine, saying why.',
     '',
     'Use null for anything you could not determine from the files, and list it under undetermined. Do not make up values the files do not support.',
+    ...(input.texts ?? []).flatMap((f) => ['', `===== file: ${f.path} =====`, f.text]),
   ].join('\n');
 }
 

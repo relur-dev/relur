@@ -235,7 +235,7 @@ Spec §13.4, §13.9, §13.10. Edit profile › Workflow (`ProfileWorkflowEditor`
 
 ### Set up from my skills
 
-`SetupFromSkills.tsx`. Closed: a secondary sm **Set up from my skills…**. Open (by itself while the profile has no workflow): a `bg-surface border-line-strong rounded-lg p-3` panel, "Set up from my skills" `font-medium` with a `text-sm text-fg-muted` line and, when the profile has a workflow, a ghost sm **Close**; the Skill source select and Model input (mono, placeholder "Profile's default") in two columns, then the Task in progress select. Blocked states as one `text-sm text-fg-subtle` line (no sources, no workspace with a status file, "Looking for status files…"). Right-aligned: while running, "Claude is reading your skills… this can take a minute or two." with ghost sm **Stop**; primary sm **Propose a workflow**. A failure: "✕ <message>" in `st-error`, then "Claude: <its words>" in `fg-muted`.
+`SetupFromSkills.tsx`. Closed: a secondary sm **Set up from my skills…**. Open (by itself while the profile has no workflow): a `bg-surface border-line-strong rounded-lg p-3` panel, "Set up from my skills" `font-medium` with a `text-sm text-fg-muted` line and, when the profile has a workflow, a ghost sm **Close**; the Skill source select and Model input (mono, placeholder "Profile's default") in two columns, then the Task in progress select. Blocked states as one `text-sm text-fg-subtle` line (no sources, no workspace with a status file, "Looking for status files…"). Right-aligned: while running, "<agent> is reading your skills… this can take a minute or two." with ghost sm **Stop**; primary sm **Propose a workflow**. A failure: "✕ <message>" in `st-error`, then "<agent>: <its words>" in `fg-muted`.
 
 ## Task lookup tab
 

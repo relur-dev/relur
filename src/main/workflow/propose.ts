@@ -1,18 +1,28 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { type AgentKind, forAgent } from '@shared/agents';
 import {
   claudeProposalArgs,
+  PROPOSAL_SCHEMA,
+  type ProposalInput,
   type ProposalResult,
   parseMcpList,
   parseProposal,
+  proposalPrompt,
   STATUS_FIELD_NAMES,
 } from '@shared/proposal';
+import {
+  answerAsClaude,
+  answerOnlyArgs,
+  writeAnswerOnlyFolder,
+} from '../agents/antigravity/readonly';
 import type { ConfigStore } from '../config/store';
 import type { WorkspaceRecords } from '../db/workspaces';
 import { frontMatter } from '../frontmatter';
 import type { SkillService } from '../skills/service';
 import { type LookupContext, runProcess } from './lookup';
 import { MAX_STATUS_FILE_BYTES } from './read';
+import { readSkillTexts } from './skill-texts';
 
 /** How long Claude may read before the proposal is stopped. */
 const PROPOSAL_TIMEOUT_SEC = 300;
@@ -22,6 +32,8 @@ const MCP_LIST_TIMEOUT_SEC = 45;
 const MAX_ENTRIES = 5000;
 const MAX_DEPTH = 6;
 const MAX_FILES = 20;
+/** Of the status file, for an agent that is given its text. */
+const MAX_STATUS_TEXT = 8000;
 /** Folders the scan skips besides hidden ones. */
 const SKIPPED = new Set(['node_modules', 'vendor', 'dist', 'build', 'out', 'target', 'Pods']);
 
@@ -82,8 +94,9 @@ export interface SetupCandidate {
 
 /**
  * Set up from my skills (spec §13.10): finds workspaces with a status file,
- * then has the profile's Claude read the skill source and that worktree,
- * read-only, and propose the workflow. Stopped after a timeout or on Cancel.
+ * then has an agent of the profile propose the workflow from the skill source
+ * and that worktree, read-only: Claude reads them itself, Antigravity is given
+ * their text. Stopped after a timeout or on Cancel.
  */
 export class WorkflowSetupService {
   private readonly running = new Map<string, () => void>();
@@ -96,6 +109,8 @@ export class WorkflowSetupService {
       profileId: string,
       projectId: string | null,
     ) => Promise<LookupContext>,
+    /** Where the folder of an Antigravity run is made (spec §22.5). */
+    private readonly agentsDir: string,
   ) {}
 
   /** The profile's workspaces (only the project's, given one) whose worktree has a status file. */
@@ -119,6 +134,7 @@ export class WorkflowSetupService {
     workspaceId: string;
     file: string;
     model: string | null;
+    agent: AgentKind;
   }): Promise<ProposalResult> {
     const failed = (message: string): ProposalResult => ({ ok: false, message });
     const workspace = this.records.get(options.workspaceId);
@@ -143,6 +159,16 @@ export class WorkflowSetupService {
       context = await this.context(options.profileId, workspace.projectId);
     } catch (error) {
       return failed(error instanceof Error ? error.message : String(error));
+    }
+    if (options.agent === 'antigravity') {
+      const input = {
+        skillDir,
+        skillNames: inspection.plugins.flatMap((p) => p.skills.map((s) => `/${p.name}:${s.name}`)),
+        statusFile: file,
+        branch: workspace.branch,
+        taskId: workspace.task.id,
+      };
+      return this.fromAntigravity(options, context, input, full, statusFields);
     }
     if (!context.claudeCommand) return failed("The profile's Claude was not found on PATH");
     const run = (args: string[], timeoutSec: number) =>
@@ -192,6 +218,70 @@ export class WorkflowSetupService {
       );
     }
     return result;
+  }
+
+  /**
+   * Antigravity can't be held to reading two folders, so it reads none: the app
+   * puts the files' text in the prompt, and the run has no tools (spec §13.10).
+   */
+  private async fromAntigravity(
+    options: { requestId: string; model: string | null },
+    context: LookupContext,
+    about: Omit<ProposalInput, 'connectors' | 'texts'>,
+    statusPath: string,
+    statusFields: Record<string, unknown>,
+  ): Promise<ProposalResult> {
+    const failed = (message: string): ProposalResult => ({ ok: false, message });
+    const command = context.antigravityCommand;
+    if (!command) return failed("The profile's Antigravity was not found on PATH");
+    const { files, leftOut } = readSkillTexts(about.skillDir, about.statusFile);
+    if (files.length === 0) return failed('This skill source has no Markdown files to read');
+    // The front matter is what counts; the document itself can be long.
+    const status = fs.readFileSync(statusPath, 'utf8').slice(0, MAX_STATUS_TEXT);
+    const prompt = proposalPrompt({
+      ...about,
+      connectors: [],
+      texts: [{ path: about.statusFile, text: status }, ...files],
+    });
+    fs.mkdirSync(this.agentsDir, { recursive: true });
+    const dir = fs.mkdtempSync(path.join(this.agentsDir, 'proposal-'));
+    try {
+      writeAnswerOnlyFolder(dir);
+      const exited = await runProcess(
+        {
+          command,
+          args: answerOnlyArgs({ dir, prompt, schema: PROPOSAL_SCHEMA, model: options.model }),
+          cwd: dir,
+          env: context.env,
+        },
+        PROPOSAL_TIMEOUT_SEC,
+        (cancel) => this.running.set(options.requestId, cancel),
+      );
+      if (exited.cancelled) return failed('Cancelled');
+      if (exited.timedOut) return failed(`Antigravity took longer than ${PROPOSAL_TIMEOUT_SEC} s`);
+      if (!exited.stdout.trim()) {
+        const why = exited.stderr.trim().split('\n').slice(0, 3).join(' ');
+        return failed(`Antigravity failed (exit ${exited.code ?? '?'})${why ? `: ${why}` : ''}`);
+      }
+      const result = parseProposal(answerAsClaude(exited.stdout), {
+        statusFile: about.statusFile,
+        fields: statusFields,
+        branch: about.branch,
+        taskId: about.taskId,
+        connectors: [],
+      });
+      if (!result.ok) return { ...result, message: forAgent(result.message, 'antigravity') };
+      if (leftOut.length > 0) {
+        const more = leftOut.length > 3 ? ` and ${leftOut.length - 3} more` : '';
+        result.proposal.undetermined.push(
+          `Not read, as the skills are too long for one prompt: ${leftOut.slice(0, 3).join(', ')}${more}.`,
+        );
+      }
+      return result;
+    } finally {
+      this.running.delete(options.requestId);
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }
 
   private done(requestId: string, result: ProposalResult): ProposalResult {

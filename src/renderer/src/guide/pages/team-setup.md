@@ -33,7 +33,7 @@ Create a workspace (<kbd>{{key:newWorkspace}}</kbd>) and run your workflow skill
 
 ## 4. Set up the workflow from your skills
 
-Open **Edit profile › Workflow**. **Set up from my skills** is near the top (when the profile already has a workflow, click **Set up from my skills…** to open it). Pick the **Skill source** and, under **A task in progress**, the workspace from step 3 with its status file, then click **Propose a workflow**. This profile's Claude reads the skills and the status file, and only those: it can't change anything, run commands or reach the web. After a minute or two the form is filled in:
+Open **Edit profile › Workflow**. **Set up from my skills** is near the top (when the profile already has a workflow, click **Set up from my skills…** to open it). Pick the **Skill source** and, under **A task in progress**, the workspace from step 3 with its status file, then click **Propose a workflow**. The profile's default agent works from the skills and the status file, and only those: it can't change anything, run commands or reach the web. After a minute or two the form is filled in:
 
 - the status file and which field ties it to the workspace,
 - the statuses in order, with the **gates** where the skill waits for you, and a hint and an answer button for each gate,
